@@ -3,7 +3,8 @@ import { NextResponse } from "next/server";
 import { verificarAdmin } from "@/lib/auth";
 import { sincronizarPlanilha } from "@/lib/sync";
 
-export const maxDuration = 60;
+// Pro: até 300s. Hobby: a plataforma limita sozinha (ex.: 60s).
+export const maxDuration = 300;
 
 export async function POST(req: Request) {
   try {

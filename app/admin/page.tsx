@@ -151,11 +151,15 @@ export default function AdminPage() {
           : `Sync: ${r.novos} novos, ${r.atualizados} atualizados. ${capasMsg} · ${metaMsg}`
       );
       await carregar(senha);
-    } catch {
-      setSyncLog(
-        JSON.stringify({ erro: "Erro de rede na sincronização." }, null, 2)
-      );
-      toast("Erro de rede na sincronização.", "erro");
+    } catch (e) {
+      const detalhe = {
+        erro:
+          "Falha de rede ou timeout da função na Vercel (sync longo com Deezer).",
+        dica: "Rode `npm run sync` localmente para enriquecer metadados em lote; no admin use sync só para planilha/capas leves.",
+        causa: e instanceof Error ? e.message : String(e),
+      };
+      setSyncLog(JSON.stringify(detalhe, null, 2));
+      toast("Timeout/rede no sync. Veja o log abaixo.", "erro");
     } finally {
       setSyncing(false);
     }

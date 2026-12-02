@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { verificarCron } from "@/lib/auth";
 import { sincronizarPlanilha } from "@/lib/sync";
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 export async function GET(req: Request) {
   try {

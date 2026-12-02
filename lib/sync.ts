@@ -32,11 +32,14 @@ const DROPBOX_DEFAULT =
 
 const MAX_CAPAS_POR_EXEC = 40;
 const MAX_METADATA_POR_LOTE = 50;
-/** Quantos lotes de metadados por sync (planilha mudou). */
-const LOTES_METADATA_SYNC = 2;
-/** Quantos lotes quando a planilha está igual (foco em enriquecer). */
-const LOTES_METADATA_FILA = 8;
 const DIAS_RETRY_CAPA = 7;
+
+/** Na Vercel o sync tem teto de tempo — poucos lotes. Local pode enriquecer mais. */
+function lotesMetadata(filaPesada: boolean): number {
+  const naVercel = Boolean(process.env.VERCEL);
+  if (naVercel) return filaPesada ? 2 : 1;
+  return filaPesada ? 8 : 2;
+}
 
 function urlDownloadDropbox(url: string): string {
   try {
@@ -302,7 +305,7 @@ export async function sincronizarPlanilha(opts: {
       // Planilha igual: foca na fila de metadados (vários lotes)
       const capas = await processarCapasPendentes(supabase);
       const metadata = await processarMetadataPendentes(supabase, {
-        lotes: LOTES_METADATA_FILA,
+        lotes: lotesMetadata(true),
       });
       const detalhes = {
         mensagem:
@@ -416,7 +419,7 @@ export async function sincronizarPlanilha(opts: {
 
   const capas = await processarCapasPendentes(supabase);
   const metadata = await processarMetadataPendentes(supabase, {
-    lotes: LOTES_METADATA_SYNC,
+    lotes: lotesMetadata(false),
   });
 
   const detalhes = {
