@@ -24,6 +24,9 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const parsed = albunsQuerySchema.safeParse({
       busca: searchParams.get("busca") ?? "",
+      banda: searchParams.get("banda") ?? "",
+      genero: searchParams.get("genero") ?? "",
+      ano: searchParams.get("ano") ?? undefined,
       ordem: searchParams.get("ordem") ?? "recentes",
       pagina: searchParams.get("pagina") ?? "1",
       por_pagina: searchParams.get("por_pagina") ?? "20",
@@ -39,8 +42,18 @@ export async function GET(req: Request) {
       );
     }
 
-    const { busca, ordem, pagina, por_pagina, nota_min, nota_max, filtro_nota } =
-      parsed.data;
+    const {
+      busca,
+      banda,
+      genero,
+      ano,
+      ordem,
+      pagina,
+      por_pagina,
+      nota_min,
+      nota_max,
+      filtro_nota,
+    } = parsed.data;
     const from = (pagina - 1) * por_pagina;
     const to = from + por_pagina - 1;
 
@@ -51,8 +64,25 @@ export async function GET(req: Request) {
       .eq("ativo", true);
 
     if (busca.trim()) {
-      const termo = busca.trim().replace(/[%_,]/g, " ");
-      query = query.or(`banda.ilike.%${termo}%,album.ilike.%${termo}%`);
+      const termo = busca.trim().replace(/[%_,]/g, " ").trim();
+      if (termo) {
+        query = query.or(`banda.ilike.%${termo}%,album.ilike.%${termo}%`);
+      }
+    }
+
+    if (banda.trim()) {
+      // Parcial na coluna banda (ex.: "iron" → Iron Maiden)
+      const termo = banda.trim().replace(/[%_]/g, " ").trim();
+      if (termo) query = query.ilike("banda", `%${termo}%`);
+    }
+
+    if (genero.trim()) {
+      const termo = genero.trim().replace(/[%_]/g, " ").trim();
+      if (termo) query = query.ilike("genero", `%${termo}%`);
+    }
+
+    if (ano != null) {
+      query = query.eq("ano", ano);
     }
 
     const campoNota =

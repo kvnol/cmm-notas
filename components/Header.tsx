@@ -91,6 +91,12 @@ export function Header({ padrinho }: Props) {
         </Link>
 
         <div className="flex items-center gap-2 sm:gap-3">
+          <Link
+            href="/ranking"
+            className="rounded border border-cmm-border px-3 py-1.5 text-sm text-cmm-muted transition hover:border-cmm-red hover:text-cmm-text"
+          >
+            Ranking
+          </Link>
           {padrinho ? (
             <div className="relative" ref={menuRef}>
               <button

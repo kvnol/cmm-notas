@@ -157,7 +157,7 @@ export default async function AlbumPage({
               {album.votos.length === 0 ? (
                 <p className="mt-2 text-sm text-cmm-muted">Nenhum voto ainda.</p>
               ) : session ? (
-                <ul className="mt-3 divide-y divide-cmm-border rounded-lg border border-cmm-border">
+                <ul className="mt-3 max-h-[480px] divide-y divide-cmm-border overflow-y-auto overscroll-contain rounded-lg border border-cmm-border">
                   {album.votos.map((v, i) => (
                     <li
                       key={`${v.padrinho_nome}-${i}`}

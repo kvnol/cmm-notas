@@ -2,6 +2,7 @@ import { createHash } from "crypto";
 import fs from "fs/promises";
 import path from "path";
 import { buscarCapa } from "./capas";
+import { buscarMetadadosDeezer } from "./enrichment";
 import { parsePlanilha } from "./planilha";
 import { gerarSlug, slugComEpisodio } from "./slug";
 import { getSupabase } from "./supabase";
@@ -19,6 +20,8 @@ export type SyncResultado = {
   capas_buscadas: number;
   capas_encontradas: number;
   sem_capa_restantes: number;
+  metadata_buscada: number;
+  metadata_com_ano: number;
   detalhes: Record<string, unknown>;
 };
 
@@ -26,7 +29,9 @@ const DROPBOX_DEFAULT =
   "https://www.dropbox.com/scl/fi/p83fizpcqv6ijtl2dxcm1/Notas-CMM.xlsx?rlkey=w22jlrdkas1y6pdo2cslpw2lm&e=2&dl=1";
 
 const MAX_CAPAS_POR_EXEC = 40;
+const MAX_METADATA_POR_EXEC = 25;
 const DIAS_RETRY_CAPA = 7;
+const DIAS_RETRY_METADATA = 7;
 
 function urlDownloadDropbox(url: string): string {
   try {
@@ -180,6 +185,52 @@ async function processarCapasPendentes(
   };
 }
 
+async function processarMetadataPendentes(
+  supabase: ReturnType<typeof getSupabase>
+): Promise<{ buscadas: number; com_ano: number }> {
+  const limite = new Date();
+  limite.setDate(limite.getDate() - DIAS_RETRY_METADATA);
+
+  const { data: pendentes, error } = await supabase
+    .from("albuns")
+    .select("id, banda, album")
+    .eq("ativo", true)
+    .is("ano", null)
+    .or(
+      `metadata_tentada_em.is.null,metadata_tentada_em.lt.${limite.toISOString()}`
+    )
+    .order("episodio", { ascending: false, nullsFirst: false })
+    .limit(MAX_METADATA_POR_EXEC);
+
+  if (error) throw error;
+
+  let buscadas = 0;
+  let com_ano = 0;
+
+  for (const album of pendentes ?? []) {
+    buscadas += 1;
+    const meta = await buscarMetadadosDeezer(album.banda, album.album);
+    const { error: upErr } = await supabase
+      .from("albuns")
+      .update({
+        ano: meta.ano,
+        genero: meta.genero,
+        deezer_album_id: meta.deezer_album_id,
+        metadata_tentada_em: new Date().toISOString(),
+      })
+      .eq("id", album.id)
+      .is("ano", null);
+
+    if (upErr) {
+      console.error("Falha ao salvar metadados", album.id, upErr);
+      continue;
+    }
+    if (meta.ano != null) com_ano += 1;
+  }
+
+  return { buscadas, com_ano };
+}
+
 export async function sincronizarPlanilha(opts: {
   origem: SyncOrigem;
   forcar?: boolean;
@@ -200,11 +251,13 @@ export async function sincronizarPlanilha(opts: {
       ultimo?.hash_arquivo === hash &&
       (ultimo.erros ?? 0) === 0
     ) {
-      // Ainda processa capas pendentes
+      // Ainda processa capas e metadados (ano/gênero) pendentes
       const capas = await processarCapasPendentes(supabase);
+      const metadata = await processarMetadataPendentes(supabase);
       const detalhes = {
         mensagem: "Hash idêntico ao último sync — planilha sem mudanças.",
         capas,
+        metadata,
       };
       await supabase.from("sync_log").insert({
         origem: opts.origem,
@@ -226,6 +279,8 @@ export async function sincronizarPlanilha(opts: {
         capas_buscadas: capas.buscadas,
         capas_encontradas: capas.encontradas,
         sem_capa_restantes: capas.sem_capa_restantes,
+        metadata_buscada: metadata.buscadas,
+        metadata_com_ano: metadata.com_ano,
         detalhes,
       };
     }
@@ -307,10 +362,12 @@ export async function sincronizarPlanilha(opts: {
   }
 
   const capas = await processarCapasPendentes(supabase);
+  const metadata = await processarMetadataPendentes(supabase);
 
   const detalhes = {
     desativados,
     capas,
+    metadata,
     erros: erroDetalhes.slice(0, 50),
     total_linhas: linhas.length,
   };
@@ -336,6 +393,8 @@ export async function sincronizarPlanilha(opts: {
     capas_buscadas: capas.buscadas,
     capas_encontradas: capas.encontradas,
     sem_capa_restantes: capas.sem_capa_restantes,
+    metadata_buscada: metadata.buscadas,
+    metadata_com_ano: metadata.com_ano,
     detalhes,
   };
 }

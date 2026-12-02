@@ -130,11 +130,12 @@ export default function AdminPage() {
         return;
       }
       const r = data.resultado;
-      const capasMsg = `Capas novas: ${r.capas_encontradas}/${r.capas_buscadas} · restam ${r.sem_capa_restantes ?? "?"} sem capa`;
+      const capasMsg = `Capas: ${r.capas_encontradas}/${r.capas_buscadas} (restam ${r.sem_capa_restantes ?? "?"})`;
+      const metaMsg = `Anos: ${r.metadata_com_ano ?? 0}/${r.metadata_buscada ?? 0}`;
       toast(
         r.pulado
-          ? `Planilha igual. ${capasMsg}`
-          : `Sync: ${r.novos} novos, ${r.atualizados} atualizados. ${capasMsg}`
+          ? `Planilha igual. ${capasMsg} · ${metaMsg}`
+          : `Sync: ${r.novos} novos, ${r.atualizados} atualizados. ${capasMsg} · ${metaMsg}`
       );
       await carregar(senha);
     } catch {

@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import type { AlbumStats } from "@/lib/types";
 import { AlbumCard } from "./AlbumCard";
 
@@ -12,6 +19,16 @@ type Props = {
   };
 };
 
+type Filtros = {
+  busca: string;
+  banda: string;
+  genero: string;
+  ano: string;
+  notaMin: string;
+  notaMax: string;
+  filtroNota: "podcast" | "padrinhos";
+};
+
 const ORDENS = [
   { value: "recentes", label: "Mais recentes" },
   { value: "podcast", label: "Nota do podcast" },
@@ -19,116 +36,206 @@ const ORDENS = [
   { value: "az", label: "A–Z" },
 ] as const;
 
-function filtrosPadrao(
-  busca: string,
-  ordem: string,
-  notaMin: string,
-  notaMax: string,
-  filtroNota: string
-) {
+const FILTROS_VAZIOS: Filtros = {
+  busca: "",
+  banda: "",
+  genero: "",
+  ano: "",
+  notaMin: "",
+  notaMax: "",
+  filtroNota: "podcast",
+};
+
+function filtrosPadrao(f: Filtros, ordem: string) {
   return (
-    !busca.trim() &&
+    !f.busca.trim() &&
+    !f.banda.trim() &&
+    !f.genero.trim() &&
+    !f.ano &&
     ordem === "recentes" &&
-    !notaMin &&
-    !notaMax &&
-    filtroNota === "podcast"
+    !f.notaMin &&
+    !f.notaMax &&
+    f.filtroNota === "podcast"
   );
 }
 
-export function CatalogClient({ inicial }: Props) {
-  const [busca, setBusca] = useState("");
-  const [buscaDebounced, setBuscaDebounced] = useState("");
-  const [ordem, setOrdem] = useState<string>("recentes");
-  const [notaMin, setNotaMin] = useState("");
-  const [notaMax, setNotaMax] = useState("");
-  const [filtroNota, setFiltroNota] = useState<"podcast" | "padrinhos">(
-    "podcast"
+function contarFiltros(f: Filtros) {
+  return (
+    (f.banda.trim() ? 1 : 0) +
+    (f.genero.trim() ? 1 : 0) +
+    (f.ano.trim() ? 1 : 0) +
+    (f.notaMin ? 1 : 0) +
+    (f.notaMax ? 1 : 0) +
+    (f.filtroNota !== "podcast" ? 1 : 0)
   );
-  const [albuns, setAlbuns] = useState(inicial.albuns);
+}
+
+function lerUrl(sp: URLSearchParams): { filtros: Filtros; ordem: string } {
+  return {
+    filtros: {
+      busca: sp.get("busca") ?? "",
+      banda: sp.get("banda") ?? "",
+      genero: sp.get("genero") ?? "",
+      ano: sp.get("ano") ?? "",
+      notaMin: sp.get("nota_min") ?? "",
+      notaMax: sp.get("nota_max") ?? "",
+      filtroNota: (sp.get("filtro_nota") === "padrinhos"
+        ? "padrinhos"
+        : "podcast") as "podcast" | "padrinhos",
+    },
+    ordem: sp.get("ordem") ?? "recentes",
+  };
+}
+
+function qsDe(filtros: Filtros, ordem: string) {
+  const params = new URLSearchParams();
+  if (filtros.busca.trim()) params.set("busca", filtros.busca.trim());
+  if (filtros.banda.trim()) params.set("banda", filtros.banda.trim());
+  if (filtros.genero.trim()) params.set("genero", filtros.genero.trim());
+  if (filtros.ano.trim()) params.set("ano", filtros.ano.trim());
+  if (ordem !== "recentes") params.set("ordem", ordem);
+  if (filtros.notaMin) params.set("nota_min", filtros.notaMin);
+  if (filtros.notaMax) params.set("nota_max", filtros.notaMax);
+  if (filtros.filtroNota !== "podcast") {
+    params.set("filtro_nota", filtros.filtroNota);
+  }
+  return params.toString();
+}
+
+export function CatalogClient({ inicial }: Props) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const urlInicial = lerUrl(searchParams);
+  const veioComFiltro = !filtrosPadrao(urlInicial.filtros, urlInicial.ordem);
+
+  const [draft, setDraft] = useState<Filtros>(urlInicial.filtros);
+  const [applied, setApplied] = useState<Filtros>(urlInicial.filtros);
+  const [ordem, setOrdem] = useState(urlInicial.ordem);
+  const [albuns, setAlbuns] = useState(veioComFiltro ? [] : inicial.albuns);
   const [pagina, setPagina] = useState(1);
-  const [temMais, setTemMais] = useState(inicial.tem_mais);
-  const [total, setTotal] = useState(inicial.total);
-  const [carregando, setCarregando] = useState(false);
+  const [temMais, setTemMais] = useState(
+    veioComFiltro ? false : inicial.tem_mais
+  );
+  const [total, setTotal] = useState(veioComFiltro ? 0 : inicial.total);
+  const [carregando, setCarregando] = useState(veioComFiltro);
   const [erro, setErro] = useState<string | null>(null);
+  const [modalFiltros, setModalFiltros] = useState(false);
+  const [filtrando, setFiltrando] = useState(false);
   const [, startTransition] = useTransition();
-  const pulouInicial = useRef(inicial.albuns.length > 0);
-  const qtdAtual = useRef(inicial.albuns.length);
+  const pulouInicial = useRef(!veioComFiltro && inicial.albuns.length > 0);
+  const qtdAtual = useRef(veioComFiltro ? 0 : inicial.albuns.length);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const carregandoRef = useRef(false);
-  const temMaisRef = useRef(inicial.tem_mais);
+  const temMaisRef = useRef(veioComFiltro ? false : inicial.tem_mais);
   const paginaRef = useRef(1);
+  const lastWrittenQs = useRef<string | null>(searchParams.toString());
+  const pularFetchApplied = useRef(false);
   qtdAtual.current = albuns.length;
   carregandoRef.current = carregando;
   temMaisRef.current = temMais;
   paginaRef.current = pagina;
 
+  const escreverUrl = useCallback(
+    (filtros: Filtros, ord: string) => {
+      const qs = qsDe(filtros, ord);
+      if (qs === lastWrittenQs.current) return;
+      lastWrittenQs.current = qs;
+      router.replace(qs ? `/?${qs}` : "/", { scroll: false });
+    },
+    [router]
+  );
+
+  // URL externa (ex.: ranking) → aplica de imediato
   useEffect(() => {
-    const t = setTimeout(() => setBuscaDebounced(busca), 300);
-    return () => clearTimeout(t);
-  }, [busca]);
+    const qs = searchParams.toString();
+    if (qs === lastWrittenQs.current) return;
+    lastWrittenQs.current = qs;
+    const next = lerUrl(searchParams);
+    setDraft(next.filtros);
+    setApplied(next.filtros);
+    setOrdem(next.ordem);
+  }, [searchParams]);
 
-  const carregar = useCallback(async (pag: number, append: boolean) => {
-    if (append && carregandoRef.current) return;
-    setCarregando(true);
-    carregandoRef.current = true;
-    setErro(null);
-    try {
-      const params = new URLSearchParams({
-        busca: buscaDebounced,
-        ordem,
-        pagina: String(pag),
-        por_pagina: "20",
-        filtro_nota: filtroNota,
-      });
-      if (notaMin) params.set("nota_min", notaMin);
-      if (notaMax) params.set("nota_max", notaMax);
+  const carregar = useCallback(
+    async (
+      pag: number,
+      append: boolean,
+      filtros: Filtros,
+      ord: string,
+      opts?: { imediato?: boolean }
+    ) => {
+      if (append && carregandoRef.current) return;
+      setCarregando(true);
+      carregandoRef.current = true;
+      setErro(null);
+      try {
+        const params = new URLSearchParams({
+          busca: filtros.busca,
+          ordem: ord,
+          pagina: String(pag),
+          por_pagina: "20",
+          filtro_nota: filtros.filtroNota,
+        });
+        if (filtros.banda.trim()) params.set("banda", filtros.banda.trim());
+        if (filtros.genero.trim()) params.set("genero", filtros.genero.trim());
+        if (filtros.ano.trim()) params.set("ano", filtros.ano.trim());
+        if (filtros.notaMin) params.set("nota_min", filtros.notaMin);
+        if (filtros.notaMax) params.set("nota_max", filtros.notaMax);
 
-      const res = await fetch(`/api/albuns?${params}`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.erro ?? "Erro ao carregar.");
+        const res = await fetch(`/api/albuns?${params}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.erro ?? "Erro ao carregar.");
 
-      const lista = (data.albuns ?? []) as AlbumStats[];
+        const lista = (data.albuns ?? []) as AlbumStats[];
 
-      // Não apaga o SSR se a API voltar vazia sem filtro ativo
-      if (
-        !append &&
-        lista.length === 0 &&
-        qtdAtual.current > 0 &&
-        filtrosPadrao(buscaDebounced, ordem, notaMin, notaMax, filtroNota)
-      ) {
-        if (data.aviso) setErro(data.aviso);
-        return;
+        if (
+          !append &&
+          lista.length === 0 &&
+          qtdAtual.current > 0 &&
+          filtrosPadrao(filtros, ord)
+        ) {
+          if (data.aviso) setErro(data.aviso);
+          return;
+        }
+
+        const aplicarEstado = () => {
+          setAlbuns((prev) => (append ? [...prev, ...lista] : lista));
+          setTemMais(Boolean(data.tem_mais));
+          setTotal(Number(data.total) || 0);
+          setPagina(pag);
+          if (data.aviso) setErro(data.aviso);
+        };
+
+        // No Filtrar do modal: atualiza na hora para só fechar depois da lista pronta
+        if (opts?.imediato) aplicarEstado();
+        else startTransition(aplicarEstado);
+      } catch (e) {
+        setErro(e instanceof Error ? e.message : "Erro ao carregar álbuns.");
+        throw e;
+      } finally {
+        setCarregando(false);
+        carregandoRef.current = false;
       }
+    },
+    []
+  );
 
-      startTransition(() => {
-        setAlbuns((prev) => (append ? [...prev, ...lista] : lista));
-        setTemMais(Boolean(data.tem_mais));
-        setTotal(Number(data.total) || 0);
-        setPagina(pag);
-        if (data.aviso) setErro(data.aviso);
-      });
-    } catch (e) {
-      setErro(e instanceof Error ? e.message : "Erro ao carregar álbuns.");
-    } finally {
-      setCarregando(false);
-      carregandoRef.current = false;
-    }
-  }, [buscaDebounced, ordem, notaMin, notaMax, filtroNota]);
-
+  // Só refetch automático para ordenação / filtros já aplicados / URL externa
   useEffect(() => {
-    // Mantém dados do SSR na 1ª pintura; só refetch quando o usuário filtra
-    if (
-      pulouInicial.current &&
-      filtrosPadrao(buscaDebounced, ordem, notaMin, notaMax, filtroNota)
-    ) {
+    if (pularFetchApplied.current) {
+      pularFetchApplied.current = false;
+      escreverUrl(applied, ordem);
+      return;
+    }
+    if (pulouInicial.current && filtrosPadrao(applied, ordem)) {
       pulouInicial.current = false;
       return;
     }
     pulouInicial.current = false;
-    void carregar(1, false);
-  }, [buscaDebounced, ordem, notaMin, notaMax, filtroNota, carregar]);
+    escreverUrl(applied, ordem);
+    void carregar(1, false, applied, ordem).catch(() => {});
+  }, [applied, ordem, carregar, escreverUrl]);
 
-  // Infinite scroll: carrega a próxima página ao aproximar do fim
   useEffect(() => {
     const el = sentinelRef.current;
     if (!el) return;
@@ -138,14 +245,66 @@ export function CatalogClient({ inicial }: Props) {
         const visivel = entries.some((e) => e.isIntersecting);
         if (!visivel) return;
         if (!temMaisRef.current || carregandoRef.current) return;
-        void carregar(paginaRef.current + 1, true);
+        void carregar(paginaRef.current + 1, true, applied, ordem).catch(
+          () => {}
+        );
       },
       { root: null, rootMargin: "320px 0px", threshold: 0 }
     );
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, [carregar, temMais, albuns.length]);
+  }, [carregar, temMais, albuns.length, applied, ordem]);
+
+  useEffect(() => {
+    if (!modalFiltros || filtrando) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setDraft(applied);
+        setModalFiltros(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [modalFiltros, applied, filtrando]);
+
+  const qtdFiltros = contarFiltros(applied);
+
+  const aplicarFiltros = async (prox: Filtros = draft) => {
+    if (filtrando) return;
+    setFiltrando(true);
+    try {
+      await carregar(1, false, prox, ordem, { imediato: true });
+      pularFetchApplied.current = true;
+      setDraft(prox);
+      setApplied(prox);
+      escreverUrl(prox, ordem);
+      setModalFiltros(false);
+    } catch {
+      // erro já exibido por carregar; mantém o modal aberto
+    } finally {
+      setFiltrando(false);
+    }
+  };
+
+  const limparFiltrosDraft = () => {
+    setDraft((d) => ({
+      ...FILTROS_VAZIOS,
+      busca: d.busca,
+    }));
+  };
+
+  const abrirModal = () => {
+    if (filtrando) return;
+    setDraft(applied);
+    setModalFiltros(true);
+  };
+
+  const fecharModalSemAplicar = () => {
+    if (filtrando) return;
+    setDraft(applied);
+    setModalFiltros(false);
+  };
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
@@ -157,15 +316,24 @@ export function CatalogClient({ inicial }: Props) {
           Notas do podcast Crazy Metal Mind e dos padrinhos.
         </p>
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-          <label className="flex min-w-[12rem] flex-1 flex-col gap-1 text-xs text-cmm-muted">
+        <form
+          className="flex flex-col gap-3 sm:flex-row sm:items-end"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void aplicarFiltros(draft);
+          }}
+        >
+          <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-cmm-muted">
             Buscar
             <input
               type="search"
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
+              value={draft.busca}
+              onChange={(e) =>
+                setDraft((d) => ({ ...d, busca: e.target.value }))
+              }
               placeholder="Banda ou álbum"
-              className="rounded border border-cmm-border bg-cmm-card px-3 py-2 text-sm text-cmm-text placeholder:text-cmm-muted/70"
+              disabled={filtrando}
+              className="rounded border border-cmm-border bg-cmm-card px-3 py-2 text-sm text-cmm-text placeholder:text-cmm-muted/70 disabled:opacity-60"
               aria-label="Buscar por banda ou álbum"
             />
           </label>
@@ -186,55 +354,190 @@ export function CatalogClient({ inicial }: Props) {
             </select>
           </label>
 
-          <label className="flex flex-col gap-1 text-xs text-cmm-muted">
-            Filtrar por
-            <select
-              value={filtroNota}
-              onChange={(e) =>
-                setFiltroNota(e.target.value as "podcast" | "padrinhos")
-              }
-              className="rounded border border-cmm-border bg-cmm-card px-3 py-2 text-sm text-cmm-text"
-              aria-label="Campo da faixa de nota"
-            >
-              <option value="podcast">Nota do podcast</option>
-              <option value="padrinhos">Nota dos padrinhos</option>
-            </select>
-          </label>
-
-          <div className="flex gap-2">
-            <label className="flex flex-col gap-1 text-xs text-cmm-muted">
-              Nota mín.
-              <input
-                type="number"
-                min={0}
-                max={10}
-                step={0.1}
-                value={notaMin}
-                onChange={(e) => setNotaMin(e.target.value)}
-                className="w-20 rounded border border-cmm-border bg-cmm-card px-2 py-2 text-sm"
-                aria-label="Nota mínima"
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-xs text-cmm-muted">
-              Nota máx.
-              <input
-                type="number"
-                min={0}
-                max={10}
-                step={0.1}
-                value={notaMax}
-                onChange={(e) => setNotaMax(e.target.value)}
-                className="w-20 rounded border border-cmm-border bg-cmm-card px-2 py-2 text-sm"
-                aria-label="Nota máxima"
-              />
-            </label>
-          </div>
-        </div>
+          <button
+            type="button"
+            onClick={abrirModal}
+            className={`rounded border px-3 py-2 text-sm transition ${
+              qtdFiltros > 0
+                ? "border-cmm-red bg-cmm-red/10 text-cmm-text"
+                : "border-cmm-border text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
+            }`}
+            aria-haspopup="dialog"
+            aria-expanded={modalFiltros}
+          >
+            {qtdFiltros > 0 ? `Filtros (${qtdFiltros})` : "Filtros"}
+          </button>
+        </form>
 
         <p className="text-xs text-cmm-muted">
           {total} {total === 1 ? "álbum" : "álbuns"}
+          {applied.busca.trim() ? ` · busca “${applied.busca.trim()}”` : ""}
         </p>
       </div>
+
+      {modalFiltros && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) fecharModalSemAplicar();
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="filtros-titulo"
+            className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border border-cmm-border bg-cmm-card p-5 shadow-red-glow"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2
+                  id="filtros-titulo"
+                  className="font-display text-2xl tracking-wide text-cmm-text"
+                >
+                  Filtros
+                </h2>
+                <p className="mt-1 text-sm text-cmm-muted">
+                  A lista só atualiza ao clicar em Filtrar.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={fecharModalSemAplicar}
+                disabled={filtrando}
+                className="rounded border border-cmm-border px-2 py-1 text-sm text-cmm-muted hover:border-cmm-red hover:text-cmm-text disabled:opacity-40"
+                aria-label="Fechar"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="mt-5 space-y-4">
+              <label className="block text-xs text-cmm-muted">
+                Banda
+                <input
+                  type="search"
+                  value={draft.banda}
+                  onChange={(e) =>
+                    setDraft((d) => ({ ...d, banda: e.target.value }))
+                  }
+                  placeholder="Ex.: iron"
+                  disabled={filtrando}
+                  className="mt-1 w-full rounded border border-cmm-border bg-cmm-bg px-3 py-2 text-sm text-cmm-text placeholder:text-cmm-muted/70 disabled:opacity-60"
+                  aria-label="Filtrar por banda"
+                />
+              </label>
+
+              <label className="block text-xs text-cmm-muted">
+                Gênero
+                <input
+                  type="search"
+                  value={draft.genero}
+                  onChange={(e) =>
+                    setDraft((d) => ({ ...d, genero: e.target.value }))
+                  }
+                  placeholder="Ex.: Metal"
+                  disabled={filtrando}
+                  className="mt-1 w-full rounded border border-cmm-border bg-cmm-bg px-3 py-2 text-sm text-cmm-text placeholder:text-cmm-muted/70 disabled:opacity-60"
+                  aria-label="Filtrar por gênero"
+                />
+              </label>
+
+              <label className="block text-xs text-cmm-muted">
+                Ano
+                <input
+                  type="number"
+                  min={1900}
+                  max={2100}
+                  step={1}
+                  value={draft.ano}
+                  onChange={(e) =>
+                    setDraft((d) => ({ ...d, ano: e.target.value }))
+                  }
+                  placeholder="1990"
+                  disabled={filtrando}
+                  className="mt-1 w-full rounded border border-cmm-border bg-cmm-bg px-3 py-2 text-sm text-cmm-text disabled:opacity-60"
+                  aria-label="Filtrar por ano"
+                />
+              </label>
+
+              <label className="block text-xs text-cmm-muted">
+                Filtrar nota por
+                <select
+                  value={draft.filtroNota}
+                  onChange={(e) =>
+                    setDraft((d) => ({
+                      ...d,
+                      filtroNota: e.target.value as "podcast" | "padrinhos",
+                    }))
+                  }
+                  disabled={filtrando}
+                  className="mt-1 w-full rounded border border-cmm-border bg-cmm-bg px-3 py-2 text-sm text-cmm-text disabled:opacity-60"
+                  aria-label="Campo da faixa de nota"
+                >
+                  <option value="podcast">Nota do podcast</option>
+                  <option value="padrinhos">Nota dos padrinhos</option>
+                </select>
+              </label>
+
+              <div className="flex gap-3">
+                <label className="block flex-1 text-xs text-cmm-muted">
+                  Nota mín.
+                  <input
+                    type="number"
+                    min={0}
+                    max={10}
+                    step={0.1}
+                    value={draft.notaMin}
+                    onChange={(e) =>
+                      setDraft((d) => ({ ...d, notaMin: e.target.value }))
+                    }
+                    disabled={filtrando}
+                    className="mt-1 w-full rounded border border-cmm-border bg-cmm-bg px-3 py-2 text-sm disabled:opacity-60"
+                    aria-label="Nota mínima"
+                  />
+                </label>
+                <label className="block flex-1 text-xs text-cmm-muted">
+                  Nota máx.
+                  <input
+                    type="number"
+                    min={0}
+                    max={10}
+                    step={0.1}
+                    value={draft.notaMax}
+                    onChange={(e) =>
+                      setDraft((d) => ({ ...d, notaMax: e.target.value }))
+                    }
+                    disabled={filtrando}
+                    className="mt-1 w-full rounded border border-cmm-border bg-cmm-bg px-3 py-2 text-sm disabled:opacity-60"
+                    aria-label="Nota máxima"
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={limparFiltrosDraft}
+                disabled={filtrando || contarFiltros(draft) === 0}
+                className="text-sm text-cmm-muted underline hover:text-cmm-red disabled:cursor-not-allowed disabled:no-underline disabled:opacity-40"
+              >
+                Limpar filtros
+              </button>
+              <button
+                type="button"
+                onClick={() => void aplicarFiltros()}
+                disabled={filtrando}
+                className="inline-flex min-w-[7.5rem] items-center justify-center rounded bg-cmm-red px-4 py-2 text-sm text-white hover:bg-cmm-red-hover disabled:cursor-wait disabled:opacity-80"
+                aria-busy={filtrando}
+              >
+                {filtrando ? "Filtrando…" : "Filtrar"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {erro && (
         <div

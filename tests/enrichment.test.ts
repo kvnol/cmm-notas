@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import {
+  anoDeReleaseDate,
+  escolherAnoMaisAntigo,
+} from "@/lib/enrichment";
+import {
+  qualificaMediaBaixa,
+  qualificaNota10,
+  qualificaQuase10,
+  montarRanking,
+  type AlbumRanking,
+} from "@/lib/ranking";
+
+describe("ano mais antigo (anti-remaster)", () => {
+  it("parseia release_date", () => {
+    expect(anoDeReleaseDate("1986-03-03")).toBe(1986);
+    expect(anoDeReleaseDate("2017-01-01")).toBe(2017);
+    expect(anoDeReleaseDate(null)).toBeNull();
+  });
+
+  it("escolhe o lançamento original entre remasters", () => {
+    expect(escolherAnoMaisAntigo([2017, 1986, 2006, null])).toBe(1986);
+    expect(escolherAnoMaisAntigo([null, undefined])).toBeNull();
+  });
+});
+
+describe("ranking filtros", () => {
+  const base: AlbumRanking = {
+    id: "1",
+    slug: "x",
+    banda: "Band",
+    album: "Album",
+    episodio: 1,
+    capa_url: null,
+    nota_podcast: 10,
+    media_padrinhos: 9.2,
+    qtd_votos: 3,
+    ano: 1990,
+    genero: "Metal",
+  };
+
+  it("nota 10 por fonte", () => {
+    expect(qualificaNota10(base, "podcast")).toBe(true);
+    expect(qualificaNota10(base, "padrinhos")).toBe(false);
+    expect(qualificaNota10(base, "ambos")).toBe(true);
+  });
+
+  it("quase 10 só com 9,9 e médias baixas", () => {
+    expect(qualificaQuase10(base, "padrinhos")).toBe(false);
+    expect(
+      qualificaQuase10({ ...base, media_padrinhos: 9.9 }, "padrinhos")
+    ).toBe(true);
+    expect(
+      qualificaQuase10({ ...base, nota_podcast: 9.5 }, "podcast")
+    ).toBe(false);
+    expect(
+      qualificaMediaBaixa({ ...base, nota_podcast: 3.5 }, "podcast")
+    ).toBe(true);
+    expect(
+      qualificaMediaBaixa({ ...base, nota_podcast: 4.0 }, "podcast")
+    ).toBe(false);
+  });
+
+  it("agrega bandas/gêneros/anos", () => {
+    const r = montarRanking(
+      [
+        base,
+        { ...base, id: "2", banda: "Band", genero: "Metal", ano: 1990 },
+        { ...base, id: "3", banda: "Outra", genero: "Rock", ano: 2000 },
+      ],
+      "podcast"
+    );
+    expect(r.bandas[0]).toEqual({ chave: "Band", qtd: 2 });
+    expect(r.generos.find((g) => g.chave === "Metal")?.qtd).toBe(2);
+    expect(r.anos.find((a) => a.chave === "1990")?.qtd).toBe(2);
+  });
+});

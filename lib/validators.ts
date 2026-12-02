@@ -76,6 +76,9 @@ export const comentariosQuerySchema = z.object({
 
 export const albunsQuerySchema = z.object({
   busca: z.string().optional().default(""),
+  banda: z.string().optional().default(""),
+  genero: z.string().optional().default(""),
+  ano: z.coerce.number().int().min(1900).max(2100).optional(),
   ordem: z
     .enum(["recentes", "podcast", "padrinhos", "az"])
     .optional()

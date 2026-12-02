@@ -35,6 +35,7 @@ cp .env.example .env.local
 5. Migrações se o projeto já existia:
    - padrinhos antigos → `supabase/migrate-auth-self-register.sql`
    - comentários → `supabase/migrate-comentarios.sql`
+   - ranking (ano/gênero) → `supabase/migrate-ranking-metadata.sql`
 6. Em **Project Settings → API**, copie:
    - **Project URL** → vai em `SUPABASE_URL`
    - **service_role** (`secret`) → vai em `SUPABASE_SERVICE_ROLE_KEY`  

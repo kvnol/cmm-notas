@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { CatalogClient } from "@/components/CatalogClient";
 import { Header } from "@/components/Header";
 import { getSession } from "@/lib/auth";
@@ -61,7 +62,15 @@ export default async function HomePage() {
         }
       />
       <main>
-        <CatalogClient inicial={inicial} />
+        <Suspense
+          fallback={
+            <div className="mx-auto max-w-7xl px-4 py-6 text-sm text-cmm-muted sm:px-6">
+              Carregando catálogo…
+            </div>
+          }
+        >
+          <CatalogClient inicial={inicial} />
+        </Suspense>
       </main>
     </>
   );

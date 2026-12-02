@@ -15,6 +15,11 @@ create table if not exists public.albuns (
   capa_url text,
   capa_fonte text check (capa_fonte is null or capa_fonte in ('deezer', 'itunes', 'manual')),
   capa_tentada_em timestamptz,
+  -- Metadados Deezer: ano = lançamento mais antigo entre matches (evita remaster)
+  ano int check (ano is null or (ano >= 1900 and ano <= 2100)),
+  genero text,
+  deezer_album_id bigint,
+  metadata_tentada_em timestamptz,
   ativo boolean not null default true,
   criado_em timestamptz not null default now(),
   atualizado_em timestamptz not null default now()
@@ -23,6 +28,9 @@ create table if not exists public.albuns (
 create index if not exists albuns_ativo_idx on public.albuns (ativo);
 create index if not exists albuns_banda_idx on public.albuns (banda);
 create index if not exists albuns_episodio_idx on public.albuns (episodio);
+create index if not exists albuns_ano_idx on public.albuns (ano);
+create index if not exists albuns_genero_idx on public.albuns (genero);
+create index if not exists albuns_banda_lower_idx on public.albuns (lower(banda));
 
 -- Padrinhos (cadastro pelo próprio usuário no 1º acesso)
 create table if not exists public.padrinhos (
@@ -52,7 +60,8 @@ create index if not exists votos_album_idx on public.votos (album_id);
 create index if not exists votos_padrinho_idx on public.votos (padrinho_id);
 
 -- View com estatísticas dos padrinhos
-create or replace view public.albuns_com_stats as
+drop view if exists public.albuns_com_stats;
+create view public.albuns_com_stats as
 select
   a.*,
   case
