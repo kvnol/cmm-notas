@@ -79,7 +79,8 @@ export default function AdminPage() {
 
   const carregarPadrinhos = useCallback(async (secret: string) => {
     const res = await fetch(
-      `/api/admin/padrinhos?senha=${encodeURIComponent(secret)}`
+      `/api/admin/padrinhos?senha=${encodeURIComponent(secret)}&_=${Date.now()}`,
+      { cache: "no-store", headers: { Pragma: "no-cache" } }
     );
     const data = await res.json();
     if (!res.ok) throw new Error(data.erro ?? "Erro ao listar padrinhos.");

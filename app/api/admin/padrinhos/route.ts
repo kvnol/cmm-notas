@@ -4,72 +4,103 @@ import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import { mascararTelefoneExibicao } from "@/lib/telefone";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+const NO_STORE = {
+  "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+  Pragma: "no-cache",
+};
 
 export async function GET(req: Request) {
   try {
     if (!supabaseConfigured()) {
       return NextResponse.json(
         { erro: "Supabase não configurado." },
-        { status: 503 }
+        { status: 503, headers: NO_STORE }
       );
     }
 
     const senha = new URL(req.url).searchParams.get("senha");
     if (!adminAutorizado(req, senha)) {
-      return NextResponse.json({ erro: "Não autorizado." }, { status: 401 });
-    }
-
-    const supabase = getSupabase();
-    const { data: padrinhos, error } = await supabase
-      .from("padrinhos")
-      .select("id, nome, telefone, ativo, criado_em, ultimo_acesso_em")
-      .order("criado_em", { ascending: false });
-
-    if (error) {
-      console.error(error);
       return NextResponse.json(
-        { erro: "Erro ao listar padrinhos." },
-        { status: 500 }
+        { erro: "Não autorizado." },
+        { status: 401, headers: NO_STORE }
       );
     }
 
-    const ids = (padrinhos ?? []).map((p) => p.id);
-    const contagem = new Map<string, number>();
+    const supabase = getSupabase();
+    const { data: padrinhos, error, count } = await supabase
+      .from("padrinhos")
+      .select("id, nome, telefone, ativo, criado_em, ultimo_acesso_em", {
+        count: "exact",
+      })
+      .order("criado_em", { ascending: false });
 
-    if (ids.length) {
-      const { data: votos } = await supabase
-        .from("votos")
-        .select("padrinho_id")
-        .in("padrinho_id", ids);
-
-      for (const v of votos ?? []) {
-        contagem.set(
-          v.padrinho_id,
-          (contagem.get(v.padrinho_id) ?? 0) + 1
-        );
-      }
+    if (error) {
+      console.error("[admin/padrinhos]", error);
+      return NextResponse.json(
+        { erro: "Erro ao listar padrinhos.", detalhe: error.message },
+        { status: 500, headers: NO_STORE }
+      );
     }
 
-    const lista = (padrinhos ?? []).map((p) => ({
-      id: p.id,
-      nome: p.nome,
-      telefone_mascarado: mascararTelefoneExibicao(p.telefone),
-      telefone: p.telefone,
-      ativo: p.ativo,
-      criado_em: p.criado_em,
-      ultimo_acesso_em: p.ultimo_acesso_em,
-      qtd_votos: contagem.get(p.id) ?? 0,
-    }));
+    const contagem = new Map<string, number>();
 
-    return NextResponse.json({
-      total: lista.length,
-      padrinhos: lista,
+    // Conta votos por padrinho (pagina para não perder acima do max-rows)
+    let from = 0;
+    const pageSize = 1000;
+    for (;;) {
+      const to = from + pageSize - 1;
+      const { data: votos, error: votosErr } = await supabase
+        .from("votos")
+        .select("padrinho_id")
+        .range(from, to);
+
+      if (votosErr) {
+        console.error("[admin/padrinhos] votos", votosErr);
+        break;
+      }
+      if (!votos?.length) break;
+
+      for (const v of votos) {
+        contagem.set(v.padrinho_id, (contagem.get(v.padrinho_id) ?? 0) + 1);
+      }
+
+      if (votos.length < pageSize) break;
+      from += pageSize;
+    }
+
+    const lista = (padrinhos ?? []).map((p) => {
+      let telefone_mascarado = "****";
+      try {
+        telefone_mascarado = mascararTelefoneExibicao(p.telefone);
+      } catch {
+        // mantém ****
+      }
+      return {
+        id: p.id,
+        nome: p.nome,
+        telefone_mascarado,
+        telefone: p.telefone,
+        ativo: p.ativo,
+        criado_em: p.criado_em,
+        ultimo_acesso_em: p.ultimo_acesso_em,
+        qtd_votos: contagem.get(p.id) ?? 0,
+      };
     });
+
+    return NextResponse.json(
+      {
+        total: count ?? lista.length,
+        padrinhos: lista,
+      },
+      { headers: NO_STORE }
+    );
   } catch (e) {
     console.error(e);
     return NextResponse.json(
       { erro: "Erro interno ao listar padrinhos." },
-      { status: 500 }
+      { status: 500, headers: NO_STORE }
     );
   }
 }

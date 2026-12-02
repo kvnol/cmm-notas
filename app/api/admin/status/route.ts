@@ -3,6 +3,7 @@ import { verificarAdmin } from "@/lib/auth";
 import { getSupabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export async function GET(req: Request) {
   try {
@@ -14,7 +15,13 @@ export async function GET(req: Request) {
       senha === process.env.ADMIN_SECRET;
 
     if (!okHeader && !okSenha) {
-      return NextResponse.json({ erro: "Não autorizado." }, { status: 401 });
+      return NextResponse.json(
+        { erro: "Não autorizado." },
+        {
+          status: 401,
+          headers: { "Cache-Control": "no-store" },
+        }
+      );
     }
 
     const supabase = getSupabase();
@@ -40,16 +47,19 @@ export async function GET(req: Request) {
         .is("capa_url", null),
     ]);
 
-    return NextResponse.json({
-      ultimo_sync: ultimo,
-      sem_capa: semCapaRes.data ?? [],
-      sem_capa_total: totalSemCapaRes.count ?? 0,
-    });
+    return NextResponse.json(
+      {
+        ultimo_sync: ultimo,
+        sem_capa: semCapaRes.data ?? [],
+        sem_capa_total: totalSemCapaRes.count ?? 0,
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (e) {
     console.error(e);
     return NextResponse.json(
       { erro: "Erro ao carregar status admin." },
-      { status: 500 }
+      { status: 500, headers: { "Cache-Control": "no-store" } }
     );
   }
 }
