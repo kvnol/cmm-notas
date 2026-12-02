@@ -11,7 +11,9 @@ export type AlbumRanking = {
   media_padrinhos: number | null;
   qtd_votos: number;
   ano: number | null;
+  /** @deprecated use generos — mantido como primeiro da lista */
   genero: string | null;
+  generos: string[];
 };
 
 export type ContagemItem = {
@@ -175,7 +177,7 @@ export function montarRanking(
     quase_10: listarQuase10(albuns, fonte),
     medias_baixas: listarMediasBaixas(albuns, fonte),
     bandas: contar(albuns.map((a) => a.banda.trim())),
-    generos: contar(albuns.map((a) => a.genero)),
+    generos: contar(albuns.flatMap((a) => a.generos)),
     anos: contar(albuns.map((a) => a.ano)),
   };
 }

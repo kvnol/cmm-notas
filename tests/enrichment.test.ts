@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   anoDeReleaseDate,
   escolherAnoMaisAntigo,
+  mesclarGeneros,
 } from "@/lib/enrichment";
 import {
   qualificaMediaBaixa,
@@ -23,6 +24,16 @@ describe("ano mais antigo (anti-remaster)", () => {
     expect(escolherAnoMaisAntigo([2017, 1986, 2006, null])).toBe(1986);
     expect(escolherAnoMaisAntigo([null, undefined])).toBeNull();
   });
+
+  it("mescla até 10 gêneros únicos", () => {
+    expect(
+      mesclarGeneros([
+        ["Metal", "Rock"],
+        ["metal", "Thrash Metal", "Rock"],
+        ["Punk"],
+      ])
+    ).toEqual(["Metal", "Rock", "Thrash Metal", "Punk"]);
+  });
 });
 
 describe("ranking filtros", () => {
@@ -38,6 +49,7 @@ describe("ranking filtros", () => {
     qtd_votos: 3,
     ano: 1990,
     genero: "Metal",
+    generos: ["Metal"],
   };
 
   it("nota 10 por fonte", () => {
@@ -66,13 +78,28 @@ describe("ranking filtros", () => {
     const r = montarRanking(
       [
         base,
-        { ...base, id: "2", banda: "Band", genero: "Metal", ano: 1990 },
-        { ...base, id: "3", banda: "Outra", genero: "Rock", ano: 2000 },
+        {
+          ...base,
+          id: "2",
+          banda: "Band",
+          genero: "Metal",
+          generos: ["Metal", "Thrash Metal"],
+          ano: 1990,
+        },
+        {
+          ...base,
+          id: "3",
+          banda: "Outra",
+          genero: "Rock",
+          generos: ["Rock"],
+          ano: 2000,
+        },
       ],
       "podcast"
     );
     expect(r.bandas[0]).toEqual({ chave: "Band", qtd: 2 });
     expect(r.generos.find((g) => g.chave === "Metal")?.qtd).toBe(2);
+    expect(r.generos.find((g) => g.chave === "Thrash Metal")?.qtd).toBe(1);
     expect(r.anos.find((a) => a.chave === "1990")?.qtd).toBe(2);
   });
 

@@ -1,0 +1,74 @@
+import { NextResponse } from "next/server";
+import { getSession } from "@/lib/auth";
+import {
+  carregarBatalhaPorSlug,
+  montarDetalhe,
+  registrarVoto,
+} from "@/lib/batalhas-service";
+import { supabaseConfigured } from "@/lib/supabase";
+import { batalhaVotoSchema } from "@/lib/validators";
+
+export const dynamic = "force-dynamic";
+
+type Ctx = { params: { slug: string; id: string } };
+
+export async function PUT(req: Request, { params }: Ctx) {
+  try {
+    if (!supabaseConfigured()) {
+      return NextResponse.json(
+        { erro: "Servidor sem Supabase configurado." },
+        { status: 503 }
+      );
+    }
+
+    const session = await getSession();
+    if (!session) {
+      return NextResponse.json(
+        { erro: "Faça login para votar." },
+        { status: 401 }
+      );
+    }
+
+    const body = await req.json();
+    const parsed = batalhaVotoSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { erro: parsed.error.errors[0]?.message ?? "Dados inválidos." },
+        { status: 400 }
+      );
+    }
+
+    const batalha = await carregarBatalhaPorSlug(params.slug);
+    if (!batalha) {
+      return NextResponse.json(
+        { erro: "Batalha não encontrada." },
+        { status: 404 }
+      );
+    }
+
+    await registrarVoto({
+      batalha,
+      confrontoId: params.id,
+      itemId: parsed.data.item_id,
+      padrinhoId: session.sub,
+    });
+
+    const atualizada =
+      (await carregarBatalhaPorSlug(params.slug)) ?? batalha;
+    const detalhe = await montarDetalhe(atualizada, session.sub);
+    const confronto = detalhe.confrontos.find((c) => c.id === params.id);
+
+    return NextResponse.json({ ok: true, confronto });
+  } catch (e) {
+    console.error(e);
+    const msg = e instanceof Error ? e.message : "Erro ao votar.";
+    const status =
+      msg.includes("encerrou") ||
+      msg.includes("rodada") ||
+      msg.includes("inválido") ||
+      msg.includes("decidido")
+        ? 400
+        : 500;
+    return NextResponse.json({ erro: msg }, { status });
+  }
+}

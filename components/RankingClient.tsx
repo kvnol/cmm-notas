@@ -368,7 +368,10 @@ export function RankingClient() {
     () => contar(albuns.map((a) => a.banda.trim())),
     [albuns]
   );
-  const generos = useMemo(() => contar(albuns.map((a) => a.genero)), [albuns]);
+  const generos = useMemo(
+    () => contar(albuns.flatMap((a) => a.generos)),
+    [albuns]
+  );
   const anos = useMemo(() => contar(albuns.map((a) => a.ano)), [albuns]);
 
   return (

@@ -200,17 +200,19 @@ async function contarSemMetadata(
   const limite = new Date();
   limite.setDate(limite.getDate() - DIAS_RETRY_METADATA);
 
+  // Incompleto: sem ano ou sem lista de gêneros
+  const incompleto = "ano.is.null,generos.eq.{}";
   const [incompletosRes, naFilaRes] = await Promise.all([
     supabase
       .from("albuns")
       .select("id", { count: "exact", head: true })
       .eq("ativo", true)
-      .or("ano.is.null,genero.is.null"),
+      .or(incompleto),
     supabase
       .from("albuns")
       .select("id", { count: "exact", head: true })
       .eq("ativo", true)
-      .or("ano.is.null,genero.is.null")
+      .or(incompleto)
       .or(
         `metadata_tentada_em.is.null,metadata_tentada_em.lt.${limite.toISOString()}`
       ),
@@ -255,9 +257,9 @@ async function processarMetadataPendentes(
     // Falta ano/gênero + (nunca tentou OU passou a janela de retry)
     let query = supabase
       .from("albuns")
-      .select("id, banda, album, ano, genero, deezer_album_id")
+      .select("id, banda, album, ano, genero, generos, deezer_album_id")
       .eq("ativo", true)
-      .or("ano.is.null,genero.is.null")
+      .or("ano.is.null,generos.eq.{}")
       .order("metadata_tentada_em", { ascending: true, nullsFirst: true })
       .order("episodio", { ascending: false, nullsFirst: false })
       .limit(MAX_METADATA_POR_LOTE + processados.size);
@@ -281,12 +283,20 @@ async function processarMetadataPendentes(
       buscadas += 1;
       const meta = await buscarMetadadosDeezer(album.banda, album.album);
       const anoFinal = meta.ano ?? album.ano;
-      const generoFinal = meta.genero ?? album.genero;
+      const generosExistentes = Array.isArray(album.generos)
+        ? (album.generos as string[])
+        : album.genero
+          ? [album.genero]
+          : [];
+      const generosFinal =
+        meta.generos.length > 0 ? meta.generos : generosExistentes;
+      const generoFinal = generosFinal[0] ?? album.genero ?? null;
       const { error: upErr } = await supabase
         .from("albuns")
         .update({
           ano: anoFinal,
           genero: generoFinal,
+          generos: generosFinal,
           deezer_album_id: meta.deezer_album_id ?? album.deezer_album_id,
           metadata_tentada_em: new Date().toISOString(),
         })
@@ -298,9 +308,11 @@ async function processarMetadataPendentes(
       }
 
       if (anoFinal != null) com_ano += 1;
-      if (generoFinal != null) com_genero += 1;
+      if (generosFinal.length) com_genero += 1;
       if (album.ano == null && meta.ano != null) novos_ano += 1;
-      if (album.genero == null && meta.genero != null) novos_genero += 1;
+      if (generosExistentes.length === 0 && generosFinal.length > 0) {
+        novos_genero += 1;
+      }
     }
   }
 

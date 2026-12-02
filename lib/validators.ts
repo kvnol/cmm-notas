@@ -89,3 +89,66 @@ export const albunsQuerySchema = z.object({
   nota_max: z.coerce.number().min(0).max(10).optional(),
   filtro_nota: z.enum(["podcast", "padrinhos"]).optional().default("podcast"),
 });
+
+const batalhaItemSchema = z.object({
+  titulo: z
+    .string()
+    .trim()
+    .min(1, "Informe o título do item.")
+    .max(200, "Título do item muito longo."),
+  imagem_url: z
+    .union([z.string().url("URL de imagem inválida."), z.literal(""), z.null()])
+    .optional()
+    .transform((v) => (v === "" || v == null ? null : v)),
+});
+
+export const criarBatalhaSchema = z.object({
+  titulo: z
+    .string()
+    .trim()
+    .min(3, "Título deve ter entre 3 e 120 caracteres.")
+    .max(120, "Título deve ter entre 3 e 120 caracteres."),
+  encerramento_em: z.string().min(1, "Informe a data de encerramento.").transform(
+    (s, ctx) => {
+      const d = new Date(s);
+      if (Number.isNaN(d.getTime())) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Data de encerramento inválida.",
+        });
+        return z.NEVER;
+      }
+      return d.toISOString();
+    }
+  ),
+  itens: z
+    .array(batalhaItemSchema)
+    .length(24, "A batalha precisa de exatamente 24 itens."),
+});
+
+export const editarBatalhaSchema = z.object({
+  titulo: z
+    .string()
+    .trim()
+    .min(3, "Título deve ter entre 3 e 120 caracteres.")
+    .max(120, "Título deve ter entre 3 e 120 caracteres.")
+    .optional(),
+  encerramento_em: z
+    .string()
+    .min(1)
+    .optional()
+    .transform((s, ctx) => {
+      if (s == null) return undefined;
+      const d = new Date(s);
+      if (Number.isNaN(d.getTime())) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Data inválida." });
+        return z.NEVER;
+      }
+      return d.toISOString();
+    }),
+  senha: z.string().optional(),
+});
+
+export const batalhaVotoSchema = z.object({
+  item_id: z.string().uuid("Item inválido."),
+});

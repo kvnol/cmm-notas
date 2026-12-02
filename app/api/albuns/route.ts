@@ -77,8 +77,12 @@ export async function GET(req: Request) {
     }
 
     if (genero.trim()) {
-      const termo = genero.trim().replace(/[%_]/g, " ").trim();
-      if (termo) query = query.ilike("genero", `%${termo}%`);
+      const termo = genero.trim();
+      // Array contains + fallback na coluna legada `genero`
+      const legado = termo.replace(/[%_,]/g, " ");
+      query = query.or(
+        `generos.cs.{"${termo.replace(/"/g, "")}"},genero.ilike.%${legado}%`
+      );
     }
 
     if (ano != null) {

@@ -36,6 +36,9 @@ cp .env.example .env.local
    - padrinhos antigos → `supabase/migrate-auth-self-register.sql`
    - comentários → `supabase/migrate-comentarios.sql`
    - ranking (ano/gênero) → `supabase/migrate-ranking-metadata.sql`
+   - vários gêneros por álbum → `supabase/migrate-generos-array.sql`
+   - batalhas → `supabase/migrate-batalhas.sql`
+     (se já rodou a versão antiga: também `supabase/migrate-batalhas-final-tripla.sql`)
 6. Em **Project Settings → API**, copie:
    - **Project URL** → vai em `SUPABASE_URL`
    - **service_role** (`secret`) → vai em `SUPABASE_SERVICE_ROLE_KEY`  

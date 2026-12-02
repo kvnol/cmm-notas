@@ -39,7 +39,18 @@ type PadrinhoAdmin = {
   qtd_votos: number;
 };
 
-type Aba = "sync" | "capas" | "padrinhos";
+type BatalhaAdmin = {
+  id: string;
+  slug: string;
+  titulo: string;
+  status: string;
+  rodada_atual: number;
+  encerramento_em: string;
+  criado_em: string;
+  criador_nome: string;
+};
+
+type Aba = "sync" | "capas" | "padrinhos" | "batalhas";
 
 export default function AdminPage() {
   const [senha, setSenha] = useState("");
@@ -49,6 +60,10 @@ export default function AdminPage() {
   const [semCapa, setSemCapa] = useState<SemCapa[]>([]);
   const [semCapaTotal, setSemCapaTotal] = useState(0);
   const [padrinhos, setPadrinhos] = useState<PadrinhoAdmin[]>([]);
+  const [batalhas, setBatalhas] = useState<BatalhaAdmin[]>([]);
+  const [editBatalhaTitulo, setEditBatalhaTitulo] = useState<
+    Record<string, string>
+  >({});
   const [carregando, setCarregando] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [syncLog, setSyncLog] = useState<string | null>(null);
@@ -90,12 +105,26 @@ export default function AdminPage() {
     setEditNome(nomes);
   }, []);
 
+  const carregarBatalhas = useCallback(async (secret: string) => {
+    const res = await fetch(
+      `/api/admin/batalhas?senha=${encodeURIComponent(secret)}&_=${Date.now()}`,
+      { cache: "no-store", headers: { Pragma: "no-cache" } }
+    );
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.erro ?? "Erro ao listar batalhas.");
+    setBatalhas(data.batalhas ?? []);
+    const titulos: Record<string, string> = {};
+    for (const b of data.batalhas ?? []) titulos[b.slug] = b.titulo;
+    setEditBatalhaTitulo(titulos);
+  }, []);
+
   const carregar = useCallback(
     async (secret: string) => {
       setCarregando(true);
       try {
         await carregarStatus(secret);
         await carregarPadrinhos(secret);
+        await carregarBatalhas(secret);
         setAutenticado(true);
       } catch (e) {
         toast(e instanceof Error ? e.message : "Erro ao carregar admin.", "erro");
@@ -104,7 +133,7 @@ export default function AdminPage() {
         setCarregando(false);
       }
     },
-    [carregarStatus, carregarPadrinhos, toast]
+    [carregarStatus, carregarPadrinhos, carregarBatalhas, toast]
   );
 
   async function entrar(e: React.FormEvent) {
@@ -306,10 +335,96 @@ export default function AdminPage() {
     );
   }
 
+  async function salvarBatalhaTitulo(slug: string) {
+    const titulo = editBatalhaTitulo[slug]?.trim();
+    if (!titulo) {
+      toast("Informe um título.", "erro");
+      return;
+    }
+    try {
+      const res = await fetch(`/api/batalhas/${encodeURIComponent(slug)}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-secret": senha,
+        },
+        body: JSON.stringify({ titulo, senha }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast(data.erro ?? "Erro ao atualizar.", "erro");
+        return;
+      }
+      toast("Batalha atualizada.");
+      await carregarBatalhas(senha);
+    } catch {
+      toast("Erro de rede.", "erro");
+    }
+  }
+
+  async function removerBatalha(b: BatalhaAdmin) {
+    if (!confirm(`Excluir a batalha “${b.titulo}”?`)) return;
+    try {
+      const res = await fetch(`/api/batalhas/${encodeURIComponent(b.slug)}`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-secret": senha,
+        },
+        body: JSON.stringify({ senha }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast(data.erro ?? "Erro ao excluir.", "erro");
+        return;
+      }
+      toast("Batalha excluída.");
+      setBatalhas((prev) => prev.filter((x) => x.id !== b.id));
+    } catch {
+      toast("Erro de rede ao excluir.", "erro");
+    }
+  }
+
+  async function adiantarBatalha(b: BatalhaAdmin) {
+    if (b.status !== "ativa") {
+      toast("Batalha já encerrada.", "erro");
+      return;
+    }
+    const ok = confirm(
+      b.rodada_atual >= 3
+        ? `Encerrar a final de “${b.titulo}” com os votos atuais?`
+        : `Adiantar a próxima rodada de “${b.titulo}”?`
+    );
+    if (!ok) return;
+    try {
+      const res = await fetch(
+        `/api/batalhas/${encodeURIComponent(b.slug)}/avancar`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-admin-secret": senha,
+          },
+          body: JSON.stringify({ senha }),
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        toast(data.erro ?? "Erro ao adiantar.", "erro");
+        return;
+      }
+      toast(data.mensagem ?? "Rodada adiantada.");
+      await carregarBatalhas(senha);
+    } catch {
+      toast("Erro de rede ao adiantar.", "erro");
+    }
+  }
+
   const abas: { id: Aba; label: string }[] = [
     { id: "sync", label: "Sincronização" },
     { id: "capas", label: `Capas (${semCapaTotal})` },
     { id: "padrinhos", label: `Padrinhos (${padrinhos.length})` },
+    { id: "batalhas", label: `Batalhas (${batalhas.length})` },
   ];
 
   return (
@@ -719,6 +834,104 @@ export default function AdminPage() {
                           className="rounded bg-cmm-red px-3 py-1.5 text-sm text-white hover:bg-cmm-red-hover"
                         >
                           Salvar nome
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+
+          {aba === "batalhas" && (
+            <section>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-display text-xl tracking-wide">
+                  Batalhas ({batalhas.length})
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void carregarBatalhas(senha)
+                      .then(() => toast("Lista atualizada."))
+                      .catch((e) =>
+                        toast(
+                          e instanceof Error
+                            ? e.message
+                            : "Erro ao atualizar.",
+                          "erro"
+                        )
+                      );
+                  }}
+                  className="rounded border border-cmm-border px-3 py-1.5 text-sm text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
+                >
+                  Atualizar lista
+                </button>
+              </div>
+              {batalhas.length === 0 ? (
+                <p className="mt-2 text-sm text-cmm-muted">
+                  Nenhuma batalha criada ainda.
+                </p>
+              ) : (
+                <ul className="mt-4 space-y-3">
+                  {batalhas.map((b) => (
+                    <li
+                      key={b.id}
+                      className="rounded-lg border border-cmm-border bg-cmm-card p-3"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <p className="font-medium">{b.titulo}</p>
+                          <p className="text-xs text-cmm-muted">
+                            {b.status} · rodada {b.rodada_atual} · por{" "}
+                            {b.criador_nome}
+                          </p>
+                          <Link
+                            href={`/batalhas/${b.slug}`}
+                            className="mt-1 inline-block text-xs text-cmm-red hover:underline"
+                          >
+                            Abrir página
+                          </Link>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {b.status === "ativa" && (
+                            <button
+                              type="button"
+                              onClick={() => void adiantarBatalha(b)}
+                              className="rounded border border-cmm-red/50 px-2 py-1 text-xs text-cmm-red hover:bg-cmm-red/10"
+                            >
+                              {b.rodada_atual >= 3
+                                ? "Encerrar final"
+                                : "Adiantar rodada"}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => void removerBatalha(b)}
+                            className="rounded border border-cmm-border px-2 py-1 text-xs text-red-400 hover:border-red-400"
+                          >
+                            Excluir
+                          </button>
+                        </div>
+                      </div>
+                      <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                        <input
+                          value={editBatalhaTitulo[b.slug] ?? b.titulo}
+                          onChange={(e) =>
+                            setEditBatalhaTitulo((prev) => ({
+                              ...prev,
+                              [b.slug]: e.target.value,
+                            }))
+                          }
+                          className="flex-1 rounded border border-cmm-border bg-cmm-bg px-2 py-1.5 text-sm"
+                          aria-label={`Editar título de ${b.titulo}`}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => void salvarBatalhaTitulo(b.slug)}
+                          className="rounded bg-cmm-red px-3 py-1.5 text-sm text-white hover:bg-cmm-red-hover"
+                        >
+                          Salvar título
                         </button>
                       </div>
                     </li>

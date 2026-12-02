@@ -92,6 +92,12 @@ export function Header({ padrinho }: Props) {
 
         <div className="flex items-center gap-2 sm:gap-3">
           <Link
+            href="/batalhas"
+            className="rounded border border-cmm-border px-3 py-1.5 text-sm text-cmm-muted transition hover:border-cmm-red hover:text-cmm-text"
+          >
+            Batalhas
+          </Link>
+          <Link
             href="/ranking"
             className="rounded border border-cmm-border px-3 py-1.5 text-sm text-cmm-muted transition hover:border-cmm-red hover:text-cmm-text"
           >
