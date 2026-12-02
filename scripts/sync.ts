@@ -35,6 +35,26 @@ async function main() {
   console.log("Iniciando sync…", forcar ? "(forçar)" : "");
   const r = await sincronizarPlanilha({ origem: "manual", forcar });
   console.log(JSON.stringify(r, null, 2));
+
+  const meta = r.detalhes?.metadata as
+    | {
+        novos_ano?: number;
+        novos_genero?: number;
+        lotes?: number;
+        sem_metadata_restantes?: number;
+      }
+    | undefined;
+  console.log(
+    [
+      "",
+      r.pulado
+        ? "Planilha sem mudanças (pulado) — capas/metadados pendentes ainda rodam."
+        : "Planilha sincronizada.",
+      `Capas: ${r.capas_encontradas}/${r.capas_buscadas} (restam ${r.sem_capa_restantes})`,
+      `Metadados: +${meta?.novos_ano ?? 0} anos, +${meta?.novos_genero ?? 0} gêneros · ${r.metadata_buscada} consultados em ${meta?.lotes ?? "?"} lote(s)`,
+      `Fila restante (sem ano ou gênero): ${r.sem_metadata_restantes}`,
+    ].join("\n")
+  );
 }
 
 main().catch((e) => {

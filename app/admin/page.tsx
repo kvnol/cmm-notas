@@ -51,6 +51,7 @@ export default function AdminPage() {
   const [padrinhos, setPadrinhos] = useState<PadrinhoAdmin[]>([]);
   const [carregando, setCarregando] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [syncLog, setSyncLog] = useState<string | null>(null);
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [editNome, setEditNome] = useState<Record<string, string>>({});
   const [buscaCapa, setBuscaCapa] = useState("");
@@ -112,6 +113,7 @@ export default function AdminPage() {
 
   async function sincronizar(forcar = false) {
     setSyncing(true);
+    setSyncLog(null);
     try {
       const res = await fetch(
         `/api/admin/sync${forcar ? "?forcar=1" : ""}`,
@@ -126,12 +128,23 @@ export default function AdminPage() {
       );
       const data = await res.json();
       if (!res.ok) {
+        setSyncLog(
+          JSON.stringify(
+            { erro: data.erro ?? "Falha na sincronização.", data },
+            null,
+            2
+          )
+        );
         toast(data.erro ?? "Falha na sincronização.", "erro");
         return;
       }
       const r = data.resultado;
+      setSyncLog(JSON.stringify(r, null, 2));
       const capasMsg = `Capas: ${r.capas_encontradas}/${r.capas_buscadas} (restam ${r.sem_capa_restantes ?? "?"})`;
-      const metaMsg = `Meta: ano ${r.metadata_com_ano ?? 0} · gênero ${r.metadata_com_genero ?? 0}/${r.metadata_buscada ?? 0} (restam ${r.sem_metadata_restantes ?? "?"})`;
+      const metaDet = r.detalhes?.metadata as
+        | { novos_ano?: number; novos_genero?: number; lotes?: number }
+        | undefined;
+      const metaMsg = `Meta: +${metaDet?.novos_ano ?? "?"} anos · +${metaDet?.novos_genero ?? "?"} gêneros em ${r.metadata_buscada ?? 0} álbuns (${metaDet?.lotes ?? "?"} lotes; restam ${r.sem_metadata_restantes ?? "?"})`;
       toast(
         r.pulado
           ? `Planilha igual. ${capasMsg} · ${metaMsg}`
@@ -139,6 +152,9 @@ export default function AdminPage() {
       );
       await carregar(senha);
     } catch {
+      setSyncLog(
+        JSON.stringify({ erro: "Erro de rede na sincronização." }, null, 2)
+      );
       toast("Erro de rede na sincronização.", "erro");
     } finally {
       setSyncing(false);
@@ -404,6 +420,19 @@ export default function AdminPage() {
                   Forçar (ignorar hash)
                 </button>
               </div>
+
+              {(syncing || syncLog) && (
+                <div className="mt-4">
+                  <p className="mb-1 text-xs text-cmm-muted">
+                    Log da sincronização
+                  </p>
+                  <pre className="max-h-[480px] overflow-auto rounded border border-cmm-border bg-cmm-bg p-3 text-xs leading-relaxed text-cmm-text">
+                    {syncing && !syncLog
+                      ? "Sincronizando… aguarde o resultado."
+                      : syncLog}
+                  </pre>
+                </div>
+              )}
             </section>
           )}
 
@@ -580,13 +609,33 @@ export default function AdminPage() {
                 <h2 className="font-display text-xl tracking-wide">
                   Padrinhos ({padrinhos.length})
                 </h2>
-                <button
-                  type="button"
-                  onClick={exportarCsv}
-                  className="rounded border border-cmm-border px-3 py-1.5 text-sm text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
-                >
-                  Exportar CSV
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void carregarPadrinhos(senha)
+                        .then(() => toast("Lista atualizada."))
+                        .catch((e) =>
+                          toast(
+                            e instanceof Error
+                              ? e.message
+                              : "Erro ao atualizar.",
+                            "erro"
+                          )
+                        );
+                    }}
+                    className="rounded border border-cmm-border px-3 py-1.5 text-sm text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
+                  >
+                    Atualizar lista
+                  </button>
+                  <button
+                    type="button"
+                    onClick={exportarCsv}
+                    className="rounded border border-cmm-border px-3 py-1.5 text-sm text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
+                  >
+                    Exportar CSV
+                  </button>
+                </div>
               </div>
               {padrinhos.length === 0 ? (
                 <p className="mt-2 text-sm text-cmm-muted">

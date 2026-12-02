@@ -50,17 +50,20 @@ export async function GET(req: Request) {
       }
     }
 
+    const lista = (padrinhos ?? []).map((p) => ({
+      id: p.id,
+      nome: p.nome,
+      telefone_mascarado: mascararTelefoneExibicao(p.telefone),
+      telefone: p.telefone,
+      ativo: p.ativo,
+      criado_em: p.criado_em,
+      ultimo_acesso_em: p.ultimo_acesso_em,
+      qtd_votos: contagem.get(p.id) ?? 0,
+    }));
+
     return NextResponse.json({
-      padrinhos: (padrinhos ?? []).map((p) => ({
-        id: p.id,
-        nome: p.nome,
-        telefone_mascarado: mascararTelefoneExibicao(p.telefone),
-        telefone: p.telefone,
-        ativo: p.ativo,
-        criado_em: p.criado_em,
-        ultimo_acesso_em: p.ultimo_acesso_em,
-        qtd_votos: contagem.get(p.id) ?? 0,
-      })),
+      total: lista.length,
+      padrinhos: lista,
     });
   } catch (e) {
     console.error(e);

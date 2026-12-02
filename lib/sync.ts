@@ -31,7 +31,11 @@ const DROPBOX_DEFAULT =
   "https://www.dropbox.com/scl/fi/p83fizpcqv6ijtl2dxcm1/Notas-CMM.xlsx?rlkey=w22jlrdkas1y6pdo2cslpw2lm&e=2&dl=1";
 
 const MAX_CAPAS_POR_EXEC = 40;
-const MAX_METADATA_POR_EXEC = 50;
+const MAX_METADATA_POR_LOTE = 50;
+/** Quantos lotes de metadados por sync (planilha mudou). */
+const LOTES_METADATA_SYNC = 2;
+/** Quantos lotes quando a planilha está igual (foco em enriquecer). */
+const LOTES_METADATA_FILA = 8;
 const DIAS_RETRY_CAPA = 7;
 
 function urlDownloadDropbox(url: string): string {
@@ -202,56 +206,75 @@ async function contarSemMetadata(
 }
 
 async function processarMetadataPendentes(
-  supabase: ReturnType<typeof getSupabase>
+  supabase: ReturnType<typeof getSupabase>,
+  opts?: { lotes?: number }
 ): Promise<{
   buscadas: number;
   com_ano: number;
   com_genero: number;
+  novos_ano: number;
+  novos_genero: number;
+  lotes: number;
   sem_metadata_restantes: number;
 }> {
-  // Pendente = falta ano ou gênero. Ordena pelos nunca tentados / mais antigos
-  // para ir rodando o catálogo a cada sync (sem travar nos mesmos 50).
-  const { data: pendentes, error } = await supabase
-    .from("albuns")
-    .select("id, banda, album, ano, genero, deezer_album_id")
-    .eq("ativo", true)
-    .or("ano.is.null,genero.is.null")
-    .order("metadata_tentada_em", { ascending: true, nullsFirst: true })
-    .order("episodio", { ascending: false, nullsFirst: false })
-    .limit(MAX_METADATA_POR_EXEC);
-
-  if (error) throw error;
-
+  const maxLotes = Math.max(1, opts?.lotes ?? 1);
   let buscadas = 0;
   let com_ano = 0;
   let com_genero = 0;
+  let novos_ano = 0;
+  let novos_genero = 0;
+  let lotesFeitos = 0;
 
-  for (const album of pendentes ?? []) {
-    buscadas += 1;
-    const meta = await buscarMetadadosDeezer(album.banda, album.album);
-    const { error: upErr } = await supabase
+  for (let lote = 0; lote < maxLotes; lote += 1) {
+    // Pendente = falta ano ou gênero. Nunca tentados / mais antigos primeiro.
+    const { data: pendentes, error } = await supabase
       .from("albuns")
-      .update({
-        // Não apaga o que já tinha se o Deezer voltar vazio nesta rodada
-        ano: meta.ano ?? album.ano,
-        genero: meta.genero ?? album.genero,
-        deezer_album_id: meta.deezer_album_id ?? album.deezer_album_id,
-        metadata_tentada_em: new Date().toISOString(),
-      })
-      .eq("id", album.id);
+      .select("id, banda, album, ano, genero, deezer_album_id")
+      .eq("ativo", true)
+      .or("ano.is.null,genero.is.null")
+      .order("metadata_tentada_em", { ascending: true, nullsFirst: true })
+      .order("episodio", { ascending: false, nullsFirst: false })
+      .limit(MAX_METADATA_POR_LOTE);
 
-    if (upErr) {
-      console.error("Falha ao salvar metadados", album.id, upErr);
-      continue;
+    if (error) throw error;
+    if (!pendentes?.length) break;
+
+    lotesFeitos += 1;
+
+    for (const album of pendentes) {
+      buscadas += 1;
+      const meta = await buscarMetadadosDeezer(album.banda, album.album);
+      const anoFinal = meta.ano ?? album.ano;
+      const generoFinal = meta.genero ?? album.genero;
+      const { error: upErr } = await supabase
+        .from("albuns")
+        .update({
+          ano: anoFinal,
+          genero: generoFinal,
+          deezer_album_id: meta.deezer_album_id ?? album.deezer_album_id,
+          metadata_tentada_em: new Date().toISOString(),
+        })
+        .eq("id", album.id);
+
+      if (upErr) {
+        console.error("Falha ao salvar metadados", album.id, upErr);
+        continue;
+      }
+
+      if (anoFinal != null) com_ano += 1;
+      if (generoFinal != null) com_genero += 1;
+      if (album.ano == null && meta.ano != null) novos_ano += 1;
+      if (album.genero == null && meta.genero != null) novos_genero += 1;
     }
-    if (meta.ano != null || album.ano != null) com_ano += 1;
-    if (meta.genero != null || album.genero != null) com_genero += 1;
   }
 
   return {
     buscadas,
     com_ano,
     com_genero,
+    novos_ano,
+    novos_genero,
+    lotes: lotesFeitos,
     sem_metadata_restantes: await contarSemMetadata(supabase),
   };
 }
@@ -276,11 +299,14 @@ export async function sincronizarPlanilha(opts: {
       ultimo?.hash_arquivo === hash &&
       (ultimo.erros ?? 0) === 0
     ) {
-      // Ainda processa capas e metadados (ano/gênero) pendentes
+      // Planilha igual: foca na fila de metadados (vários lotes)
       const capas = await processarCapasPendentes(supabase);
-      const metadata = await processarMetadataPendentes(supabase);
+      const metadata = await processarMetadataPendentes(supabase, {
+        lotes: LOTES_METADATA_FILA,
+      });
       const detalhes = {
-        mensagem: "Hash idêntico ao último sync — planilha sem mudanças.",
+        mensagem:
+          "Hash idêntico ao último sync — planilha sem mudanças. Capas/metadados pendentes continuam.",
         capas,
         metadata,
       };
@@ -389,7 +415,9 @@ export async function sincronizarPlanilha(opts: {
   }
 
   const capas = await processarCapasPendentes(supabase);
-  const metadata = await processarMetadataPendentes(supabase);
+  const metadata = await processarMetadataPendentes(supabase, {
+    lotes: LOTES_METADATA_SYNC,
+  });
 
   const detalhes = {
     desativados,
