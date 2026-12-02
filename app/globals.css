@@ -1,0 +1,30 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-cmm-bg text-cmm-text font-sans antialiased;
+  min-height: 100dvh;
+}
+
+*:focus-visible {
+  @apply outline-none ring-2 ring-cmm-red ring-offset-2 ring-offset-cmm-bg;
+}
+
+::selection {
+  background: rgba(200, 16, 46, 0.45);
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}

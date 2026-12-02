@@ -1,0 +1,65 @@
+import { z } from "zod";
+
+export const telefoneSchema = z.object({
+  telefone: z.string().min(8, "Informe um telefone válido."),
+});
+
+export const registerSchema = z.object({
+  telefone: z.string().min(8, "Informe um telefone válido."),
+  nome: z
+    .string()
+    .trim()
+    .min(2, "Nome deve ter entre 2 e 40 caracteres.")
+    .max(40, "Nome deve ter entre 2 e 40 caracteres."),
+  codigo: z.string().optional(),
+});
+
+export const perfilSchema = z.object({
+  nome: z
+    .string()
+    .trim()
+    .min(2, "Nome deve ter entre 2 e 40 caracteres.")
+    .max(40, "Nome deve ter entre 2 e 40 caracteres."),
+});
+
+export const notaSchema = z.object({
+  nota: z
+    .number({ invalid_type_error: "Nota deve ser um número." })
+    .min(0, "Nota mínima é 0.")
+    .max(10, "Nota máxima é 10.")
+    .refine((n) => Math.round(n * 10) / 10 === n, {
+      message: "Nota deve ter no máximo 1 casa decimal.",
+    }),
+});
+
+export const capaSchema = z.object({
+  capa_url: z.string().url("URL inválida."),
+});
+
+export const adminPadrinhoPatchSchema = z
+  .object({
+    nome: z
+      .string()
+      .trim()
+      .min(2, "Nome deve ter entre 2 e 40 caracteres.")
+      .max(40, "Nome deve ter entre 2 e 40 caracteres.")
+      .optional(),
+    ativo: z.boolean().optional(),
+    senha: z.string().optional(),
+  })
+  .refine((d) => d.nome != null || d.ativo != null, {
+    message: "Informe nome e/ou ativo.",
+  });
+
+export const albunsQuerySchema = z.object({
+  busca: z.string().optional().default(""),
+  ordem: z
+    .enum(["recentes", "podcast", "padrinhos", "az"])
+    .optional()
+    .default("recentes"),
+  pagina: z.coerce.number().int().min(1).optional().default(1),
+  por_pagina: z.coerce.number().int().min(1).max(50).optional().default(20),
+  nota_min: z.coerce.number().min(0).max(10).optional(),
+  nota_max: z.coerce.number().min(0).max(10).optional(),
+  filtro_nota: z.enum(["podcast", "padrinhos"]).optional().default("podcast"),
+});

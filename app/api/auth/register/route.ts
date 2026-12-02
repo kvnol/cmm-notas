@@ -1,0 +1,105 @@
+import { NextResponse } from "next/server";
+import { codigoAcessoValido, exigeCodigoAcesso } from "@/lib/access-code";
+import { criarSessaoResposta, ipFrom } from "@/lib/auth-helpers";
+import { checarRateLimit } from "@/lib/rate-limit";
+import { getSupabase, supabaseConfigured } from "@/lib/supabase";
+import { normalizarTelefone } from "@/lib/telefone";
+import { registerSchema } from "@/lib/validators";
+
+/**
+ * Cadastro no 1º acesso. Sem SMS/OTP — quem tiver o telefone + código
+ * (se ACCESS_CODE estiver definido) entra. Rate limit por IP.
+ */
+export async function POST(req: Request) {
+  try {
+    if (!supabaseConfigured()) {
+      return NextResponse.json(
+        {
+          erro:
+            "Servidor sem Supabase configurado. Veja o README (.env.local).",
+        },
+        { status: 503 }
+      );
+    }
+
+    const rl = checarRateLimit(ipFrom(req));
+    if (!rl.ok) {
+      return NextResponse.json(
+        { erro: "Muitas tentativas. Aguarde alguns minutos." },
+        { status: 429 }
+      );
+    }
+
+    const body = await req.json();
+    const parsed = registerSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { erro: parsed.error.errors[0]?.message ?? "Dados inválidos." },
+        { status: 400 }
+      );
+    }
+
+    const telefone = normalizarTelefone(parsed.data.telefone);
+    if (!telefone) {
+      return NextResponse.json(
+        { erro: "Informe um telefone válido." },
+        { status: 400 }
+      );
+    }
+
+    if (exigeCodigoAcesso() && !codigoAcessoValido(parsed.data.codigo)) {
+      return NextResponse.json(
+        {
+          erro: "Código inválido, confira com o grupo dos padrinhos",
+        },
+        { status: 403 }
+      );
+    }
+
+    const supabase = getSupabase();
+
+    const { data: existente } = await supabase
+      .from("padrinhos")
+      .select("id, nome, telefone, ativo")
+      .eq("telefone", telefone)
+      .maybeSingle();
+
+    if (existente) {
+      if (!existente.ativo) {
+        return NextResponse.json(
+          { erro: "Esta conta está desativada. Fale com o admin." },
+          { status: 403 }
+        );
+      }
+      // Já cadastrado: faz login
+      return criarSessaoResposta(existente, { existe: true });
+    }
+
+    const { data: criado, error } = await supabase
+      .from("padrinhos")
+      .insert({
+        nome: parsed.data.nome.trim(),
+        telefone,
+        ativo: true,
+        ultimo_acesso_em: new Date().toISOString(),
+      })
+      .select("id, nome, telefone")
+      .single();
+
+    if (error || !criado) {
+      console.error(error);
+      return NextResponse.json(
+        { erro: "Não foi possível concluir o cadastro." },
+        { status: 500 }
+      );
+    }
+
+    return criarSessaoResposta(criado, { existe: false, criado: true });
+  } catch (e) {
+    console.error(e);
+    return NextResponse.json(
+      { erro: "Erro interno ao cadastrar." },
+      { status: 500 }
+    );
+  }
+}

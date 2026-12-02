@@ -1,0 +1,183 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { AlbumCover } from "@/components/AlbumCover";
+import { Header } from "@/components/Header";
+import { ScoreBadge } from "@/components/ScoreBadge";
+import { VoteControl } from "@/components/VoteControl";
+import { VoteDistribution } from "@/components/VoteDistribution";
+import { getSession } from "@/lib/auth";
+import { getSupabase } from "@/lib/supabase";
+import type { AlbumDetalhe, VotoPublico } from "@/lib/types";
+
+export const revalidate = 60;
+
+function distribuicao(notas: number[]) {
+  const buckets = Array.from({ length: 11 }, (_, i) => ({
+    faixa: String(i),
+    qtd: 0,
+  }));
+  for (const n of notas) {
+    const idx = Math.min(10, Math.max(0, Math.round(n)));
+    buckets[idx].qtd += 1;
+  }
+  return buckets;
+}
+
+async function carregar(slug: string): Promise<AlbumDetalhe | null> {
+  try {
+    const supabase = getSupabase();
+    const { data: album, error } = await supabase
+      .from("albuns_com_stats")
+      .select("*")
+      .eq("slug", slug)
+      .maybeSingle();
+
+    if (error || !album) return null;
+
+    const { data: votosRaw } = await supabase
+      .from("votos")
+      .select("nota, atualizado_em, padrinhos(nome)")
+      .eq("album_id", album.id)
+      .order("atualizado_em", { ascending: false });
+
+    const votos: VotoPublico[] = (votosRaw ?? []).map((v) => {
+      const p = v.padrinhos as unknown as { nome: string } | null;
+      return {
+        nota: Number(v.nota),
+        padrinho_nome: p?.nome ?? "Padrinho",
+        atualizado_em: v.atualizado_em,
+      };
+    });
+
+    const session = await getSession();
+    let meu_voto: number | null = null;
+    if (session) {
+      const { data: meu } = await supabase
+        .from("votos")
+        .select("nota")
+        .eq("album_id", album.id)
+        .eq("padrinho_id", session.sub)
+        .maybeSingle();
+      if (meu) meu_voto = Number(meu.nota);
+    }
+
+    return {
+      ...(album as AlbumDetalhe),
+      meu_voto,
+      votos,
+      distribuicao: distribuicao(votos.map((v) => v.nota)),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export default async function AlbumPage({
+  params,
+}: {
+  params: { slug: string };
+}) {
+  const session = await getSession();
+  const album = await carregar(params.slug);
+  if (!album) notFound();
+
+  return (
+    <>
+      <Header
+        padrinho={
+          session ? { id: session.sub, nome: session.nome } : null
+        }
+      />
+      <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+        <Link
+          href="/"
+          className="text-sm text-cmm-muted transition hover:text-cmm-red"
+        >
+          ← Voltar ao catálogo
+        </Link>
+
+        <div className="mt-4 grid gap-8 md:grid-cols-[minmax(0,320px)_1fr]">
+          <AlbumCover
+            src={album.capa_url}
+            alt={`Capa de ${album.album} — ${album.banda}`}
+            sizes="(max-width: 768px) 100vw, 320px"
+            priority
+            className="rounded-lg border border-cmm-border"
+          />
+
+          <div className="space-y-6">
+            <div>
+              <p className="text-xs uppercase tracking-wider text-cmm-muted">
+                {album.episodio != null
+                  ? `Episódio ${album.episodio}`
+                  : "Episódio —"}
+              </p>
+              <h1 className="mt-1 font-display text-4xl tracking-wide sm:text-5xl">
+                {album.banda}
+              </h1>
+              <p className="mt-1 text-lg text-cmm-muted">{album.album}</p>
+            </div>
+
+            <div className="flex max-w-md gap-3">
+              <ScoreBadge
+                label="Podcast"
+                value={Number(album.nota_podcast)}
+              />
+              <ScoreBadge
+                label="Padrinhos"
+                value={
+                  album.media_padrinhos != null
+                    ? Number(album.media_padrinhos)
+                    : null
+                }
+                votos={album.qtd_votos}
+              />
+            </div>
+
+            <VoteControl
+              slug={album.slug}
+              autenticado={!!session}
+              notaInicial={album.meu_voto ?? null}
+            />
+
+            <section>
+              <h2 className="font-display text-xl tracking-wide">
+                Distribuição
+              </h2>
+              <div className="mt-3">
+                <VoteDistribution distribuicao={album.distribuicao} />
+              </div>
+            </section>
+
+            <section>
+              <h2 className="font-display text-xl tracking-wide">
+                Quem votou
+              </h2>
+              {album.votos.length === 0 ? (
+                <p className="mt-2 text-sm text-cmm-muted">Nenhum voto ainda.</p>
+              ) : session ? (
+                <ul className="mt-3 divide-y divide-cmm-border rounded-lg border border-cmm-border">
+                  {album.votos.map((v, i) => (
+                    <li
+                      key={`${v.padrinho_nome}-${i}`}
+                      className="flex items-center justify-between px-4 py-2.5 text-sm"
+                    >
+                      <span>{v.padrinho_nome}</span>
+                      <span className="font-display text-lg text-cmm-red">
+                        {v.nota.toFixed(1)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2 text-sm text-cmm-muted">
+                  Entre como padrinho para ver a lista de votos.
+                </p>
+              )}
+            </section>
+          </div>
+        </div>
+      </main>
+    </>
+  );
+}

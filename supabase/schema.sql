@@ -1,0 +1,132 @@
+-- CMM Notas — schema Supabase (Postgres)
+-- Cole este arquivo no SQL Editor do Supabase e execute.
+
+-- Extensões
+create extension if not exists "pgcrypto";
+
+-- Álbuns
+create table if not exists public.albuns (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique,
+  episodio int,
+  banda text not null,
+  album text not null,
+  nota_podcast numeric(3, 1) not null,
+  capa_url text,
+  capa_fonte text check (capa_fonte is null or capa_fonte in ('deezer', 'itunes', 'manual')),
+  capa_tentada_em timestamptz,
+  ativo boolean not null default true,
+  criado_em timestamptz not null default now(),
+  atualizado_em timestamptz not null default now()
+);
+
+create index if not exists albuns_ativo_idx on public.albuns (ativo);
+create index if not exists albuns_banda_idx on public.albuns (banda);
+create index if not exists albuns_episodio_idx on public.albuns (episodio);
+
+-- Padrinhos (cadastro pelo próprio usuário no 1º acesso)
+create table if not exists public.padrinhos (
+  id uuid primary key default gen_random_uuid(),
+  nome text not null,
+  telefone text not null unique, -- somente dígitos E.164 BR, ex.: 5511999998888
+  ativo boolean not null default true,
+  criado_em timestamptz not null default now(),
+  ultimo_acesso_em timestamptz
+);
+
+create index if not exists padrinhos_telefone_idx on public.padrinhos (telefone);
+create index if not exists padrinhos_ativo_idx on public.padrinhos (ativo);
+
+-- Votos (1 por padrinho por álbum)
+create table if not exists public.votos (
+  id uuid primary key default gen_random_uuid(),
+  album_id uuid not null references public.albuns (id) on delete cascade,
+  padrinho_id uuid not null references public.padrinhos (id) on delete cascade,
+  nota numeric(3, 1) not null check (nota >= 0 and nota <= 10),
+  criado_em timestamptz not null default now(),
+  atualizado_em timestamptz not null default now(),
+  unique (album_id, padrinho_id)
+);
+
+create index if not exists votos_album_idx on public.votos (album_id);
+create index if not exists votos_padrinho_idx on public.votos (padrinho_id);
+
+-- View com estatísticas dos padrinhos
+create or replace view public.albuns_com_stats as
+select
+  a.*,
+  case
+    when count(v.id) = 0 then null
+    else round(avg(v.nota)::numeric, 1)
+  end as media_padrinhos,
+  count(v.id)::int as qtd_votos
+from public.albuns a
+left join public.votos v on v.album_id = a.id
+group by a.id;
+
+-- Log de sincronização
+create table if not exists public.sync_log (
+  id uuid primary key default gen_random_uuid(),
+  executado_em timestamptz not null default now(),
+  origem text not null check (origem in ('cron', 'manual')),
+  hash_arquivo text,
+  novos int not null default 0,
+  atualizados int not null default 0,
+  sem_mudanca int not null default 0,
+  erros int not null default 0,
+  detalhes jsonb not null default '{}'::jsonb
+);
+
+create index if not exists sync_log_executado_em_idx on public.sync_log (executado_em desc);
+
+-- Rate limit simples para login (opcional; app também usa memória)
+create table if not exists public.login_rate_limit (
+  ip text primary key,
+  tentativas int not null default 0,
+  janela_inicio timestamptz not null default now()
+);
+
+-- Trigger atualizado_em
+create or replace function public.set_atualizado_em()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.atualizado_em = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists albuns_atualizado_em on public.albuns;
+create trigger albuns_atualizado_em
+  before update on public.albuns
+  for each row execute function public.set_atualizado_em();
+
+drop trigger if exists padrinhos_atualizado_em on public.padrinhos;
+
+drop trigger if exists votos_atualizado_em on public.votos;
+create trigger votos_atualizado_em
+  before update on public.votos
+  for each row execute function public.set_atualizado_em();
+
+-- RLS: ativo em tudo, sem policies públicas (acesso só via service role no servidor)
+alter table public.albuns enable row level security;
+alter table public.padrinhos enable row level security;
+alter table public.votos enable row level security;
+alter table public.sync_log enable row level security;
+alter table public.login_rate_limit enable row level security;
+
+-- Revoga acesso anônimo/authenticated nas tabelas (service_role bypassa RLS)
+revoke all on public.albuns from anon, authenticated;
+revoke all on public.padrinhos from anon, authenticated;
+revoke all on public.votos from anon, authenticated;
+revoke all on public.sync_log from anon, authenticated;
+revoke all on public.login_rate_limit from anon, authenticated;
+revoke all on public.albuns_com_stats from anon, authenticated;
+
+grant all on public.albuns to service_role;
+grant all on public.padrinhos to service_role;
+grant all on public.votos to service_role;
+grant all on public.sync_log to service_role;
+grant all on public.login_rate_limit to service_role;
+grant select on public.albuns_com_stats to service_role;

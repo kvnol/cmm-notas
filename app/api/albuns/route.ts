@@ -1,0 +1,137 @@
+import { NextResponse } from "next/server";
+import { getSession } from "@/lib/auth";
+import { getSupabase, supabaseConfigured } from "@/lib/supabase";
+import { albunsQuerySchema } from "@/lib/validators";
+import type { AlbumStats } from "@/lib/types";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 60;
+
+export async function GET(req: Request) {
+  try {
+    if (!supabaseConfigured()) {
+      return NextResponse.json({
+        albuns: [],
+        pagina: 1,
+        por_pagina: 20,
+        total: 0,
+        tem_mais: false,
+        aviso:
+          "Supabase não configurado. Preencha .env.local e rode o schema SQL.",
+      });
+    }
+
+    const { searchParams } = new URL(req.url);
+    const parsed = albunsQuerySchema.safeParse({
+      busca: searchParams.get("busca") ?? "",
+      ordem: searchParams.get("ordem") ?? "recentes",
+      pagina: searchParams.get("pagina") ?? "1",
+      por_pagina: searchParams.get("por_pagina") ?? "20",
+      nota_min: searchParams.get("nota_min") ?? undefined,
+      nota_max: searchParams.get("nota_max") ?? undefined,
+      filtro_nota: searchParams.get("filtro_nota") ?? "podcast",
+    });
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        { erro: parsed.error.errors[0]?.message ?? "Parâmetros inválidos." },
+        { status: 400 }
+      );
+    }
+
+    const { busca, ordem, pagina, por_pagina, nota_min, nota_max, filtro_nota } =
+      parsed.data;
+    const from = (pagina - 1) * por_pagina;
+    const to = from + por_pagina - 1;
+
+    const supabase = getSupabase();
+    let query = supabase
+      .from("albuns_com_stats")
+      .select("*", { count: "exact" })
+      .eq("ativo", true);
+
+    if (busca.trim()) {
+      const termo = busca.trim().replace(/[%_,]/g, " ");
+      query = query.or(`banda.ilike.%${termo}%,album.ilike.%${termo}%`);
+    }
+
+    const campoNota =
+      filtro_nota === "padrinhos" ? "media_padrinhos" : "nota_podcast";
+    if (nota_min != null) query = query.gte(campoNota, nota_min);
+    if (nota_max != null) query = query.lte(campoNota, nota_max);
+
+    switch (ordem) {
+      case "podcast":
+        query = query
+          .order("nota_podcast", { ascending: false })
+          .order("episodio", { ascending: false });
+        break;
+      case "padrinhos":
+        query = query
+          .order("media_padrinhos", { ascending: false, nullsFirst: false })
+          .order("qtd_votos", { ascending: false });
+        break;
+      case "az":
+        query = query.order("banda", { ascending: true }).order("album", {
+          ascending: true,
+        });
+        break;
+      default:
+        query = query
+          .order("episodio", { ascending: false, nullsFirst: false })
+          .order("criado_em", { ascending: false });
+    }
+
+    query = query.range(from, to);
+
+    const { data, error, count } = await query;
+    if (error) {
+      console.error(error);
+      return NextResponse.json(
+        { erro: "Erro ao listar álbuns." },
+        { status: 500 }
+      );
+    }
+
+    let albuns = (data ?? []) as AlbumStats[];
+
+    const session = await getSession();
+    if (session && albuns.length) {
+      const ids = albuns.map((a) => a.id);
+      const { data: votos } = await supabase
+        .from("votos")
+        .select("album_id, nota")
+        .eq("padrinho_id", session.sub)
+        .in("album_id", ids);
+
+      const mapa = new Map(
+        (votos ?? []).map((v) => [v.album_id, Number(v.nota)])
+      );
+      albuns = albuns.map((a) => ({
+        ...a,
+        meu_voto: mapa.has(a.id) ? mapa.get(a.id)! : null,
+      }));
+    }
+
+    return NextResponse.json(
+      {
+        albuns,
+        pagina,
+        por_pagina,
+        total: count ?? 0,
+        tem_mais: (count ?? 0) > to + 1,
+      },
+      {
+        headers: {
+          "Cache-Control": "s-maxage=60, stale-while-revalidate=120",
+        },
+      }
+    );
+  } catch (e) {
+    console.error(e);
+    return NextResponse.json(
+      { erro: "Erro interno ao listar álbuns." },
+      { status: 500 }
+    );
+  }
+}

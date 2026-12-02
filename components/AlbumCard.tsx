@@ -1,0 +1,50 @@
+import Link from "next/link";
+import type { AlbumStats } from "@/lib/types";
+import { AlbumCover } from "./AlbumCover";
+import { ScoreBadge } from "./ScoreBadge";
+
+type Props = {
+  album: AlbumStats;
+};
+
+export function AlbumCard({ album }: Props) {
+  return (
+    <Link
+      href={`/album/${album.slug}`}
+      className="group flex flex-col overflow-hidden rounded-lg border border-cmm-border bg-cmm-card transition hover:border-cmm-red/70 hover:shadow-red-glow"
+    >
+      <AlbumCover
+        src={album.capa_url}
+        alt={`Capa de ${album.album} — ${album.banda}`}
+      />
+      <div className="flex flex-1 flex-col gap-2 p-3">
+        <div className="min-w-0">
+          <p className="truncate text-xs uppercase tracking-wide text-cmm-muted">
+            {album.episodio != null ? `Ep. ${album.episodio}` : "—"}
+          </p>
+          <h2 className="truncate font-display text-lg leading-tight tracking-wide group-hover:text-cmm-red">
+            {album.banda}
+          </h2>
+          <p className="truncate text-sm text-cmm-muted">{album.album}</p>
+        </div>
+        <div className="mt-auto flex gap-2">
+          <ScoreBadge label="Podcast" value={Number(album.nota_podcast)} />
+          <ScoreBadge
+            label="Padrinhos"
+            value={
+              album.media_padrinhos != null
+                ? Number(album.media_padrinhos)
+                : null
+            }
+            votos={album.qtd_votos}
+          />
+        </div>
+        {album.meu_voto != null && (
+          <p className="text-xs text-cmm-red">
+            Sua nota: {Number(album.meu_voto).toFixed(1)}
+          </p>
+        )}
+      </div>
+    </Link>
+  );
+}
