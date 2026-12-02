@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AlbumCover } from "@/components/AlbumCover";
@@ -7,10 +8,35 @@ import { ScoreBadge } from "@/components/ScoreBadge";
 import { VoteControl } from "@/components/VoteControl";
 import { VoteDistribution } from "@/components/VoteDistribution";
 import { getSession } from "@/lib/auth";
-import { getSupabase } from "@/lib/supabase";
+import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import type { AlbumDetalhe, VotoPublico } from "@/lib/types";
 
 export const revalidate = 60;
+
+type PageProps = { params: { slug: string } };
+
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  if (!supabaseConfigured()) {
+    return { title: "Álbum" };
+  }
+  try {
+    const { data } = await getSupabase()
+      .from("albuns")
+      .select("banda, album")
+      .eq("slug", params.slug)
+      .maybeSingle();
+    if (!data) return { title: "Álbum" };
+    const titulo = `${data.banda} — ${data.album}`;
+    return {
+      title: titulo,
+      description: `${data.album} de ${data.banda} · notas do podcast e dos padrinhos`,
+    };
+  } catch {
+    return { title: "Álbum" };
+  }
+}
 
 function distribuicao(notas: number[]) {
   const buckets = Array.from({ length: 11 }, (_, i) => ({
@@ -73,11 +99,7 @@ async function carregar(slug: string): Promise<AlbumDetalhe | null> {
   }
 }
 
-export default async function AlbumPage({
-  params,
-}: {
-  params: { slug: string };
-}) {
+export default async function AlbumPage({ params }: PageProps) {
   const session = await getSession();
   const album = await carregar(params.slug);
   if (!album) notFound();

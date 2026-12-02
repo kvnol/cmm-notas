@@ -369,7 +369,7 @@ export function RankingClient() {
     [albuns]
   );
   const generos = useMemo(
-    () => contar(albuns.flatMap((a) => a.generos)),
+    () => contar(albuns.flatMap((a) => a.generos ?? (a.genero ? [a.genero] : []))),
     [albuns]
   );
   const anos = useMemo(() => contar(albuns.map((a) => a.ano)), [albuns]);

@@ -18,7 +18,10 @@ const sans = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "CMM Notas",
+  title: {
+    default: "CMM Notas",
+    template: "%s · CMM Notas",
+  },
   description:
     "Notas do podcast Crazy Metal Mind e dos padrinhos — capas, médias e votos.",
   icons: {

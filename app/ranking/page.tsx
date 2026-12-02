@@ -3,7 +3,7 @@ import { RankingClient } from "@/components/RankingClient";
 import { getSession } from "@/lib/auth";
 
 export const metadata = {
-  title: "Ranking · CMM Notas",
+  title: "Ranking",
   description: "Estatísticas e rankings do Crazy Metal Mind.",
 };
 

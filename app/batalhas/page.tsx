@@ -3,7 +3,7 @@ import { BatalhasListClient } from "@/components/BatalhasListClient";
 import { getSession } from "@/lib/auth";
 
 export const metadata = {
-  title: "Batalhas · CMM Notas",
+  title: "Batalhas",
   description: "Batalhas dos padrinhos do Crazy Metal Mind.",
 };
 

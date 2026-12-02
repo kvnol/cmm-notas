@@ -9,6 +9,15 @@ import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 export const dynamic = "force-dynamic";
 export const revalidate = 120;
 
+const SELECT_COM_GENEROS =
+  "id, slug, banda, album, episodio, capa_url, nota_podcast, media_padrinhos, qtd_votos, ano, genero, generos";
+const SELECT_SEM_GENEROS =
+  "id, slug, banda, album, episodio, capa_url, nota_podcast, media_padrinhos, qtd_votos, ano, genero";
+const SELECT_ALBUNS_COM_GENEROS =
+  "id, slug, banda, album, episodio, capa_url, nota_podcast, ano, genero, generos";
+const SELECT_ALBUNS_SEM_GENEROS =
+  "id, slug, banda, album, episodio, capa_url, nota_podcast, ano, genero";
+
 function normalizarGeneros(a: {
   generos?: string[] | null;
   genero?: string | null;
@@ -52,37 +61,15 @@ function normalizarAlbumRanking(a: {
   };
 }
 
-async function carregarAlbuns(): Promise<AlbumRanking[]> {
+function colunaAusente(err: { message?: string } | null): boolean {
+  const msg = err?.message ?? "";
+  return /column .* does not exist/i.test(msg) || /generos/i.test(msg);
+}
+
+async function enriquecerComVotos(
+  albuns: AlbumRanking[]
+): Promise<AlbumRanking[]> {
   const supabase = getSupabase();
-  const { data, error } = await supabase
-    .from("albuns_com_stats")
-    .select(
-      "id, slug, banda, album, episodio, capa_url, nota_podcast, media_padrinhos, qtd_votos, ano, genero, generos"
-    )
-    .eq("ativo", true);
-
-  if (!error) {
-    return (data ?? []).map((a) => normalizarAlbumRanking(a));
-  }
-
-  // View pode não ter generos até migrate — fallback na tabela
-  console.error(error);
-  const { data: albuns, error: err2 } = await supabase
-    .from("albuns")
-    .select(
-      "id, slug, banda, album, episodio, capa_url, nota_podcast, ano, genero, generos"
-    )
-    .eq("ativo", true);
-  if (err2) throw err2;
-
-  const comStats: AlbumRanking[] = (albuns ?? []).map((a) =>
-    normalizarAlbumRanking({
-      ...a,
-      media_padrinhos: null,
-      qtd_votos: 0,
-    })
-  );
-
   const { data: votos } = await supabase.from("votos").select("album_id, nota");
   const byAlbum = new Map<string, number[]>();
   for (const v of votos ?? []) {
@@ -90,15 +77,65 @@ async function carregarAlbuns(): Promise<AlbumRanking[]> {
     arr.push(Number(v.nota));
     byAlbum.set(v.album_id, arr);
   }
-  for (const a of comStats) {
+  for (const a of albuns) {
     const notas = byAlbum.get(a.id) ?? [];
     a.qtd_votos = notas.length;
     a.media_padrinhos = notas.length
       ? Math.round((notas.reduce((s, n) => s + n, 0) / notas.length) * 10) / 10
       : null;
   }
+  return albuns;
+}
 
-  return comStats;
+async function carregarAlbuns(): Promise<AlbumRanking[]> {
+  const supabase = getSupabase();
+
+  // 1) View com generos
+  {
+    const { data, error } = await supabase
+      .from("albuns_com_stats")
+      .select(SELECT_COM_GENEROS)
+      .eq("ativo", true);
+    if (!error) return (data ?? []).map((a) => normalizarAlbumRanking(a));
+    if (!colunaAusente(error)) {
+      console.error(error);
+    }
+  }
+
+  // 2) View sem generos (migrate-generos ainda não rodou / view antiga)
+  {
+    const { data, error } = await supabase
+      .from("albuns_com_stats")
+      .select(SELECT_SEM_GENEROS)
+      .eq("ativo", true);
+    if (!error) return (data ?? []).map((a) => normalizarAlbumRanking(a));
+    console.error(error);
+  }
+
+  // 3) Tabela albuns (+ votos manuais)
+  for (const select of [
+    SELECT_ALBUNS_COM_GENEROS,
+    SELECT_ALBUNS_SEM_GENEROS,
+  ]) {
+    const { data: albuns, error } = await supabase
+      .from("albuns")
+      .select(select)
+      .eq("ativo", true);
+    if (error) {
+      if (!colunaAusente(error)) console.error(error);
+      continue;
+    }
+    const base = (albuns ?? []).map((a) =>
+      normalizarAlbumRanking({
+        ...a,
+        media_padrinhos: null,
+        qtd_votos: 0,
+      })
+    );
+    return enriquecerComVotos(base);
+  }
+
+  throw new Error("Não foi possível carregar álbuns para o ranking.");
 }
 
 async function carregarVotosPadrinhos(): Promise<VotoPadrinho[]> {

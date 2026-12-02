@@ -4,7 +4,7 @@ import { BatalhaNovaClient } from "@/components/BatalhaNovaClient";
 import { getSession } from "@/lib/auth";
 
 export const metadata = {
-  title: "Nova batalha · CMM Notas",
+  title: "Nova batalha",
 };
 
 export default async function NovaBatalhaPage() {
