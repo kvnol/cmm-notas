@@ -53,7 +53,14 @@ export function CatalogClient({ inicial }: Props) {
   const [, startTransition] = useTransition();
   const pulouInicial = useRef(inicial.albuns.length > 0);
   const qtdAtual = useRef(inicial.albuns.length);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const carregandoRef = useRef(false);
+  const temMaisRef = useRef(inicial.tem_mais);
+  const paginaRef = useRef(1);
   qtdAtual.current = albuns.length;
+  carregandoRef.current = carregando;
+  temMaisRef.current = temMais;
+  paginaRef.current = pagina;
 
   useEffect(() => {
     const t = setTimeout(() => setBuscaDebounced(busca), 300);
@@ -61,7 +68,9 @@ export function CatalogClient({ inicial }: Props) {
   }, [busca]);
 
   const carregar = useCallback(async (pag: number, append: boolean) => {
+    if (append && carregandoRef.current) return;
     setCarregando(true);
+    carregandoRef.current = true;
     setErro(null);
     try {
       const params = new URLSearchParams({
@@ -102,6 +111,7 @@ export function CatalogClient({ inicial }: Props) {
       setErro(e instanceof Error ? e.message : "Erro ao carregar álbuns.");
     } finally {
       setCarregando(false);
+      carregandoRef.current = false;
     }
   }, [buscaDebounced, ordem, notaMin, notaMax, filtroNota]);
 
@@ -117,6 +127,25 @@ export function CatalogClient({ inicial }: Props) {
     pulouInicial.current = false;
     void carregar(1, false);
   }, [buscaDebounced, ordem, notaMin, notaMax, filtroNota, carregar]);
+
+  // Infinite scroll: carrega a próxima página ao aproximar do fim
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visivel = entries.some((e) => e.isIntersecting);
+        if (!visivel) return;
+        if (!temMaisRef.current || carregandoRef.current) return;
+        void carregar(paginaRef.current + 1, true);
+      },
+      { root: null, rootMargin: "320px 0px", threshold: 0 }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [carregar, temMais, albuns.length]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
@@ -244,18 +273,20 @@ export function CatalogClient({ inicial }: Props) {
           ))}
       </div>
 
-      {temMais && (
-        <div className="mt-8 flex justify-center">
-          <button
-            type="button"
-            disabled={carregando}
-            onClick={() => void carregar(pagina + 1, true)}
-            className="rounded border border-cmm-border px-6 py-2.5 text-sm transition hover:border-cmm-red hover:text-cmm-red disabled:opacity-50"
-          >
-            {carregando ? "Carregando…" : "Carregar mais"}
-          </button>
-        </div>
-      )}
+      <div
+        ref={sentinelRef}
+        className="flex min-h-12 items-center justify-center py-6"
+        aria-hidden={!temMais && !carregando}
+      >
+        {carregando && albuns.length > 0 && (
+          <p className="text-sm text-cmm-muted" aria-live="polite">
+            Carregando…
+          </p>
+        )}
+        {!temMais && albuns.length > 0 && !carregando && (
+          <p className="text-xs text-cmm-muted">Fim do catálogo</p>
+        )}
+      </div>
     </div>
   );
 }
