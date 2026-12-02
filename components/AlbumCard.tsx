@@ -17,8 +17,8 @@ export function AlbumCard({ album }: Props) {
         src={album.capa_url}
         alt={`Capa de ${album.album} — ${album.banda}`}
       />
-      <div className="flex flex-1 flex-col gap-2 p-3">
-        <div className="min-w-0">
+      <div className="flex flex-1 flex-col gap-2">
+        <div className="min-w-0 p-3">
           <p className="truncate text-xs uppercase tracking-wide text-cmm-muted">
             {album.episodio != null ? `Ep. ${album.episodio}` : "—"}
           </p>
@@ -27,7 +27,7 @@ export function AlbumCard({ album }: Props) {
           </h2>
           <p className="truncate text-sm text-cmm-muted">{album.album}</p>
         </div>
-        <div className="mt-auto flex gap-2">
+        <div className="mt-auto flex gap-2 p-3">
           <ScoreBadge label="Podcast" value={Number(album.nota_podcast)} />
           <ScoreBadge
             label="Padrinhos"
@@ -40,7 +40,7 @@ export function AlbumCard({ album }: Props) {
           />
         </div>
         {album.meu_voto != null && (
-          <p className="text-xs text-cmm-red">
+          <p className="text-xs bg-cmm-red p-3">
             Sua nota: {Number(album.meu_voto).toFixed(1)}
           </p>
         )}
