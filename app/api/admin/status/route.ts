@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { verificarAdmin } from "@/lib/auth";
 import { getSupabase } from "@/lib/supabase";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(req: Request) {
   try {
     const senha = new URL(req.url).searchParams.get("senha");

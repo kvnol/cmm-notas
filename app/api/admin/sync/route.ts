@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { verificarAdmin } from "@/lib/auth";
 import { sincronizarPlanilha } from "@/lib/sync";
 
+export const dynamic = "force-dynamic";
 // Pro: até 300s. Hobby: a plataforma limita sozinha (ex.: 60s).
 export const maxDuration = 300;
 
