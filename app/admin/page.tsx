@@ -131,7 +131,7 @@ export default function AdminPage() {
       }
       const r = data.resultado;
       const capasMsg = `Capas: ${r.capas_encontradas}/${r.capas_buscadas} (restam ${r.sem_capa_restantes ?? "?"})`;
-      const metaMsg = `Anos: ${r.metadata_com_ano ?? 0}/${r.metadata_buscada ?? 0}`;
+      const metaMsg = `Meta: ano ${r.metadata_com_ano ?? 0} · gênero ${r.metadata_com_genero ?? 0}/${r.metadata_buscada ?? 0} (restam ${r.sem_metadata_restantes ?? "?"})`;
       toast(
         r.pulado
           ? `Planilha igual. ${capasMsg} · ${metaMsg}`

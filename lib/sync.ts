@@ -22,6 +22,8 @@ export type SyncResultado = {
   sem_capa_restantes: number;
   metadata_buscada: number;
   metadata_com_ano: number;
+  metadata_com_genero: number;
+  sem_metadata_restantes: number;
   detalhes: Record<string, unknown>;
 };
 
@@ -29,9 +31,8 @@ const DROPBOX_DEFAULT =
   "https://www.dropbox.com/scl/fi/p83fizpcqv6ijtl2dxcm1/Notas-CMM.xlsx?rlkey=w22jlrdkas1y6pdo2cslpw2lm&e=2&dl=1";
 
 const MAX_CAPAS_POR_EXEC = 40;
-const MAX_METADATA_POR_EXEC = 25;
+const MAX_METADATA_POR_EXEC = 50;
 const DIAS_RETRY_CAPA = 7;
-const DIAS_RETRY_METADATA = 7;
 
 function urlDownloadDropbox(url: string): string {
   try {
@@ -185,20 +186,37 @@ async function processarCapasPendentes(
   };
 }
 
+async function contarSemMetadata(
+  supabase: ReturnType<typeof getSupabase>
+): Promise<number> {
+  const { count, error } = await supabase
+    .from("albuns")
+    .select("id", { count: "exact", head: true })
+    .eq("ativo", true)
+    .or("ano.is.null,genero.is.null");
+  if (error) {
+    console.error(error);
+    return 0;
+  }
+  return count ?? 0;
+}
+
 async function processarMetadataPendentes(
   supabase: ReturnType<typeof getSupabase>
-): Promise<{ buscadas: number; com_ano: number }> {
-  const limite = new Date();
-  limite.setDate(limite.getDate() - DIAS_RETRY_METADATA);
-
+): Promise<{
+  buscadas: number;
+  com_ano: number;
+  com_genero: number;
+  sem_metadata_restantes: number;
+}> {
+  // Pendente = falta ano ou gênero. Ordena pelos nunca tentados / mais antigos
+  // para ir rodando o catálogo a cada sync (sem travar nos mesmos 50).
   const { data: pendentes, error } = await supabase
     .from("albuns")
-    .select("id, banda, album")
+    .select("id, banda, album, ano, genero, deezer_album_id")
     .eq("ativo", true)
-    .is("ano", null)
-    .or(
-      `metadata_tentada_em.is.null,metadata_tentada_em.lt.${limite.toISOString()}`
-    )
+    .or("ano.is.null,genero.is.null")
+    .order("metadata_tentada_em", { ascending: true, nullsFirst: true })
     .order("episodio", { ascending: false, nullsFirst: false })
     .limit(MAX_METADATA_POR_EXEC);
 
@@ -206,6 +224,7 @@ async function processarMetadataPendentes(
 
   let buscadas = 0;
   let com_ano = 0;
+  let com_genero = 0;
 
   for (const album of pendentes ?? []) {
     buscadas += 1;
@@ -213,22 +232,28 @@ async function processarMetadataPendentes(
     const { error: upErr } = await supabase
       .from("albuns")
       .update({
-        ano: meta.ano,
-        genero: meta.genero,
-        deezer_album_id: meta.deezer_album_id,
+        // Não apaga o que já tinha se o Deezer voltar vazio nesta rodada
+        ano: meta.ano ?? album.ano,
+        genero: meta.genero ?? album.genero,
+        deezer_album_id: meta.deezer_album_id ?? album.deezer_album_id,
         metadata_tentada_em: new Date().toISOString(),
       })
-      .eq("id", album.id)
-      .is("ano", null);
+      .eq("id", album.id);
 
     if (upErr) {
       console.error("Falha ao salvar metadados", album.id, upErr);
       continue;
     }
-    if (meta.ano != null) com_ano += 1;
+    if (meta.ano != null || album.ano != null) com_ano += 1;
+    if (meta.genero != null || album.genero != null) com_genero += 1;
   }
 
-  return { buscadas, com_ano };
+  return {
+    buscadas,
+    com_ano,
+    com_genero,
+    sem_metadata_restantes: await contarSemMetadata(supabase),
+  };
 }
 
 export async function sincronizarPlanilha(opts: {
@@ -281,6 +306,8 @@ export async function sincronizarPlanilha(opts: {
         sem_capa_restantes: capas.sem_capa_restantes,
         metadata_buscada: metadata.buscadas,
         metadata_com_ano: metadata.com_ano,
+        metadata_com_genero: metadata.com_genero,
+        sem_metadata_restantes: metadata.sem_metadata_restantes,
         detalhes,
       };
     }
@@ -395,6 +422,8 @@ export async function sincronizarPlanilha(opts: {
     sem_capa_restantes: capas.sem_capa_restantes,
     metadata_buscada: metadata.buscadas,
     metadata_com_ano: metadata.com_ano,
+    metadata_com_genero: metadata.com_genero,
+    sem_metadata_restantes: metadata.sem_metadata_restantes,
     detalhes,
   };
 }

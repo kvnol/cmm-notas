@@ -162,9 +162,15 @@ export async function buscarMetadadosDeezer(
     escolhido = detalhes.sort((a, b) => b.score - a.score)[0] ?? null;
   }
 
+  // Deezer muitas vezes deixa genres vazio na edição antiga — pega de outra compatível
+  const genero =
+    escolhido?.genero ??
+    detalhes.find((d) => d.genero)?.genero ??
+    null;
+
   return {
     ano,
-    genero: escolhido?.genero ?? null,
+    genero,
     deezer_album_id: escolhido?.id ?? null,
   };
 }
