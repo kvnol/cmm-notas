@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import type { AlbumStats } from "@/lib/types";
 import { AlbumCard } from "./AlbumCard";
 
@@ -19,6 +19,22 @@ const ORDENS = [
   { value: "az", label: "A–Z" },
 ] as const;
 
+function filtrosPadrao(
+  busca: string,
+  ordem: string,
+  notaMin: string,
+  notaMax: string,
+  filtroNota: string
+) {
+  return (
+    !busca.trim() &&
+    ordem === "recentes" &&
+    !notaMin &&
+    !notaMax &&
+    filtroNota === "podcast"
+  );
+}
+
 export function CatalogClient({ inicial }: Props) {
   const [busca, setBusca] = useState("");
   const [buscaDebounced, setBuscaDebounced] = useState("");
@@ -35,52 +51,72 @@ export function CatalogClient({ inicial }: Props) {
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [, startTransition] = useTransition();
+  const pulouInicial = useRef(inicial.albuns.length > 0);
+  const qtdAtual = useRef(inicial.albuns.length);
+  qtdAtual.current = albuns.length;
 
   useEffect(() => {
     const t = setTimeout(() => setBuscaDebounced(busca), 300);
     return () => clearTimeout(t);
   }, [busca]);
 
-  const carregar = useCallback(
-    async (pag: number, append: boolean) => {
-      setCarregando(true);
-      setErro(null);
-      try {
-        const params = new URLSearchParams({
-          busca: buscaDebounced,
-          ordem,
-          pagina: String(pag),
-          por_pagina: "20",
-          filtro_nota: filtroNota,
-        });
-        if (notaMin) params.set("nota_min", notaMin);
-        if (notaMax) params.set("nota_max", notaMax);
+  const carregar = useCallback(async (pag: number, append: boolean) => {
+    setCarregando(true);
+    setErro(null);
+    try {
+      const params = new URLSearchParams({
+        busca: buscaDebounced,
+        ordem,
+        pagina: String(pag),
+        por_pagina: "20",
+        filtro_nota: filtroNota,
+      });
+      if (notaMin) params.set("nota_min", notaMin);
+      if (notaMax) params.set("nota_max", notaMax);
 
-        const res = await fetch(`/api/albuns?${params}`);
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.erro ?? "Erro ao carregar.");
+      const res = await fetch(`/api/albuns?${params}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.erro ?? "Erro ao carregar.");
 
-        startTransition(() => {
-          setAlbuns((prev) =>
-            append ? [...prev, ...data.albuns] : data.albuns
-          );
-          setTemMais(data.tem_mais);
-          setTotal(data.total);
-          setPagina(pag);
-          if (data.aviso) setErro(data.aviso);
-        });
-      } catch (e) {
-        setErro(e instanceof Error ? e.message : "Erro ao carregar álbuns.");
-      } finally {
-        setCarregando(false);
+      const lista = (data.albuns ?? []) as AlbumStats[];
+
+      // Não apaga o SSR se a API voltar vazia sem filtro ativo
+      if (
+        !append &&
+        lista.length === 0 &&
+        qtdAtual.current > 0 &&
+        filtrosPadrao(buscaDebounced, ordem, notaMin, notaMax, filtroNota)
+      ) {
+        if (data.aviso) setErro(data.aviso);
+        return;
       }
-    },
-    [buscaDebounced, ordem, notaMin, notaMax, filtroNota]
-  );
+
+      startTransition(() => {
+        setAlbuns((prev) => (append ? [...prev, ...lista] : lista));
+        setTemMais(Boolean(data.tem_mais));
+        setTotal(Number(data.total) || 0);
+        setPagina(pag);
+        if (data.aviso) setErro(data.aviso);
+      });
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Erro ao carregar álbuns.");
+    } finally {
+      setCarregando(false);
+    }
+  }, [buscaDebounced, ordem, notaMin, notaMax, filtroNota]);
 
   useEffect(() => {
+    // Mantém dados do SSR na 1ª pintura; só refetch quando o usuário filtra
+    if (
+      pulouInicial.current &&
+      filtrosPadrao(buscaDebounced, ordem, notaMin, notaMax, filtroNota)
+    ) {
+      pulouInicial.current = false;
+      return;
+    }
+    pulouInicial.current = false;
     void carregar(1, false);
-  }, [carregar]);
+  }, [buscaDebounced, ordem, notaMin, notaMax, filtroNota, carregar]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">

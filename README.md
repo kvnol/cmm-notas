@@ -5,114 +5,255 @@ Catálogo de álbuns com a nota do podcast (planilha), média dos padrinhos e vo
 
 Stack: **Next.js 14 (App Router) + TypeScript + Tailwind**, **Supabase** (Postgres, só via `SERVICE_ROLE_KEY` no servidor), deploy na **Vercel Hobby** com Cron diário.
 
+---
+
 ## Pré-requisitos
 
-- Node.js 18+
+- Node.js 18+ (recomendado 20+)
 - Conta gratuita no [Supabase](https://supabase.com)
-- Conta na [Vercel](https://vercel.com) (opcional para deploy)
+- Conta na [Vercel](https://vercel.com)
+- Git (para publicar)
 
-## 1. Instalar
+---
+
+## Passo a passo — configuração local
+
+### 1. Clonar e instalar
 
 ```bash
+cd cmm-notas
 npm install
 cp .env.example .env.local
 ```
 
-## 2. Supabase
+### 2. Criar o banco no Supabase
 
-1. Crie um projeto no Supabase.
-2. Abra **SQL Editor**, cole o conteúdo de `supabase/schema.sql` e execute.
-3. Se o projeto já existia com o schema antigo (lista pré-cadastrada), rode também `supabase/migrate-auth-self-register.sql`.
-4. Em **Project Settings → API**, copie:
-   - **Project URL** → `SUPABASE_URL`
-   - **service_role** (secret) → `SUPABASE_SERVICE_ROLE_KEY`  
-     Nunca exponha a `service_role` no client.
+1. Acesse [supabase.com](https://supabase.com) → **New project**.
+2. Anote a senha do banco (não é a mesma da API).
+3. Abra **SQL Editor** → **New query**.
+4. Cole o conteúdo inteiro de `supabase/schema.sql` e execute (**Run**).
+5. Se este projeto já tinha o schema antigo (padrinhos pré-cadastrados), rode também `supabase/migrate-auth-self-register.sql`.
+6. Em **Project Settings → API**, copie:
+   - **Project URL** → vai em `SUPABASE_URL`
+   - **service_role** (`secret`) → vai em `SUPABASE_SERVICE_ROLE_KEY`  
+     Nunca use a `service_role` no browser nem em repositório público.
 
-## 3. Variáveis de ambiente
+### 3. Preencher o `.env.local`
 
-| Variável | Descrição |
-|----------|-----------|
-| `SUPABASE_URL` | URL do projeto |
-| `SUPABASE_SERVICE_ROLE_KEY` | Chave service role |
-| `SESSION_SECRET` | String longa aleatória (JWT do cookie) |
-| `ADMIN_SECRET` | Senha do painel `/admin` |
-| `CRON_SECRET` | Bearer token do cron Vercel |
-| `ACCESS_CODE` | Código do grupo no 1º cadastro (**opcional**) |
-| `DROPBOX_XLSX_URL` | Link do XLSX com `dl=1` (opcional; senão usa `data/Notas_CMM.xlsx`) |
+Edite `.env.local`:
+
+```bash
+SUPABASE_URL=https://xxxx.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=eyJ...          # service_role
+SESSION_SECRET=                           # openssl rand -hex 32
+ADMIN_SECRET=                             # senha do /admin
+CRON_SECRET=                              # openssl rand -hex 32 (mesmo valor na Vercel)
+ACCESS_CODE=                              # opcional: código do grupo no 1º cadastro
+DROPBOX_XLSX_URL=https://www.dropbox.com/scl/fi/...?dl=1
+```
+
+Gerar segredos:
 
 ```bash
 openssl rand -hex 32
 ```
 
-### ACCESS_CODE
+| Variável | Obrigatória? | Uso |
+|----------|--------------|-----|
+| `SUPABASE_URL` | Sim | API do Postgres |
+| `SUPABASE_SERVICE_ROLE_KEY` | Sim | Acesso servidor (bypassa RLS) |
+| `SESSION_SECRET` | Sim | Assina o cookie JWT (mín. 16 chars) |
+| `ADMIN_SECRET` | Sim | Protege `/admin` e rotas admin |
+| `CRON_SECRET` | Sim em produção | Header `Authorization: Bearer …` do cron |
+| `ACCESS_CODE` | Não | Exigido só no **primeiro** cadastro de cada padrinho |
+| `DROPBOX_XLSX_URL` | Não | Se vazio, usa `data/Notas_CMM.xlsx` local |
 
-- Se definido, o primeiro acesso exige esse código além do telefone e do nome.
-- Para trocar: altere a variável no `.env.local` / Vercel e faça redeploy (cadastros já feitos não são afetados).
-- Se **não** estiver definido, o cadastro é livre e o servidor registra um aviso no console.
+**Sobre `ACCESS_CODE`**
 
-## 4. Cadastro e login (modal)
+- Definido → o modal pede o código no cadastro inicial.
+- Vazio/ausente → cadastro livre; o servidor avisa no console.
+- Trocar o valor não afeta quem já se cadastrou; só novos padrinhos.
 
-Não há lista pré-cadastrada. O padrinho se cadastra no modal **Entrar para votar**:
+**Sobre a planilha Dropbox**
 
-1. Clica em **Entrar** (header) ou **Dar minha nota** (álbum).
-2. Informa o telefone → `POST /api/auth/check`.
-   - Já existe e está ativo → sessão criada na hora.
-   - Não existe → passo de nome (+ código, se `ACCESS_CODE` estiver setado) → `POST /api/auth/register`.
-3. Após autenticar, o voto que estava em andamento é enviado automaticamente.
+- Use o link compartilhado com `dl=1` (download direto).
+- Se a URL devolver HTML em vez do XLSX, o sync falha com erro claro.
 
-O nome pode ser editado em **Meu perfil** no header. O telefone não muda.
+### 4. Primeira sincronização dos álbuns
 
-### Limitação de segurança (consciente)
-
-Não há SMS/OTP. Quem souber o telefone de outro padrinho consegue entrar como ele. Há rate limit por IP (10 / 15 min) em check e register. Use `ACCESS_CODE` para reduzir cadastros aleatórios.
-
-## 5. Primeira sincronização
+Com o `.env.local` preenchido:
 
 ```bash
 npm run sync
-# forçar mesmo com hash igual:
+```
+
+Isso baixa a planilha (ou lê o arquivo local), faz upsert dos álbuns e busca capas (até ~40 por execução). Rode de novo se ainda faltarem capas:
+
+```bash
 npm run sync -- --forcar
 ```
 
-Também disponível em `/admin` e via cron.
+Ou use o botão **Sincronizar planilha agora** em `/admin` depois de subir o app.
 
-## 6. Desenvolvimento local
+### 5. Subir localmente e validar
 
 ```bash
 npm run dev
 ```
 
-- Catálogo: [http://localhost:3000](http://localhost:3000)
-- Admin: `/admin` (abas Sync, Capas, Padrinhos)
+Abra [http://localhost:3000](http://localhost:3000).
+
+Checklist rápido:
+
+1. Catálogo lista álbuns com notas do podcast.
+2. Clique em um álbum → **Dar minha nota** → modal de telefone.
+3. Primeiro acesso: nome (+ `ACCESS_CODE` se configurado) → conta criada e voto salvo.
+4. Header → nome → **Meu perfil** (editar nome) / **Sair**.
+5. `/admin` com `ADMIN_SECRET` → abas Sync, Capas e Padrinhos.
+
+Testes e build:
 
 ```bash
 npm test
 npm run build
 ```
 
-## 7. Deploy na Vercel
+### 6. Como funciona o login (resumo)
 
-1. Importe o repositório (framework Next.js).
-2. Configure as mesmas variáveis (inclua `ACCESS_CODE` se quiser).
-3. `vercel.json` agenda o cron diário em `/api/cron/sync` (08:00 UTC).
+Não há lista pré-cadastrada. O padrinho se cadastra no modal **Entrar para votar**:
+
+1. **Entrar** (header) ou **Dar minha nota**.
+2. Telefone → `POST /api/auth/check`.
+   - Já existe e está ativo → entra na hora.
+   - Não existe → nome (+ código) → `POST /api/auth/register`.
+3. Se havia um voto pendente, ele é enviado após o login.
+
+**Limitação consciente:** sem SMS/OTP. Quem souber o telefone de outro padrinho entra como ele. Há rate limit por IP (10 tentativas / 15 min). Use `ACCESS_CODE` para frear cadastros aleatórios.
+
+---
+
+## Passo a passo — publicação na Vercel
+
+### 1. Repositório no Git
 
 ```bash
-curl -H "Authorization: Bearer $CRON_SECRET" "https://SEU-DOMINIO/api/cron/sync"
+git init   # se ainda não for um repo
+git add .
+git commit -m "Initial CMM Notas"
 ```
 
-## Observações
+Publique no GitHub/GitLab/Bitbucket (ou conecte a pasta local pela CLI da Vercel).
 
-- **Supabase free** pausa após ~7 dias sem uso; o cron diário ajuda a manter ativo.
-- Visitantes veem o catálogo; só padrinhos logados votam.
-- Admin → **Padrinhos**: desativar/reativar, editar nome, remover (apaga votos) e exportar CSV.
-- Capas sem match: aba Capas no `/admin`.
-- Aliases de bandas: `lib/aliases.ts`.
+### 2. Criar o projeto na Vercel
+
+1. [vercel.com/new](https://vercel.com/new) → importe o repositório.
+2. Framework: **Next.js** (detectado automaticamente).
+3. **Root Directory**: `.` (raiz do projeto).
+4. **Ainda não faça o deploy** — configure as variáveis primeiro (passo seguinte).  
+   Se preferir, pode deployar e editar as envs depois; o app sobe vazio até o Supabase/sync.
+
+### 3. Variáveis de ambiente na Vercel
+
+Em **Project → Settings → Environment Variables**, cadastre as mesmas do `.env.local`:
+
+| Nome | Production | Preview | Development |
+|------|------------|---------|-------------|
+| `SUPABASE_URL` | ✓ | ✓ | opcional |
+| `SUPABASE_SERVICE_ROLE_KEY` | ✓ | ✓ | opcional |
+| `SESSION_SECRET` | ✓ | ✓ | opcional |
+| `ADMIN_SECRET` | ✓ | ✓ | opcional |
+| `CRON_SECRET` | ✓ | ✓ | opcional |
+| `ACCESS_CODE` | ✓ (se usar) | ✓ | opcional |
+| `DROPBOX_XLSX_URL` | ✓ | ✓ | opcional |
+
+Use **os mesmos** `SESSION_SECRET`, `ADMIN_SECRET` e `CRON_SECRET` estáveis em Production (trocar `SESSION_SECRET` desloga todo mundo).
+
+### 4. Deploy
+
+- Pelo dashboard: **Deploy** / push na branch conectada.
+- Ou pela CLI:
+
+```bash
+npx vercel login
+npx vercel          # preview
+npx vercel --prod   # produção
+```
+
+Anote a URL (`https://seu-projeto.vercel.app`).
+
+### 5. Cron diário
+
+O arquivo `vercel.json` já agenda:
+
+```json
+{ "path": "/api/cron/sync", "schedule": "0 8 * * *" }
+```
+
+(08:00 UTC ≈ 05:00 em Brasília no horário padrão.)
+
+Na Vercel (Hobby), o cron chama a rota com:
+
+```http
+Authorization: Bearer <CRON_SECRET>
+```
+
+Confirme em **Project → Settings → Cron Jobs** (ou na documentação atual) que o job aparece após o deploy.
+
+Teste manual:
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" \
+  "https://SEU-DOMINIO.vercel.app/api/cron/sync"
+
+# forçar mesmo com hash igual:
+curl -H "Authorization: Bearer $CRON_SECRET" \
+  "https://SEU-DOMINIO.vercel.app/api/cron/sync?forcar=1"
+```
+
+O cron mantém álbuns/capas atualizados e ajuda a evitar a pausa do **Supabase free** (~7 dias sem uso).
+
+### 6. Pós-deploy
+
+1. Abra a URL de produção e confira o catálogo.
+2. Se estiver vazio: `/admin` → sincronizar (ou o `curl` do cron com `?forcar=1`).
+3. Cadastre-se como padrinho no modal e vote em um álbum.
+4. Em `/admin` → **Padrinhos**: ver cadastro, desativar/reativar, editar nome, exportar CSV.
+5. Capas faltando: aba **Capas** (colar URL) ou rode o sync de novo.
+
+### 7. Domínio customizado (opcional)
+
+**Project → Settings → Domains** → adicione o domínio e siga o DNS indicado pela Vercel.
+
+Cookies de sessão usam `Secure` em produção (`SameSite=Lax`), então o site precisa de HTTPS (padrão na Vercel).
+
+---
+
+## Admin
+
+URL: `/admin` · senha = `ADMIN_SECRET`
+
+| Aba | Função |
+|-----|--------|
+| Sincronização | Sync manual / forçar; status do último `sync_log` |
+| Capas | Álbuns sem capa + URL manual |
+| Padrinhos | Lista, desativar/reativar, editar nome, remover (apaga votos), exportar CSV |
+
+---
+
+## Observações úteis
+
+- Visitantes veem tudo; só padrinhos logados votam.
+- 1 voto por padrinho por álbum (upsert; pode atualizar/remover).
+- Capas: Deezer → iTunes → manual no admin. Aliases em `lib/aliases.ts`.
+- Plano gratuito Supabase pausa por inatividade; o cron diário ajuda a manter vivo.
+
+---
 
 ## Scripts
 
 | Comando | Função |
 |---------|--------|
-| `npm run dev` | Desenvolvimento |
-| `npm run build` / `start` | Produção |
-| `npm run sync` | Sync da planilha |
+| `npm run dev` | Desenvolvimento local |
+| `npm run build` / `npm start` | Build e servidor de produção |
+| `npm run sync` | Sync da planilha (CLI) |
 | `npm test` | Testes Vitest |
