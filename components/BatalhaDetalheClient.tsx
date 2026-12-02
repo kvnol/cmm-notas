@@ -187,6 +187,75 @@ function ConfrontoResumo({
   );
 }
 
+/** Rodada aberta sem imagens: mesma densidade da lista, com voto. */
+function ConfrontoCompactoVoto({
+  confronto,
+  podeVotar,
+  onVotar,
+  onVerVotantes,
+}: {
+  confronto: Confronto;
+  podeVotar: boolean;
+  onVotar: (itemId: string) => void;
+  onVerVotantes: (itemId: string) => void;
+}) {
+  const itens = itensDoConfronto(confronto);
+  return (
+    <div className="flex overflow-hidden rounded-lg border border-cmm-border bg-cmm-card">
+      {itens.map((item, idx) => {
+        const selecionado = confronto.meu_voto_item_id === item.id;
+        const venceu = confronto.vencedor_id === item.id;
+        return (
+          <div
+            key={item.id}
+            className={`flex min-w-0 flex-1 items-center gap-2 px-2.5 py-2 ${
+              idx > 0 ? "border-l border-cmm-border" : ""
+            } ${
+              venceu
+                ? "bg-cmm-red/10"
+                : selecionado
+                  ? "bg-cmm-red/5"
+                  : ""
+            }`}
+          >
+            <button
+              type="button"
+              disabled={!podeVotar}
+              onClick={() => onVotar(item.id)}
+              aria-pressed={selecionado}
+              aria-label={`Votar em ${item.titulo}`}
+              className={`shrink-0 text-sm leading-none transition ${
+                selecionado
+                  ? "text-cmm-red"
+                  : "text-cmm-muted hover:text-cmm-red"
+              } disabled:cursor-default disabled:opacity-40`}
+            >
+              ▲
+            </button>
+            <button
+              type="button"
+              onClick={() => onVerVotantes(item.id)}
+              title="Ver quem votou"
+              className="min-w-0 flex-1 truncate text-left text-sm hover:text-cmm-red"
+            >
+              <span
+                className={
+                  selecionado || venceu
+                    ? "font-medium text-cmm-text"
+                    : "text-cmm-muted"
+                }
+              >
+                {item.titulo}
+              </span>{" "}
+              <span className="font-display text-cmm-red">({item.votos})</span>
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function BatalhaDetalheClient({ slug, autenticado }: Props) {
   const [data, setData] = useState<Detalhe | null>(null);
   const [carregando, setCarregando] = useState(true);
@@ -552,6 +621,18 @@ export function BatalhaDetalheClient({ slug, autenticado }: Props) {
                       );
                     }
                     const itens = itensDoConfronto(c);
+                    const algumaImagem = itens.some((i) => i.imagem_url);
+                    if (!algumaImagem) {
+                      return (
+                        <ConfrontoCompactoVoto
+                          key={c.id}
+                          confronto={c}
+                          podeVotar={atual}
+                          onVotar={(id) => votar(c, id)}
+                          onVerVotantes={(id) => verVotantes(c, id)}
+                        />
+                      );
+                    }
                     const tripla = itens.length === 3;
                     return (
                       <div
