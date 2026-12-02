@@ -113,26 +113,32 @@ async function carregarAlbuns(): Promise<AlbumRanking[]> {
   }
 
   // 3) Tabela albuns (+ votos manuais)
-  for (const select of [
-    SELECT_ALBUNS_COM_GENEROS,
-    SELECT_ALBUNS_SEM_GENEROS,
-  ]) {
-    const { data: albuns, error } = await supabase
+  {
+    const comGeneros = await supabase
       .from("albuns")
-      .select(select)
+      .select(SELECT_ALBUNS_COM_GENEROS)
       .eq("ativo", true);
-    if (error) {
-      if (!colunaAusente(error)) console.error(error);
-      continue;
+    const semGeneros = comGeneros.error
+      ? await supabase
+          .from("albuns")
+          .select(SELECT_ALBUNS_SEM_GENEROS)
+          .eq("ativo", true)
+      : null;
+    const res = comGeneros.error ? semGeneros : comGeneros;
+    if (res && !res.error) {
+      const base = (res.data ?? []).map((row) =>
+        normalizarAlbumRanking({
+          ...(row as unknown as Parameters<typeof normalizarAlbumRanking>[0]),
+          media_padrinhos: null,
+          qtd_votos: 0,
+        })
+      );
+      return enriquecerComVotos(base);
     }
-    const base = (albuns ?? []).map((a) =>
-      normalizarAlbumRanking({
-        ...a,
-        media_padrinhos: null,
-        qtd_votos: 0,
-      })
-    );
-    return enriquecerComVotos(base);
+    if (comGeneros.error && !colunaAusente(comGeneros.error)) {
+      console.error(comGeneros.error);
+    }
+    if (semGeneros?.error) console.error(semGeneros.error);
   }
 
   throw new Error("Não foi possível carregar álbuns para o ranking.");

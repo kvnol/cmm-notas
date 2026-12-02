@@ -3,11 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AlbumCover } from "@/components/AlbumCover";
 import { CommentsSection } from "@/components/CommentsSection";
+import { DocumentTitle } from "@/components/DocumentTitle";
 import { Header } from "@/components/Header";
 import { ScoreBadge } from "@/components/ScoreBadge";
 import { VoteControl } from "@/components/VoteControl";
 import { VoteDistribution } from "@/components/VoteDistribution";
 import { getSession } from "@/lib/auth";
+import { pageTitle } from "@/lib/page-title";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import type { AlbumDetalhe, VotoPublico } from "@/lib/types";
 
@@ -15,27 +17,38 @@ export const revalidate = 60;
 
 type PageProps = { params: { slug: string } };
 
-export async function generateMetadata({
-  params,
-}: PageProps): Promise<Metadata> {
+async function tituloAlbum(
+  slug: string
+): Promise<{ tab: string; description: string }> {
   if (!supabaseConfigured()) {
-    return { title: "Álbum" };
+    return { tab: pageTitle("Álbum"), description: "Álbum · CMM Notas" };
   }
   try {
     const { data } = await getSupabase()
       .from("albuns")
       .select("banda, album")
-      .eq("slug", params.slug)
+      .eq("slug", slug)
       .maybeSingle();
-    if (!data) return { title: "Álbum" };
-    const titulo = `${data.banda} — ${data.album}`;
+    if (!data) {
+      return { tab: pageTitle("Álbum"), description: "Álbum · CMM Notas" };
+    }
     return {
-      title: titulo,
+      tab: pageTitle(`${data.banda} — ${data.album}`),
       description: `${data.album} de ${data.banda} · notas do podcast e dos padrinhos`,
     };
   } catch {
-    return { title: "Álbum" };
+    return { tab: pageTitle("Álbum"), description: "Álbum · CMM Notas" };
   }
+}
+
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const meta = await tituloAlbum(params.slug);
+  return {
+    title: { absolute: meta.tab },
+    description: meta.description,
+  };
 }
 
 function distribuicao(notas: number[]) {
@@ -103,9 +116,11 @@ export default async function AlbumPage({ params }: PageProps) {
   const session = await getSession();
   const album = await carregar(params.slug);
   if (!album) notFound();
+  const tab = pageTitle(`${album.banda} — ${album.album}`);
 
   return (
     <>
+      <DocumentTitle title={tab} />
       <Header
         padrinho={
           session ? { id: session.sub, nome: session.nome } : null

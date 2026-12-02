@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
+import { DocumentTitle } from "@/components/DocumentTitle";
+import { pageTitle } from "@/lib/page-title";
+
+const TITULO = pageTitle("Admin");
 
 export const metadata: Metadata = {
-  title: "Admin",
+  title: { absolute: TITULO },
 };
 
 export default function AdminLayout({
@@ -9,5 +13,10 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return children;
+  return (
+    <>
+      <DocumentTitle title={TITULO} />
+      {children}
+    </>
+  );
 }

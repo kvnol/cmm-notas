@@ -1,36 +1,42 @@
 import type { Metadata } from "next";
+import { DocumentTitle } from "@/components/DocumentTitle";
 import { Header } from "@/components/Header";
 import { BatalhaDetalheClient } from "@/components/BatalhaDetalheClient";
 import { getSession } from "@/lib/auth";
+import { pageTitle } from "@/lib/page-title";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 
 type Props = { params: { slug: string } };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  if (!supabaseConfigured()) {
-    return { title: "Batalha" };
-  }
+async function tituloBatalha(slug: string): Promise<string> {
+  if (!supabaseConfigured()) return pageTitle("Batalha");
   try {
     const { data } = await getSupabase()
       .from("batalhas")
       .select("titulo")
-      .eq("slug", params.slug)
+      .eq("slug", slug)
       .maybeSingle();
-    if (!data?.titulo) return { title: "Batalha" };
-    return {
-      title: data.titulo,
-      description: `Batalha: ${data.titulo}`,
-    };
+    return pageTitle(data?.titulo ?? "Batalha");
   } catch {
-    return { title: "Batalha" };
+    return pageTitle("Batalha");
   }
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const titulo = await tituloBatalha(params.slug);
+  return {
+    title: { absolute: titulo },
+    description: titulo,
+  };
 }
 
 export default async function BatalhaDetalhePage({ params }: Props) {
   const session = await getSession();
+  const titulo = await tituloBatalha(params.slug);
 
   return (
     <>
+      <DocumentTitle title={titulo} />
       <Header
         padrinho={session ? { id: session.sub, nome: session.nome } : null}
       />
