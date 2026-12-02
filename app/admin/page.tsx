@@ -20,6 +20,15 @@ type SemCapa = {
   episodio: number | null;
 };
 
+type AlbumAdmin = {
+  slug: string;
+  banda: string;
+  album: string;
+  episodio: number | null;
+  capa_url: string | null;
+  capa_fonte: string | null;
+};
+
 type PadrinhoAdmin = {
   id: string;
   nome: string;
@@ -44,6 +53,9 @@ export default function AdminPage() {
   const [syncing, setSyncing] = useState(false);
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [editNome, setEditNome] = useState<Record<string, string>>({});
+  const [buscaCapa, setBuscaCapa] = useState("");
+  const [buscaResultados, setBuscaResultados] = useState<AlbumAdmin[]>([]);
+  const [buscandoCapa, setBuscandoCapa] = useState(false);
   const { toast } = useToast();
 
   const carregarStatus = useCallback(
@@ -132,29 +144,80 @@ export default function AdminPage() {
     }
   }
 
-  async function salvarCapa(slug: string) {
-    const capa_url = urls[slug]?.trim();
-    if (!capa_url) {
+  async function buscarAlbunsCapa(e?: React.FormEvent) {
+    e?.preventDefault();
+    if (buscaCapa.trim().length < 2) {
+      toast("Digite ao menos 2 caracteres.", "erro");
+      return;
+    }
+    setBuscandoCapa(true);
+    try {
+      const res = await fetch(
+        `/api/admin/albuns?senha=${encodeURIComponent(senha)}&busca=${encodeURIComponent(buscaCapa.trim())}`
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        toast(data.erro ?? "Erro na busca.", "erro");
+        return;
+      }
+      const albuns = (data.albuns ?? []) as AlbumAdmin[];
+      setBuscaResultados(albuns);
+      setUrls((prev) => {
+        const next = { ...prev };
+        for (const a of albuns) {
+          if (a.capa_url) next[a.slug] = a.capa_url;
+        }
+        return next;
+      });
+      if (albuns.length === 0) toast("Nenhum álbum encontrado.");
+    } catch {
+      toast("Erro de rede na busca.", "erro");
+    } finally {
+      setBuscandoCapa(false);
+    }
+  }
+
+  async function salvarCapa(slug: string, opts?: { limpar?: boolean }) {
+    const capa_url = opts?.limpar ? "" : urls[slug]?.trim();
+    if (!opts?.limpar && !capa_url) {
       toast("Cole uma URL de capa.", "erro");
       return;
     }
     try {
-      const res = await fetch(`/api/admin/albuns/${slug}/capa`, {
+      const res = await fetch(`/api/admin/albuns/${encodeURIComponent(slug)}/capa`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
           "x-admin-secret": senha,
         },
-        body: JSON.stringify({ capa_url, senha }),
+        body: JSON.stringify({ capa_url: capa_url || "", senha }),
       });
       const data = await res.json();
       if (!res.ok) {
         toast(data.erro ?? "Erro ao salvar capa.", "erro");
         return;
       }
-      toast("Capa atualizada.");
+      toast(opts?.limpar ? "Capa removida. O próximo sync pode buscar de novo." : "Capa atualizada.");
       setSemCapa((prev) => prev.filter((a) => a.slug !== slug));
-      setSemCapaTotal((n) => Math.max(0, n - 1));
+      if (!opts?.limpar) {
+        setSemCapaTotal((n) => Math.max(0, n - 1));
+      } else {
+        setSemCapaTotal((n) => n + 1);
+      }
+      setBuscaResultados((prev) =>
+        prev.map((a) =>
+          a.slug === slug
+            ? {
+                ...a,
+                capa_url: opts?.limpar ? null : capa_url || null,
+                capa_fonte: opts?.limpar ? null : "manual",
+              }
+            : a
+        )
+      );
+      if (opts?.limpar) {
+        setUrls((prev) => ({ ...prev, [slug]: "" }));
+      }
     } catch {
       toast("Erro de rede ao salvar capa.", "erro");
     }
@@ -344,65 +407,170 @@ export default function AdminPage() {
           )}
 
           {aba === "capas" && (
-            <section>
-              <h2 className="font-display text-xl tracking-wide">
-                Álbuns sem capa ({semCapaTotal})
-              </h2>
-              {semCapaTotal === 0 ? (
-                <p className="mt-2 text-sm text-cmm-muted">
-                  Todos os álbuns ativos têm capa (ou ainda não houve sync).
+            <div className="space-y-8">
+              <section className="rounded-lg border border-cmm-border bg-cmm-card p-4">
+                <h2 className="font-display text-xl tracking-wide">
+                  Corrigir / atualizar capa
+                </h2>
+                <p className="mt-1 text-sm text-cmm-muted">
+                  Busque qualquer álbum (mesmo os que já têm capa) e cole a URL
+                  correta, ou remova a capa para o sync tentar de novo.
                 </p>
-              ) : (
-                <>
-                  {semCapaTotal > semCapa.length && (
-                    <p className="mt-2 text-xs text-cmm-muted">
-                      Mostrando {semCapa.length} de {semCapaTotal} para correção
-                      manual. O sync continua preenchendo o restante
-                      automaticamente.
-                    </p>
-                  )}
+                <form
+                  onSubmit={(e) => void buscarAlbunsCapa(e)}
+                  className="mt-3 flex flex-col gap-2 sm:flex-row"
+                >
+                  <input
+                    type="search"
+                    value={buscaCapa}
+                    onChange={(e) => setBuscaCapa(e.target.value)}
+                    placeholder="Banda ou álbum"
+                    className="flex-1 rounded border border-cmm-border bg-cmm-bg px-3 py-2 text-sm"
+                    aria-label="Buscar álbum para corrigir capa"
+                  />
+                  <button
+                    type="submit"
+                    disabled={buscandoCapa}
+                    className="rounded bg-cmm-red px-4 py-2 text-sm text-white hover:bg-cmm-red-hover disabled:opacity-50"
+                  >
+                    {buscandoCapa ? "Buscando…" : "Buscar"}
+                  </button>
+                </form>
+
+                {buscaResultados.length > 0 && (
                   <ul className="mt-4 space-y-3">
-                  {semCapa.map((a) => (
-                    <li
-                      key={a.slug}
-                      className="rounded-lg border border-cmm-border bg-cmm-card p-3"
-                    >
-                      <p className="font-medium">
-                        {a.banda} — {a.album}
-                        {a.episodio != null && (
-                          <span className="ml-2 text-xs text-cmm-muted">
-                            Ep. {a.episodio}
-                          </span>
-                        )}
-                      </p>
-                      <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-                        <input
-                          type="url"
-                          placeholder="https://… URL da capa"
-                          value={urls[a.slug] ?? ""}
-                          onChange={(e) =>
-                            setUrls((prev) => ({
-                              ...prev,
-                              [a.slug]: e.target.value,
-                            }))
-                          }
-                          className="flex-1 rounded border border-cmm-border bg-cmm-bg px-3 py-2 text-sm"
-                          aria-label={`URL da capa de ${a.album}`}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => void salvarCapa(a.slug)}
-                          className="rounded bg-cmm-red px-3 py-2 text-sm text-white hover:bg-cmm-red-hover"
-                        >
-                          Salvar capa
-                        </button>
-                      </div>
-                    </li>
-                  ))}
+                    {buscaResultados.map((a) => (
+                      <li
+                        key={a.slug}
+                        className="rounded-lg border border-cmm-border bg-cmm-bg p-3"
+                      >
+                        <div className="flex gap-3">
+                          {a.capa_url ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={a.capa_url}
+                              alt=""
+                              className="h-16 w-16 shrink-0 rounded object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded bg-cmm-card text-[10px] text-cmm-muted">
+                              sem capa
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <p className="font-medium">
+                              {a.banda} — {a.album}
+                              {a.episodio != null && (
+                                <span className="ml-2 text-xs text-cmm-muted">
+                                  Ep. {a.episodio}
+                                </span>
+                              )}
+                            </p>
+                            {a.capa_fonte && (
+                              <p className="text-[11px] text-cmm-muted">
+                                Fonte atual: {a.capa_fonte}
+                              </p>
+                            )}
+                            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                              <input
+                                type="url"
+                                placeholder="https://… URL da capa"
+                                value={urls[a.slug] ?? ""}
+                                onChange={(e) =>
+                                  setUrls((prev) => ({
+                                    ...prev,
+                                    [a.slug]: e.target.value,
+                                  }))
+                                }
+                                className="flex-1 rounded border border-cmm-border bg-cmm-card px-3 py-2 text-sm"
+                                aria-label={`URL da capa de ${a.album}`}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => void salvarCapa(a.slug)}
+                                className="rounded bg-cmm-red px-3 py-2 text-sm text-white hover:bg-cmm-red-hover"
+                              >
+                                Salvar
+                              </button>
+                              {a.capa_url && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void salvarCapa(a.slug, { limpar: true })
+                                  }
+                                  className="rounded border border-cmm-border px-3 py-2 text-sm text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
+                                >
+                                  Remover
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </li>
+                    ))}
                   </ul>
-                </>
-              )}
-            </section>
+                )}
+              </section>
+
+              <section>
+                <h2 className="font-display text-xl tracking-wide">
+                  Sem capa ({semCapaTotal})
+                </h2>
+                {semCapaTotal === 0 ? (
+                  <p className="mt-2 text-sm text-cmm-muted">
+                    Todos os álbuns ativos têm capa.
+                  </p>
+                ) : (
+                  <>
+                    {semCapaTotal > semCapa.length && (
+                      <p className="mt-2 text-xs text-cmm-muted">
+                        Mostrando {semCapa.length} de {semCapaTotal}. O sync
+                        continua preenchendo o restante.
+                      </p>
+                    )}
+                    <ul className="mt-4 space-y-3">
+                      {semCapa.map((a) => (
+                        <li
+                          key={a.slug}
+                          className="rounded-lg border border-cmm-border bg-cmm-card p-3"
+                        >
+                          <p className="font-medium">
+                            {a.banda} — {a.album}
+                            {a.episodio != null && (
+                              <span className="ml-2 text-xs text-cmm-muted">
+                                Ep. {a.episodio}
+                              </span>
+                            )}
+                          </p>
+                          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                            <input
+                              type="url"
+                              placeholder="https://… URL da capa"
+                              value={urls[a.slug] ?? ""}
+                              onChange={(e) =>
+                                setUrls((prev) => ({
+                                  ...prev,
+                                  [a.slug]: e.target.value,
+                                }))
+                              }
+                              className="flex-1 rounded border border-cmm-border bg-cmm-bg px-3 py-2 text-sm"
+                              aria-label={`URL da capa de ${a.album}`}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => void salvarCapa(a.slug)}
+                              className="rounded bg-cmm-red px-3 py-2 text-sm text-white hover:bg-cmm-red-hover"
+                            >
+                              Salvar capa
+                            </button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </section>
+            </div>
           )}
 
           {aba === "padrinhos" && (

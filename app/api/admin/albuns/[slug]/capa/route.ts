@@ -29,16 +29,18 @@ export async function PATCH(
       );
     }
 
+    const capaUrl = parsed.data.capa_url;
     const supabase = getSupabase();
     const { data, error } = await supabase
       .from("albuns")
       .update({
-        capa_url: parsed.data.capa_url,
-        capa_fonte: "manual",
-        capa_tentada_em: new Date().toISOString(),
+        capa_url: capaUrl,
+        capa_fonte: capaUrl ? "manual" : null,
+        // null em capa_tentada_em libera retry imediato no próximo sync
+        capa_tentada_em: capaUrl ? new Date().toISOString() : null,
       })
       .eq("slug", params.slug)
-      .select("slug, capa_url")
+      .select("slug, capa_url, capa_fonte")
       .maybeSingle();
 
     if (error) {

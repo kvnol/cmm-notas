@@ -33,7 +33,10 @@ export const notaSchema = z.object({
 });
 
 export const capaSchema = z.object({
-  capa_url: z.string().url("URL inválida."),
+  // string vazia / null = remover capa (para o sync buscar de novo)
+  capa_url: z
+    .union([z.string().url("URL inválida."), z.literal(""), z.null()])
+    .transform((v) => (v === "" || v == null ? null : v)),
 });
 
 export const adminPadrinhoPatchSchema = z
