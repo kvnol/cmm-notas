@@ -33,6 +33,7 @@ const DROPBOX_DEFAULT =
 const MAX_CAPAS_POR_EXEC = 40;
 const MAX_METADATA_POR_LOTE = 50;
 const DIAS_RETRY_CAPA = 7;
+const DIAS_RETRY_METADATA = 7;
 
 /** Na Vercel o sync tem teto de tempo — poucos lotes. Local pode enriquecer mais. */
 function lotesMetadata(filaPesada: boolean): number {
@@ -195,22 +196,38 @@ async function processarCapasPendentes(
 
 async function contarSemMetadata(
   supabase: ReturnType<typeof getSupabase>
-): Promise<number> {
-  const { count, error } = await supabase
-    .from("albuns")
-    .select("id", { count: "exact", head: true })
-    .eq("ativo", true)
-    .or("ano.is.null,genero.is.null");
-  if (error) {
-    console.error(error);
-    return 0;
-  }
-  return count ?? 0;
+): Promise<{ incompletos: number; na_fila: number }> {
+  const limite = new Date();
+  limite.setDate(limite.getDate() - DIAS_RETRY_METADATA);
+
+  const [incompletosRes, naFilaRes] = await Promise.all([
+    supabase
+      .from("albuns")
+      .select("id", { count: "exact", head: true })
+      .eq("ativo", true)
+      .or("ano.is.null,genero.is.null"),
+    supabase
+      .from("albuns")
+      .select("id", { count: "exact", head: true })
+      .eq("ativo", true)
+      .or("ano.is.null,genero.is.null")
+      .or(
+        `metadata_tentada_em.is.null,metadata_tentada_em.lt.${limite.toISOString()}`
+      ),
+  ]);
+
+  if (incompletosRes.error) console.error(incompletosRes.error);
+  if (naFilaRes.error) console.error(naFilaRes.error);
+
+  return {
+    incompletos: incompletosRes.count ?? 0,
+    na_fila: naFilaRes.count ?? 0,
+  };
 }
 
 async function processarMetadataPendentes(
   supabase: ReturnType<typeof getSupabase>,
-  opts?: { lotes?: number }
+  opts?: { lotes?: number; ignorarRetry?: boolean }
 ): Promise<{
   buscadas: number;
   com_ano: number;
@@ -219,8 +236,14 @@ async function processarMetadataPendentes(
   novos_genero: number;
   lotes: number;
   sem_metadata_restantes: number;
+  na_fila: number;
+  aguardando_retry: number;
 }> {
   const maxLotes = Math.max(1, opts?.lotes ?? 1);
+  const limite = new Date();
+  limite.setDate(limite.getDate() - DIAS_RETRY_METADATA);
+  const processados = new Set<string>();
+
   let buscadas = 0;
   let com_ano = 0;
   let com_genero = 0;
@@ -229,22 +252,32 @@ async function processarMetadataPendentes(
   let lotesFeitos = 0;
 
   for (let lote = 0; lote < maxLotes; lote += 1) {
-    // Pendente = falta ano ou gênero. Nunca tentados / mais antigos primeiro.
-    const { data: pendentes, error } = await supabase
+    // Falta ano/gênero + (nunca tentou OU passou a janela de retry)
+    let query = supabase
       .from("albuns")
       .select("id, banda, album, ano, genero, deezer_album_id")
       .eq("ativo", true)
       .or("ano.is.null,genero.is.null")
       .order("metadata_tentada_em", { ascending: true, nullsFirst: true })
       .order("episodio", { ascending: false, nullsFirst: false })
-      .limit(MAX_METADATA_POR_LOTE);
+      .limit(MAX_METADATA_POR_LOTE + processados.size);
 
+    if (!opts?.ignorarRetry) {
+      query = query.or(
+        `metadata_tentada_em.is.null,metadata_tentada_em.lt.${limite.toISOString()}`
+      );
+    }
+
+    const { data, error } = await query;
     if (error) throw error;
-    if (!pendentes?.length) break;
+
+    const pendentes = (data ?? []).filter((a) => !processados.has(a.id));
+    if (!pendentes.length) break;
 
     lotesFeitos += 1;
 
-    for (const album of pendentes) {
+    for (const album of pendentes.slice(0, MAX_METADATA_POR_LOTE)) {
+      processados.add(album.id);
       buscadas += 1;
       const meta = await buscarMetadadosDeezer(album.banda, album.album);
       const anoFinal = meta.ano ?? album.ano;
@@ -271,6 +304,7 @@ async function processarMetadataPendentes(
     }
   }
 
+  const fila = await contarSemMetadata(supabase);
   return {
     buscadas,
     com_ano,
@@ -278,7 +312,9 @@ async function processarMetadataPendentes(
     novos_ano,
     novos_genero,
     lotes: lotesFeitos,
-    sem_metadata_restantes: await contarSemMetadata(supabase),
+    sem_metadata_restantes: fila.incompletos,
+    na_fila: fila.na_fila,
+    aguardando_retry: Math.max(0, fila.incompletos - fila.na_fila),
   };
 }
 
@@ -306,6 +342,7 @@ export async function sincronizarPlanilha(opts: {
       const capas = await processarCapasPendentes(supabase);
       const metadata = await processarMetadataPendentes(supabase, {
         lotes: lotesMetadata(true),
+        ignorarRetry: Boolean(opts.forcar),
       });
       const detalhes = {
         mensagem:
@@ -420,6 +457,7 @@ export async function sincronizarPlanilha(opts: {
   const capas = await processarCapasPendentes(supabase);
   const metadata = await processarMetadataPendentes(supabase, {
     lotes: lotesMetadata(false),
+    ignorarRetry: Boolean(opts.forcar),
   });
 
   const detalhes = {

@@ -21,10 +21,13 @@ const ALIASES: Record<string, string> = {
   "black sabbath": "Black Sabbath",
   "iron maiden": "Iron Maiden",
   metallica: "Metallica",
+  megadeath: "Megadeth",
+  megadeth: "Megadeth",
   "system of a down": "System of a Down",
   soad: "System of a Down",
   "rage against the machine": "Rage Against The Machine",
   ratm: "Rage Against The Machine",
+  whitesnake: "Whitesnake",
 };
 
 function chave(banda: string): string {

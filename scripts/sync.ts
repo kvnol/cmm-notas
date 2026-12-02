@@ -42,6 +42,8 @@ async function main() {
         novos_genero?: number;
         lotes?: number;
         sem_metadata_restantes?: number;
+        na_fila?: number;
+        aguardando_retry?: number;
       }
     | undefined;
   console.log(
@@ -52,8 +54,13 @@ async function main() {
         : "Planilha sincronizada.",
       `Capas: ${r.capas_encontradas}/${r.capas_buscadas} (restam ${r.sem_capa_restantes})`,
       `Metadados: +${meta?.novos_ano ?? 0} anos, +${meta?.novos_genero ?? 0} gêneros · ${r.metadata_buscada} consultados em ${meta?.lotes ?? "?"} lote(s)`,
-      `Fila restante (sem ano ou gênero): ${r.sem_metadata_restantes}`,
-    ].join("\n")
+      `Incompletos (sem ano ou gênero): ${r.sem_metadata_restantes} · na fila agora: ${meta?.na_fila ?? "?"} · aguardando retry (7d): ${meta?.aguardando_retry ?? "?"}`,
+      meta?.na_fila === 0 && (r.sem_metadata_restantes ?? 0) > 0
+        ? "Nada novo na fila: restos são typos/títulos de episódio ou Deezer sem gênero. Use --forcar para tentar de novo, ou corrija a planilha."
+        : "",
+    ]
+      .filter(Boolean)
+      .join("\n")
   );
 }
 

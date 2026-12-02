@@ -130,7 +130,12 @@ export async function buscarMetadadosDeezer(
     .slice(0, 8); // limita chamadas ao detalhe
 
   if (!compativeis.length) {
-    return { ano: null, genero: null, deezer_album_id: null };
+    const itunes = await buscarMetaItunes(banda, album);
+    return {
+      ano: itunes.ano,
+      genero: itunes.genero,
+      deezer_album_id: null,
+    };
   }
 
   const detalhes: Array<{
@@ -163,14 +168,68 @@ export async function buscarMetadadosDeezer(
   }
 
   // Deezer muitas vezes deixa genres vazio na edição antiga — pega de outra compatível
-  const genero =
+  let genero =
     escolhido?.genero ??
     detalhes.find((d) => d.genero)?.genero ??
     null;
+  let anoFinal = ano;
+
+  // Fallback iTunes quando falta gênero e/ou ano
+  if (!genero || anoFinal == null) {
+    const itunes = await buscarMetaItunes(banda, album);
+    genero = genero ?? itunes.genero;
+    anoFinal = anoFinal ?? itunes.ano;
+  }
 
   return {
-    ano,
+    ano: anoFinal,
     genero,
     deezer_album_id: escolhido?.id ?? null,
   };
+}
+
+async function buscarMetaItunes(
+  banda: string,
+  album: string
+): Promise<{ ano: number | null; genero: string | null }> {
+  const url = `https://itunes.apple.com/search?term=${encodeURIComponent(
+    `${banda} ${album}`
+  )}&entity=album&limit=8`;
+  try {
+    const res = await fetch(url, { next: { revalidate: 0 } });
+    if (!res.ok) return { ano: null, genero: null };
+    const data = (await res.json()) as {
+      results?: Array<{
+        artistName?: string;
+        collectionName?: string;
+        primaryGenreName?: string;
+        releaseDate?: string;
+      }>;
+    };
+    const candidatos = (data.results ?? [])
+      .map((r) => ({
+        artist: r.artistName ?? "",
+        title: r.collectionName ?? "",
+        genero: r.primaryGenreName?.trim() || null,
+        ano: anoDeReleaseDate(r.releaseDate),
+        score: scoreMatch(
+          r.artistName ?? "",
+          r.collectionName ?? "",
+          banda,
+          album
+        ),
+      }))
+      .filter((c) => c.score >= 0.55)
+      .sort((a, b) => b.score - a.score);
+
+    if (!candidatos.length) return { ano: null, genero: null };
+
+    const anos = candidatos.map((c) => c.ano);
+    return {
+      ano: escolherAnoMaisAntigo(anos),
+      genero: candidatos.find((c) => c.genero)?.genero ?? null,
+    };
+  } catch {
+    return { ano: null, genero: null };
+  }
 }
