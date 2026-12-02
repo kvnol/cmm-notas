@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AlbumCover } from "@/components/AlbumCover";
+import { CommentsSection } from "@/components/CommentsSection";
 import { Header } from "@/components/Header";
 import { ScoreBadge } from "@/components/ScoreBadge";
 import { VoteControl } from "@/components/VoteControl";
@@ -177,6 +178,8 @@ export default async function AlbumPage({
             </section>
           </div>
         </div>
+
+        <CommentsSection slug={album.slug} autenticado={!!session} />
       </main>
     </>
   );

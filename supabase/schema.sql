@@ -79,6 +79,36 @@ create table if not exists public.sync_log (
 
 create index if not exists sync_log_executado_em_idx on public.sync_log (executado_em desc);
 
+-- Comentários (threads) — edição só na mesma sessão JWT (sessao_jti)
+create table if not exists public.comentarios (
+  id uuid primary key default gen_random_uuid(),
+  album_id uuid not null references public.albuns (id) on delete cascade,
+  padrinho_id uuid not null references public.padrinhos (id) on delete cascade,
+  parent_id uuid references public.comentarios (id) on delete cascade,
+  texto text not null check (char_length(texto) between 1 and 4000),
+  sessao_jti text not null,
+  criado_em timestamptz not null default now(),
+  atualizado_em timestamptz not null default now(),
+  editado boolean not null default false
+);
+
+create index if not exists comentarios_album_idx on public.comentarios (album_id);
+create index if not exists comentarios_parent_idx on public.comentarios (parent_id);
+create index if not exists comentarios_padrinho_idx on public.comentarios (padrinho_id);
+create index if not exists comentarios_criado_em_idx on public.comentarios (criado_em desc);
+
+create table if not exists public.comentario_reacoes (
+  id uuid primary key default gen_random_uuid(),
+  comentario_id uuid not null references public.comentarios (id) on delete cascade,
+  padrinho_id uuid not null references public.padrinhos (id) on delete cascade,
+  valor smallint not null check (valor in (-1, 1)),
+  criado_em timestamptz not null default now(),
+  unique (comentario_id, padrinho_id)
+);
+
+create index if not exists comentario_reacoes_comentario_idx
+  on public.comentario_reacoes (comentario_id);
+
 -- Rate limit simples para login (opcional; app também usa memória)
 create table if not exists public.login_rate_limit (
   ip text primary key,
@@ -109,12 +139,19 @@ create trigger votos_atualizado_em
   before update on public.votos
   for each row execute function public.set_atualizado_em();
 
+drop trigger if exists comentarios_atualizado_em on public.comentarios;
+create trigger comentarios_atualizado_em
+  before update on public.comentarios
+  for each row execute function public.set_atualizado_em();
+
 -- RLS: ativo em tudo, sem policies públicas (acesso só via service role no servidor)
 alter table public.albuns enable row level security;
 alter table public.padrinhos enable row level security;
 alter table public.votos enable row level security;
 alter table public.sync_log enable row level security;
 alter table public.login_rate_limit enable row level security;
+alter table public.comentarios enable row level security;
+alter table public.comentario_reacoes enable row level security;
 
 -- Revoga acesso anônimo/authenticated nas tabelas (service_role bypassa RLS)
 revoke all on public.albuns from anon, authenticated;
@@ -123,6 +160,8 @@ revoke all on public.votos from anon, authenticated;
 revoke all on public.sync_log from anon, authenticated;
 revoke all on public.login_rate_limit from anon, authenticated;
 revoke all on public.albuns_com_stats from anon, authenticated;
+revoke all on public.comentarios from anon, authenticated;
+revoke all on public.comentario_reacoes from anon, authenticated;
 
 grant all on public.albuns to service_role;
 grant all on public.padrinhos to service_role;
@@ -130,3 +169,5 @@ grant all on public.votos to service_role;
 grant all on public.sync_log to service_role;
 grant all on public.login_rate_limit to service_role;
 grant select on public.albuns_com_stats to service_role;
+grant all on public.comentarios to service_role;
+grant all on public.comentario_reacoes to service_role;

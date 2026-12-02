@@ -73,10 +73,12 @@ export async function PATCH(req: Request) {
       );
     }
 
+    // Preserva jti para não perder direito de editar comentários desta sessão
     const token = await criarToken({
       sub: data.id,
       nome: data.nome,
       telefone: data.telefone,
+      jti: session.jti,
     });
     const res = NextResponse.json({
       ok: true,

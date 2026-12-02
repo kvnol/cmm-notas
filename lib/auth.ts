@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
@@ -9,6 +10,8 @@ export type SessionPayload = {
   sub: string; // padrinho id
   nome: string;
   telefone: string;
+  /** ID da sessão JWT — comentários só são editáveis com o mesmo jti */
+  jti: string;
 };
 
 function getSecret(): Uint8Array {
@@ -19,10 +22,14 @@ function getSecret(): Uint8Array {
   return new TextEncoder().encode(secret);
 }
 
-export async function criarToken(payload: SessionPayload): Promise<string> {
+export async function criarToken(
+  payload: Omit<SessionPayload, "jti"> & { jti?: string }
+): Promise<string> {
+  const jti = payload.jti ?? randomUUID();
   return new SignJWT({ nome: payload.nome, telefone: payload.telefone })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(payload.sub)
+    .setJti(jti)
     .setIssuedAt()
     .setExpirationTime(`${SESSION_DAYS}d`)
     .sign(getSecret());
@@ -34,10 +41,12 @@ export async function verificarToken(
   try {
     const { payload } = await jwtVerify(token, getSecret());
     if (!payload.sub || typeof payload.nome !== "string") return null;
+    if (typeof payload.jti !== "string" || !payload.jti) return null;
     return {
       sub: payload.sub,
       nome: payload.nome,
       telefone: String(payload.telefone ?? ""),
+      jti: payload.jti,
     };
   } catch {
     return null;
@@ -71,9 +80,7 @@ export function clearSessionCookie(res: NextResponse): void {
   });
 }
 
-export function verificarAdmin(
-  req: Request
-): boolean {
+export function verificarAdmin(req: Request): boolean {
   const secret = process.env.ADMIN_SECRET;
   if (!secret) return false;
 

@@ -32,7 +32,9 @@ cp .env.example .env.local
 2. Anote a senha do banco (não é a mesma da API).
 3. Abra **SQL Editor** → **New query**.
 4. Cole o conteúdo inteiro de `supabase/schema.sql` e execute (**Run**).
-5. Se este projeto já tinha o schema antigo (padrinhos pré-cadastrados), rode também `supabase/migrate-auth-self-register.sql`.
+5. Migrações se o projeto já existia:
+   - padrinhos antigos → `supabase/migrate-auth-self-register.sql`
+   - comentários → `supabase/migrate-comentarios.sql`
 6. Em **Project Settings → API**, copie:
    - **Project URL** → vai em `SUPABASE_URL`
    - **service_role** (`secret`) → vai em `SUPABASE_SERVICE_ROLE_KEY`  
@@ -245,6 +247,7 @@ URL: `/admin` · senha = `ADMIN_SECRET`
 - Visitantes veem tudo; só padrinhos logados votam.
 - 1 voto por padrinho por álbum (upsert; pode atualizar/remover).
 - Capas: Deezer → iTunes → manual no admin. Aliases em `lib/aliases.ts`.
+- Comentários na página do álbum: threads, **negrito** / *itálico* / links, like/dislike, ordenação. Edição só na **mesma sessão** que criou o comentário (após logout, não edita mais).
 - Plano gratuito Supabase pausa por inatividade; o cron diário ajuda a manter vivo.
 
 ---

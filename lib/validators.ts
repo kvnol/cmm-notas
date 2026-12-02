@@ -54,6 +54,26 @@ export const adminPadrinhoPatchSchema = z
     message: "Informe nome e/ou ativo.",
   });
 
+export const comentarioSchema = z.object({
+  texto: z
+    .string()
+    .trim()
+    .min(1, "Escreva um comentário.")
+    .max(4000, "Comentário muito longo (máx. 4000)."),
+  parent_id: z.string().uuid("Resposta inválida.").optional().nullable(),
+});
+
+export const comentarioReacaoSchema = z.object({
+  valor: z.union([z.literal(1), z.literal(-1), z.literal(0)]),
+});
+
+export const comentariosQuerySchema = z.object({
+  ordem: z
+    .enum(["recentes", "antigos", "relevantes"])
+    .optional()
+    .default("recentes"),
+});
+
 export const albunsQuerySchema = z.object({
   busca: z.string().optional().default(""),
   ordem: z

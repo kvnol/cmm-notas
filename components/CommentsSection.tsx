@@ -1,0 +1,539 @@
+"use client";
+
+import { useCallback, useEffect, useId, useState } from "react";
+import { useAuthModal } from "./AuthProvider";
+import { markdownLiteParaHtml } from "@/lib/markdown-lite";
+import type { ComentarioDTO } from "@/lib/comentarios";
+import { useToast } from "./Toast";
+
+type Ordem = "recentes" | "antigos" | "relevantes";
+
+type Props = {
+  slug: string;
+  autenticado: boolean;
+};
+
+function Toolbar({
+  onBold,
+  onItalic,
+  onLink,
+}: {
+  onBold: () => void;
+  onItalic: () => void;
+  onLink: () => void;
+}) {
+  return (
+    <div className="flex gap-1" role="toolbar" aria-label="Formatação">
+      <button
+        type="button"
+        onClick={onBold}
+        className="rounded border border-cmm-border px-2 py-0.5 text-xs font-bold text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
+        aria-label="Negrito"
+        title="Negrito **texto**"
+      >
+        B
+      </button>
+      <button
+        type="button"
+        onClick={onItalic}
+        className="rounded border border-cmm-border px-2 py-0.5 text-xs italic text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
+        aria-label="Itálico"
+        title="Itálico *texto*"
+      >
+        I
+      </button>
+      <button
+        type="button"
+        onClick={onLink}
+        className="rounded border border-cmm-border px-2 py-0.5 text-xs text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
+        aria-label="Link"
+        title="Link [texto](url)"
+      >
+        Link
+      </button>
+    </div>
+  );
+}
+
+function wrapSelection(
+  value: string,
+  start: number,
+  end: number,
+  before: string,
+  after: string
+) {
+  const selected = value.slice(start, end) || "texto";
+  const next =
+    value.slice(0, start) + before + selected + after + value.slice(end);
+  return {
+    next,
+    selStart: start + before.length,
+    selEnd: start + before.length + selected.length,
+  };
+}
+
+function CommentForm({
+  initial = "",
+  submitLabel,
+  onSubmit,
+  onCancel,
+}: {
+  initial?: string;
+  submitLabel: string;
+  onSubmit: (texto: string) => Promise<void>;
+  onCancel?: () => void;
+}) {
+  const [texto, setTexto] = useState(initial);
+  const [enviando, setEnviando] = useState(false);
+  const areaId = useId();
+
+  function applyFormat(kind: "bold" | "italic" | "link") {
+    const el = document.getElementById(areaId) as HTMLTextAreaElement | null;
+    if (!el) return;
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    let result;
+    if (kind === "bold") result = wrapSelection(texto, start, end, "**", "**");
+    else if (kind === "italic")
+      result = wrapSelection(texto, start, end, "*", "*");
+    else {
+      const selected = texto.slice(start, end) || "texto";
+      result = wrapSelection(texto, start, end, "[", "](https://)");
+      // adjust selection to url part roughly
+      result.selStart = start + selected.length + 3;
+      result.selEnd = result.selStart + "https://".length;
+    }
+    setTexto(result.next);
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(result!.selStart, result!.selEnd);
+    });
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!texto.trim()) return;
+    setEnviando(true);
+    try {
+      await onSubmit(texto.trim());
+      setTexto("");
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-2">
+      <Toolbar
+        onBold={() => applyFormat("bold")}
+        onItalic={() => applyFormat("italic")}
+        onLink={() => applyFormat("link")}
+      />
+      <textarea
+        id={areaId}
+        value={texto}
+        onChange={(e) => setTexto(e.target.value)}
+        rows={3}
+        maxLength={4000}
+        placeholder="Escreva um comentário… **negrito**, *itálico*, [link](https://…)"
+        className="w-full rounded border border-cmm-border bg-cmm-bg px-3 py-2 text-sm text-cmm-text placeholder:text-cmm-muted/60"
+        required
+      />
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="submit"
+          disabled={enviando || !texto.trim()}
+          className="rounded bg-cmm-red px-3 py-1.5 text-sm text-white hover:bg-cmm-red-hover disabled:opacity-50"
+        >
+          {enviando ? "Enviando…" : submitLabel}
+        </button>
+        {onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="rounded border border-cmm-border px-3 py-1.5 text-sm text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
+          >
+            Cancelar
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}
+
+function VoteArrows({
+  likes,
+  dislikes,
+  meuVoto,
+  onVote,
+}: {
+  likes: number;
+  dislikes: number;
+  meuVoto: 1 | -1 | null;
+  onVote: (v: 1 | -1 | 0) => void;
+}) {
+  const saldo = likes - dislikes;
+  return (
+    <div className="flex flex-col items-center gap-0.5 text-cmm-muted">
+      <button
+        type="button"
+        aria-label="Curtir"
+        aria-pressed={meuVoto === 1}
+        onClick={() => onVote(meuVoto === 1 ? 0 : 1)}
+        className={`leading-none transition hover:text-cmm-red ${
+          meuVoto === 1 ? "text-cmm-red" : ""
+        }`}
+      >
+        ▲
+      </button>
+      <span
+        className={`min-w-[1.5rem] text-center font-display text-sm ${
+          saldo > 0 ? "text-cmm-red" : saldo < 0 ? "text-red-400/80" : ""
+        }`}
+        title={`${likes} ▲ · ${dislikes} ▼`}
+      >
+        {saldo}
+      </span>
+      <button
+        type="button"
+        aria-label="Não curtir"
+        aria-pressed={meuVoto === -1}
+        onClick={() => onVote(meuVoto === -1 ? 0 : -1)}
+        className={`leading-none transition hover:text-cmm-red ${
+          meuVoto === -1 ? "text-cmm-red" : ""
+        }`}
+      >
+        ▼
+      </button>
+    </div>
+  );
+}
+
+function CommentItem({
+  c,
+  slug,
+  autenticado,
+  profundidade,
+  onChanged,
+}: {
+  c: ComentarioDTO;
+  slug: string;
+  autenticado: boolean;
+  profundidade: number;
+  onChanged: () => void;
+}) {
+  const [editando, setEditando] = useState(false);
+  const [respondendo, setRespondendo] = useState(false);
+  const [local, setLocal] = useState(c);
+  const { toast } = useToast();
+  const { openAuth } = useAuthModal();
+
+  useEffect(() => {
+    setLocal(c);
+  }, [c]);
+
+  async function reagir(valor: 1 | -1 | 0) {
+    if (!autenticado) {
+      openAuth({ onSuccess: onChanged });
+      return;
+    }
+    const res = await fetch(`/api/comentarios/${local.id}/reacao`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ valor }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      toast(data.erro ?? "Erro ao reagir.", "erro");
+      return;
+    }
+    setLocal((prev) => ({
+      ...prev,
+      likes: data.likes,
+      dislikes: data.dislikes,
+      meu_voto: data.meu_voto,
+      score:
+        data.likes -
+        data.dislikes +
+        prev.respostas_count * 2,
+    }));
+  }
+
+  async function salvarEdicao(texto: string) {
+    const res = await fetch(`/api/comentarios/${local.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ texto }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      toast(data.erro ?? "Erro ao editar.", "erro");
+      return;
+    }
+    setLocal((prev) => ({
+      ...prev,
+      texto: data.comentario.texto,
+      editado: true,
+      atualizado_em: data.comentario.atualizado_em,
+    }));
+    setEditando(false);
+    toast("Comentário atualizado.");
+  }
+
+  async function remover() {
+    if (!confirm("Remover este comentário?")) return;
+    const res = await fetch(`/api/comentarios/${local.id}`, {
+      method: "DELETE",
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      toast(data.erro ?? "Erro ao remover.", "erro");
+      return;
+    }
+    toast("Comentário removido.");
+    onChanged();
+  }
+
+  async function responder(texto: string) {
+    if (!autenticado) {
+      openAuth({ onSuccess: onChanged });
+      return;
+    }
+    const res = await fetch(`/api/albuns/${slug}/comentarios`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ texto, parent_id: local.id }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      toast(data.erro ?? "Erro ao responder.", "erro");
+      return;
+    }
+    setRespondendo(false);
+    toast("Resposta publicada.");
+    onChanged();
+  }
+
+  return (
+    <li className={`${profundidade > 0 ? "ml-6 border-l border-cmm-border pl-4 sm:ml-10" : ""}`}>
+      <div className="flex gap-3 py-3">
+        <VoteArrows
+          likes={local.likes}
+          dislikes={local.dislikes}
+          meuVoto={local.meu_voto}
+          onVote={(v) => void reagir(v)}
+        />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-cmm-muted">
+            <span className="font-medium text-cmm-text">
+              {local.padrinho_nome}
+            </span>
+            <time dateTime={local.criado_em}>
+              {new Date(local.criado_em).toLocaleString("pt-BR")}
+            </time>
+            {local.editado && <span>(editado)</span>}
+          </div>
+
+          {editando ? (
+            <div className="mt-2">
+              <CommentForm
+                initial={local.texto}
+                submitLabel="Salvar"
+                onSubmit={salvarEdicao}
+                onCancel={() => setEditando(false)}
+              />
+            </div>
+          ) : (
+            <div
+              className="prose-comment mt-1 text-sm leading-relaxed text-cmm-text [&_a]:text-cmm-red [&_a]:underline"
+              dangerouslySetInnerHTML={{
+                __html: markdownLiteParaHtml(local.texto),
+              }}
+            />
+          )}
+
+          {!editando && (
+            <div className="mt-2 flex flex-wrap gap-3 text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!autenticado) openAuth({ onSuccess: onChanged });
+                  else setRespondendo((v) => !v);
+                }}
+                className="text-cmm-muted hover:text-cmm-red"
+              >
+                Responder
+              </button>
+              {local.pode_editar && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setEditando(true)}
+                    className="text-cmm-muted hover:text-cmm-red"
+                  >
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void remover()}
+                    className="text-cmm-muted hover:text-red-300"
+                  >
+                    Remover
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+
+          {respondendo && (
+            <div className="mt-3">
+              <CommentForm
+                submitLabel="Responder"
+                onSubmit={responder}
+                onCancel={() => setRespondendo(false)}
+              />
+            </div>
+          )}
+        </div>
+      </div>
+
+      {local.respostas.length > 0 && (
+        <ul>
+          {local.respostas.map((r) => (
+            <CommentItem
+              key={r.id}
+              c={r}
+              slug={slug}
+              autenticado={autenticado}
+              profundidade={profundidade + 1}
+              onChanged={onChanged}
+            />
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+export function CommentsSection({ slug, autenticado }: Props) {
+  const [ordem, setOrdem] = useState<Ordem>("recentes");
+  const [comentarios, setComentarios] = useState<ComentarioDTO[]>([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState<string | null>(null);
+  const { toast } = useToast();
+  const { openAuth } = useAuthModal();
+
+  const carregar = useCallback(async () => {
+    setCarregando(true);
+    setErro(null);
+    try {
+      const res = await fetch(
+        `/api/albuns/${slug}/comentarios?ordem=${ordem}`
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.erro ?? "Erro ao carregar.");
+      setComentarios(data.comentarios ?? []);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Erro ao carregar comentários.");
+    } finally {
+      setCarregando(false);
+    }
+  }, [slug, ordem]);
+
+  useEffect(() => {
+    void carregar();
+  }, [carregar]);
+
+  async function publicar(texto: string) {
+    if (!autenticado) {
+      openAuth({ onSuccess: () => void carregar() });
+      return;
+    }
+    const res = await fetch(`/api/albuns/${slug}/comentarios`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ texto }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      toast(data.erro ?? "Erro ao publicar.", "erro");
+      return;
+    }
+    toast("Comentário publicado.");
+    await carregar();
+  }
+
+  const total =
+    comentarios.length +
+    comentarios.reduce((acc, c) => acc + c.respostas.length, 0);
+
+  return (
+    <section className="mt-10 border-t border-cmm-border pt-8">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h2 className="font-display text-2xl tracking-wide">
+          Comentários{" "}
+          <span className="text-base text-cmm-muted">({total})</span>
+        </h2>
+        <label className="flex flex-col gap-1 text-xs text-cmm-muted">
+          Ordenar
+          <select
+            value={ordem}
+            onChange={(e) => setOrdem(e.target.value as Ordem)}
+            className="rounded border border-cmm-border bg-cmm-card px-3 py-1.5 text-sm text-cmm-text"
+            aria-label="Ordenação dos comentários"
+          >
+            <option value="recentes">Mais recentes</option>
+            <option value="antigos">Mais antigos</option>
+            <option value="relevantes">Mais relevantes</option>
+          </select>
+        </label>
+      </div>
+
+      <div className="mt-4 rounded-lg border border-cmm-border bg-cmm-card p-4">
+        {autenticado ? (
+          <CommentForm submitLabel="Comentar" onSubmit={publicar} />
+        ) : (
+          <div>
+            <p className="text-sm text-cmm-muted">
+              Entre como padrinho para comentar.
+            </p>
+            <button
+              type="button"
+              onClick={() => openAuth({ onSuccess: () => void carregar() })}
+              className="mt-3 rounded bg-cmm-red px-4 py-2 text-sm text-white hover:bg-cmm-red-hover"
+            >
+              Entrar para comentar
+            </button>
+          </div>
+        )}
+      </div>
+
+      {erro && (
+        <p className="mt-4 text-sm text-red-300" role="alert">
+          {erro}
+        </p>
+      )}
+
+      {carregando ? (
+        <p className="mt-6 text-sm text-cmm-muted">Carregando comentários…</p>
+      ) : comentarios.length === 0 ? (
+        <p className="mt-6 text-sm text-cmm-muted">
+          Ainda não há comentários neste álbum.
+        </p>
+      ) : (
+        <ul className="mt-6 divide-y divide-cmm-border">
+          {comentarios.map((c) => (
+            <CommentItem
+              key={c.id}
+              c={c}
+              slug={slug}
+              autenticado={autenticado}
+              profundidade={0}
+              onChanged={() => void carregar()}
+            />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
