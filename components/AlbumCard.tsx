@@ -8,10 +8,16 @@ type Props = {
 };
 
 export function AlbumCard({ album }: Props) {
+  const votado = album.meu_voto != null;
+
   return (
     <Link
       href={`/album/${album.slug}`}
-      className="group flex flex-col overflow-hidden rounded-lg border border-cmm-border bg-cmm-card transition hover:border-cmm-red/70 hover:shadow-red-glow"
+      className={`group flex flex-col overflow-hidden rounded-lg border bg-cmm-card transition hover:border-cmm-red/70 hover:shadow-red-glow ${
+        votado
+          ? "border-cmm-red/70"
+          : "border-cmm-border"
+      }`}
     >
       <AlbumCover
         src={album.capa_url}
@@ -22,7 +28,11 @@ export function AlbumCard({ album }: Props) {
           <p className="truncate text-xs uppercase tracking-wide text-cmm-muted">
             {album.episodio != null ? `Ep. ${album.episodio}` : "—"}
           </p>
-          <h2 className="truncate font-display text-lg leading-tight tracking-wide group-hover:text-cmm-red">
+          <h2
+            className={`truncate font-display text-lg leading-tight tracking-wide group-hover:text-cmm-red ${
+              votado ? "text-cmm-red" : ""
+            }`}
+          >
             {album.banda}
           </h2>
           <p className="truncate text-sm text-cmm-muted">{album.album}</p>
