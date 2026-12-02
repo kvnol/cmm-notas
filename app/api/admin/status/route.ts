@@ -17,7 +17,7 @@ export async function GET(req: Request) {
 
     const supabase = getSupabase();
 
-    const [{ data: ultimo }, { data: semCapa }] = await Promise.all([
+    const [{ data: ultimo }, semCapaRes, totalSemCapaRes] = await Promise.all([
       supabase
         .from("sync_log")
         .select("*")
@@ -31,11 +31,17 @@ export async function GET(req: Request) {
         .is("capa_url", null)
         .order("episodio", { ascending: false })
         .limit(100),
+      supabase
+        .from("albuns")
+        .select("id", { count: "exact", head: true })
+        .eq("ativo", true)
+        .is("capa_url", null),
     ]);
 
     return NextResponse.json({
       ultimo_sync: ultimo,
-      sem_capa: semCapa ?? [],
+      sem_capa: semCapaRes.data ?? [],
+      sem_capa_total: totalSemCapaRes.count ?? 0,
     });
   } catch (e) {
     console.error(e);

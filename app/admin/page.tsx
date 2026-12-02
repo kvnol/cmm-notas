@@ -38,6 +38,7 @@ export default function AdminPage() {
   const [aba, setAba] = useState<Aba>("sync");
   const [ultimo, setUltimo] = useState<SyncLog | null>(null);
   const [semCapa, setSemCapa] = useState<SemCapa[]>([]);
+  const [semCapaTotal, setSemCapaTotal] = useState(0);
   const [padrinhos, setPadrinhos] = useState<PadrinhoAdmin[]>([]);
   const [carregando, setCarregando] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -52,8 +53,13 @@ export default function AdminPage() {
       );
       const data = await res.json();
       if (!res.ok) throw new Error(data.erro ?? "Senha inválida.");
-      setUltimo(data.ultimo_sync);
-      setSemCapa(data.sem_capa ?? []);
+        setUltimo(data.ultimo_sync);
+        setSemCapa(data.sem_capa ?? []);
+        setSemCapaTotal(
+          typeof data.sem_capa_total === "number"
+            ? data.sem_capa_total
+            : (data.sem_capa ?? []).length
+        );
     },
     []
   );
@@ -148,6 +154,7 @@ export default function AdminPage() {
       }
       toast("Capa atualizada.");
       setSemCapa((prev) => prev.filter((a) => a.slug !== slug));
+      setSemCapaTotal((n) => Math.max(0, n - 1));
     } catch {
       toast("Erro de rede ao salvar capa.", "erro");
     }
@@ -216,7 +223,7 @@ export default function AdminPage() {
 
   const abas: { id: Aba; label: string }[] = [
     { id: "sync", label: "Sincronização" },
-    { id: "capas", label: `Capas (${semCapa.length})` },
+    { id: "capas", label: `Capas (${semCapaTotal})` },
     { id: "padrinhos", label: `Padrinhos (${padrinhos.length})` },
   ];
 
@@ -339,14 +346,22 @@ export default function AdminPage() {
           {aba === "capas" && (
             <section>
               <h2 className="font-display text-xl tracking-wide">
-                Álbuns sem capa ({semCapa.length})
+                Álbuns sem capa ({semCapaTotal})
               </h2>
-              {semCapa.length === 0 ? (
+              {semCapaTotal === 0 ? (
                 <p className="mt-2 text-sm text-cmm-muted">
                   Todos os álbuns ativos têm capa (ou ainda não houve sync).
                 </p>
               ) : (
-                <ul className="mt-4 space-y-3">
+                <>
+                  {semCapaTotal > semCapa.length && (
+                    <p className="mt-2 text-xs text-cmm-muted">
+                      Mostrando {semCapa.length} de {semCapaTotal} para correção
+                      manual. O sync continua preenchendo o restante
+                      automaticamente.
+                    </p>
+                  )}
+                  <ul className="mt-4 space-y-3">
                   {semCapa.map((a) => (
                     <li
                       key={a.slug}
@@ -384,7 +399,8 @@ export default function AdminPage() {
                       </div>
                     </li>
                   ))}
-                </ul>
+                  </ul>
+                </>
               )}
             </section>
           )}
