@@ -8,6 +8,7 @@ import {
   qualificaNota10,
   qualificaQuase10,
   montarRanking,
+  montarRankingPadrinhos,
   type AlbumRanking,
 } from "@/lib/ranking";
 
@@ -73,5 +74,20 @@ describe("ranking filtros", () => {
     expect(r.bandas[0]).toEqual({ chave: "Band", qtd: 2 });
     expect(r.generos.find((g) => g.chave === "Metal")?.qtd).toBe(2);
     expect(r.anos.find((a) => a.chave === "1990")?.qtd).toBe(2);
+  });
+
+  it("ranking de padrinhos por qtd e média", () => {
+    const r = montarRankingPadrinhos([
+      { padrinho_id: "a", nome: "Ana", nota: 9 },
+      { padrinho_id: "a", nome: "Ana", nota: 8 },
+      { padrinho_id: "a", nome: "Ana", nota: 7 },
+      { padrinho_id: "b", nome: "Beto", nota: 5 },
+      { padrinho_id: "b", nome: "Beto", nota: 4 },
+      { padrinho_id: "c", nome: "Caio", nota: 10 },
+    ]);
+    expect(r.mais_notas[0]).toMatchObject({ nome: "Ana", qtd: 3 });
+    expect(r.maiores_medias.map((p) => p.nome)).toEqual(["Caio", "Ana"]);
+    expect(r.menores_medias.map((p) => p.nome)).toEqual(["Beto"]);
+    expect(r.maiores_medias[1]?.media).toBe(8);
   });
 });

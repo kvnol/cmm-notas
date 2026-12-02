@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import type { AlbumRanking } from "@/lib/ranking";
+import {
+  montarRankingPadrinhos,
+  type AlbumRanking,
+  type VotoPadrinho,
+} from "@/lib/ranking";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -68,18 +72,59 @@ async function carregarAlbuns(): Promise<AlbumRanking[]> {
   return comStats;
 }
 
+async function carregarVotosPadrinhos(): Promise<VotoPadrinho[]> {
+  const supabase = getSupabase();
+  const { data, error } = await supabase
+    .from("votos")
+    .select("nota, padrinho_id, padrinhos!inner(id, nome, ativo)")
+    .eq("padrinhos.ativo", true);
+
+  if (error) {
+    console.error(error);
+    return [];
+  }
+
+  return (data ?? []).flatMap((v) => {
+    const p = v.padrinhos as unknown as
+      | { id: string; nome: string; ativo: boolean }
+      | { id: string; nome: string; ativo: boolean }[]
+      | null;
+    const padrinho = Array.isArray(p) ? p[0] : p;
+    if (!padrinho?.id || !padrinho.nome) return [];
+    return [
+      {
+        padrinho_id: padrinho.id,
+        nome: padrinho.nome,
+        nota: Number(v.nota),
+      },
+    ];
+  });
+}
+
 export async function GET() {
   try {
     if (!supabaseConfigured()) {
       return NextResponse.json({
         albuns: [],
+        padrinhos: {
+          mais_notas: [],
+          maiores_medias: [],
+          menores_medias: [],
+        },
         aviso: "Supabase não configurado.",
       });
     }
 
-    const albuns = await carregarAlbuns();
+    const [albuns, votos] = await Promise.all([
+      carregarAlbuns(),
+      carregarVotosPadrinhos(),
+    ]);
+
     return NextResponse.json(
-      { albuns },
+      {
+        albuns,
+        padrinhos: montarRankingPadrinhos(votos),
+      },
       {
         headers: {
           "Cache-Control": "s-maxage=120, stale-while-revalidate=300",

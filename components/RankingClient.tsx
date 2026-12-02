@@ -12,7 +12,15 @@ import {
   type AlbumRanking,
   type ContagemItem,
   type FonteNota,
+  type PadrinhoRanking,
+  type RankingPadrinhos,
 } from "@/lib/ranking";
+
+const PADRINHOS_VAZIO: RankingPadrinhos = {
+  mais_notas: [],
+  maiores_medias: [],
+  menores_medias: [],
+};
 
 const PAGE_SIZE = 10;
 
@@ -237,6 +245,61 @@ function ContagemBlock({
   );
 }
 
+function PadrinhoBlock({
+  titulo,
+  subtitulo,
+  itens,
+  empty,
+  valor,
+}: {
+  titulo: string;
+  subtitulo: string;
+  itens: PadrinhoRanking[];
+  empty: string;
+  valor: "qtd" | "media";
+}) {
+  const { slice, temMais, scrollRef, sentinelRef } = useInfiniteSlice(itens);
+
+  return (
+    <BlockShell
+      titulo={titulo}
+      subtitulo={subtitulo}
+      empty={empty}
+      isEmpty={itens.length === 0}
+      scrollRef={scrollRef}
+    >
+      <ol className="space-y-0.5">
+        {slice.map((p, i) => (
+          <li
+            key={p.id}
+            className="flex items-center justify-between rounded-md px-1.5 py-1.5"
+          >
+            <span className="flex min-w-0 items-center gap-2.5">
+              <span className="w-6 text-right font-display text-base text-cmm-muted">
+                {i + 1}
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm text-cmm-text">
+                  {p.nome}
+                </span>
+                {valor === "media" ? (
+                  <span className="text-xs text-cmm-muted">
+                    {p.qtd} {p.qtd === 1 ? "nota" : "notas"}
+                  </span>
+                ) : null}
+              </span>
+            </span>
+            <span className="shrink-0 font-display text-lg text-cmm-red">
+              {valor === "media" ? p.media.toFixed(1) : p.qtd}
+            </span>
+          </li>
+        ))}
+      </ol>
+      {temMais ? <div ref={sentinelRef} className="h-4" aria-hidden /> : null}
+    </BlockShell>
+  );
+}
+
 function AlbumBlock({
   titulo,
   subtitulo,
@@ -276,6 +339,8 @@ function AlbumBlock({
 
 export function RankingClient() {
   const [albuns, setAlbuns] = useState<AlbumRanking[]>([]);
+  const [padrinhos, setPadrinhos] =
+    useState<RankingPadrinhos>(PADRINHOS_VAZIO);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -287,6 +352,7 @@ export function RankingClient() {
       const json = await res.json();
       if (!res.ok) throw new Error(json.erro ?? "Erro ao carregar ranking.");
       setAlbuns(json.albuns ?? []);
+      setPadrinhos(json.padrinhos ?? PADRINHOS_VAZIO);
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Erro ao carregar ranking.");
     } finally {
@@ -311,8 +377,9 @@ export function RankingClient() {
         Ranking
       </h1>
       <p className="mt-2 text-sm text-cmm-muted">
-        Estatísticas da história do CMM — notas, bandas, gêneros e anos. Cada
-        bloco de nota tem filtro próprio (podcast / padrinhos / ambos).
+        Estatísticas da história do CMM — notas, bandas, gêneros, anos e
+        padrinhos. Cada bloco de nota tem filtro próprio (podcast / padrinhos /
+        ambos).
       </p>
 
       {erro && (
@@ -360,6 +427,27 @@ export function RankingClient() {
             itens={anos}
             empty="Ainda sem anos — o sync grava o lançamento mais antigo (não remaster)."
             filtro="ano"
+          />
+          <PadrinhoBlock
+            titulo="Padrinhos com mais notas"
+            subtitulo="Quem mais votou no catálogo."
+            itens={padrinhos.mais_notas}
+            empty="Ainda sem votos de padrinhos."
+            valor="qtd"
+          />
+          <PadrinhoBlock
+            titulo="Padrinhos com maiores notas"
+            subtitulo="Média geral acima de 7,0."
+            itens={padrinhos.maiores_medias}
+            empty="Nenhum padrinho com média acima de 7,0."
+            valor="media"
+          />
+          <PadrinhoBlock
+            titulo="Padrinhos com menores notas"
+            subtitulo="Média geral abaixo de 6,9."
+            itens={padrinhos.menores_medias}
+            empty="Nenhum padrinho com média abaixo de 6,9."
+            valor="media"
           />
         </div>
       )}

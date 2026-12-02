@@ -19,6 +19,25 @@ export type ContagemItem = {
   qtd: number;
 };
 
+export type PadrinhoRanking = {
+  id: string;
+  nome: string;
+  qtd: number;
+  media: number;
+};
+
+export type VotoPadrinho = {
+  padrinho_id: string;
+  nome: string;
+  nota: number;
+};
+
+export type RankingPadrinhos = {
+  mais_notas: PadrinhoRanking[];
+  maiores_medias: PadrinhoRanking[];
+  menores_medias: PadrinhoRanking[];
+};
+
 export type RankingPayload = {
   fonte: FonteNota;
   nota_10: AlbumRanking[];
@@ -28,6 +47,9 @@ export type RankingPayload = {
   generos: ContagemItem[];
   anos: ContagemItem[];
 };
+
+const MEDIA_ALTA_MIN = 7; // médias > 7
+const MEDIA_BAIXA_MAX = 6.9; // médias < 6,9
 
 const QUASE_10 = 9.9;
 const BAIXA_MAX = 4; // escala 0–10 (equivalente ~40/100 do 99Vidas)
@@ -155,5 +177,65 @@ export function montarRanking(
     bandas: contar(albuns.map((a) => a.banda.trim())),
     generos: contar(albuns.map((a) => a.genero)),
     anos: contar(albuns.map((a) => a.ano)),
+  };
+}
+
+function arredondarMedia(soma: number, qtd: number): number {
+  return Math.round((soma / qtd) * 10) / 10;
+}
+
+/** Agrega votos por padrinho (qtd + média geral). */
+export function agregarPadrinhos(votos: VotoPadrinho[]): PadrinhoRanking[] {
+  const map = new Map<string, { nome: string; soma: number; qtd: number }>();
+  for (const v of votos) {
+    if (!v.padrinho_id || !v.nome?.trim()) continue;
+    const nota = Number(v.nota);
+    if (!Number.isFinite(nota)) continue;
+    const atual = map.get(v.padrinho_id);
+    if (atual) {
+      atual.soma += nota;
+      atual.qtd += 1;
+    } else {
+      map.set(v.padrinho_id, {
+        nome: v.nome.trim(),
+        soma: nota,
+        qtd: 1,
+      });
+    }
+  }
+
+  return [...map.entries()].map(([id, v]) => ({
+    id,
+    nome: v.nome,
+    qtd: v.qtd,
+    media: arredondarMedia(v.soma, v.qtd),
+  }));
+}
+
+export function montarRankingPadrinhos(
+  votos: VotoPadrinho[]
+): RankingPadrinhos {
+  const todos = agregarPadrinhos(votos);
+
+  return {
+    mais_notas: [...todos].sort(
+      (a, b) => b.qtd - a.qtd || a.nome.localeCompare(b.nome, "pt-BR")
+    ),
+    maiores_medias: todos
+      .filter((p) => p.media > MEDIA_ALTA_MIN)
+      .sort(
+        (a, b) =>
+          b.media - a.media ||
+          b.qtd - a.qtd ||
+          a.nome.localeCompare(b.nome, "pt-BR")
+      ),
+    menores_medias: todos
+      .filter((p) => p.media < MEDIA_BAIXA_MAX)
+      .sort(
+        (a, b) =>
+          a.media - b.media ||
+          b.qtd - a.qtd ||
+          a.nome.localeCompare(b.nome, "pt-BR")
+      ),
   };
 }
