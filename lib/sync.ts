@@ -18,6 +18,7 @@ export type SyncResultado = {
   desativados: number;
   capas_buscadas: number;
   capas_encontradas: number;
+  sem_capa_restantes: number;
   detalhes: Record<string, unknown>;
 };
 
@@ -109,18 +110,37 @@ function atribuirSlugs(
   return out;
 }
 
+async function contarSemCapa(
+  supabase: ReturnType<typeof getSupabase>
+): Promise<number> {
+  const { count } = await supabase
+    .from("albuns")
+    .select("id", { count: "exact", head: true })
+    .eq("ativo", true)
+    .is("capa_url", null);
+  return count ?? 0;
+}
+
 async function processarCapasPendentes(
   supabase: ReturnType<typeof getSupabase>
-): Promise<{ buscadas: number; encontradas: number }> {
+): Promise<{
+  buscadas: number;
+  encontradas: number;
+  sem_capa_restantes: number;
+}> {
   const limite = new Date();
   limite.setDate(limite.getDate() - DIAS_RETRY_CAPA);
 
+  // Só álbuns SEM capa (nunca rebaixa quem já tem capa_url)
   const { data: pendentes, error } = await supabase
     .from("albuns")
     .select("id, banda, album, capa_tentada_em")
     .eq("ativo", true)
     .is("capa_url", null)
-    .or(`capa_tentada_em.is.null,capa_tentada_em.lt.${limite.toISOString()}`)
+    .or(
+      `capa_tentada_em.is.null,capa_tentada_em.lt.${limite.toISOString()}`
+    )
+    .order("episodio", { ascending: false, nullsFirst: false })
     .limit(MAX_CAPAS_POR_EXEC);
 
   if (error) throw error;
@@ -141,11 +161,23 @@ async function processarCapasPendentes(
           capa_tentada_em: new Date().toISOString(),
         };
 
-    await supabase.from("albuns").update(update).eq("id", album.id);
+    const { error: upErr } = await supabase
+      .from("albuns")
+      .update(update)
+      .eq("id", album.id)
+      .is("capa_url", null); // não sobrescreve capa já salva
+    if (upErr) {
+      console.error("Falha ao salvar capa", album.id, upErr);
+      continue;
+    }
     if (capa) encontradas += 1;
   }
 
-  return { buscadas, encontradas };
+  return {
+    buscadas,
+    encontradas,
+    sem_capa_restantes: await contarSemCapa(supabase),
+  };
 }
 
 export async function sincronizarPlanilha(opts: {
@@ -193,6 +225,7 @@ export async function sincronizarPlanilha(opts: {
         desativados: 0,
         capas_buscadas: capas.buscadas,
         capas_encontradas: capas.encontradas,
+        sem_capa_restantes: capas.sem_capa_restantes,
         detalhes,
       };
     }
@@ -302,6 +335,7 @@ export async function sincronizarPlanilha(opts: {
     desativados,
     capas_buscadas: capas.buscadas,
     capas_encontradas: capas.encontradas,
+    sem_capa_restantes: capas.sem_capa_restantes,
     detalhes,
   };
 }

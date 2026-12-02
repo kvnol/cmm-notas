@@ -112,10 +112,11 @@ export default function AdminPage() {
         return;
       }
       const r = data.resultado;
+      const capasMsg = `Capas novas: ${r.capas_encontradas}/${r.capas_buscadas} · restam ${r.sem_capa_restantes ?? "?"} sem capa`;
       toast(
         r.pulado
-          ? `Sem mudanças no arquivo. Capas: ${r.capas_encontradas}/${r.capas_buscadas}.`
-          : `Sync: ${r.novos} novos, ${r.atualizados} atualizados, ${r.erros} erros.`
+          ? `Planilha igual. ${capasMsg}`
+          : `Sync: ${r.novos} novos, ${r.atualizados} atualizados. ${capasMsg}`
       );
       await carregar(senha);
     } catch {
