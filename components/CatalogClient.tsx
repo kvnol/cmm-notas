@@ -8,6 +8,7 @@ import {
   useState,
   useTransition,
 } from "react";
+import { CATALOG_SCROLL_KEY } from "@/lib/catalog-url";
 import type { AlbumStats } from "@/lib/types";
 import { AlbumCard } from "./AlbumCard";
 
@@ -17,6 +18,7 @@ type Props = {
     total: number;
     tem_mais: boolean;
   };
+  autenticado?: boolean;
 };
 
 type Filtros = {
@@ -27,6 +29,7 @@ type Filtros = {
   notaMin: string;
   notaMax: string;
   filtroNota: "podcast" | "padrinhos";
+  semNota: boolean;
 };
 
 const ORDENS = [
@@ -44,6 +47,7 @@ const FILTROS_VAZIOS: Filtros = {
   notaMin: "",
   notaMax: "",
   filtroNota: "podcast",
+  semNota: false,
 };
 
 function filtrosPadrao(f: Filtros, ordem: string) {
@@ -55,7 +59,8 @@ function filtrosPadrao(f: Filtros, ordem: string) {
     ordem === "recentes" &&
     !f.notaMin &&
     !f.notaMax &&
-    f.filtroNota === "podcast"
+    f.filtroNota === "podcast" &&
+    !f.semNota
   );
 }
 
@@ -66,11 +71,17 @@ function contarFiltros(f: Filtros) {
     (f.ano.trim() ? 1 : 0) +
     (f.notaMin ? 1 : 0) +
     (f.notaMax ? 1 : 0) +
-    (f.filtroNota !== "podcast" ? 1 : 0)
+    (f.filtroNota !== "podcast" ? 1 : 0) +
+    (f.semNota ? 1 : 0)
   );
 }
 
-function lerUrl(sp: URLSearchParams): { filtros: Filtros; ordem: string } {
+function lerUrl(sp: URLSearchParams): {
+  filtros: Filtros;
+  ordem: string;
+  pagina: number;
+} {
+  const pag = Number(sp.get("pagina") ?? "1");
   return {
     filtros: {
       busca: sp.get("busca") ?? "",
@@ -82,12 +93,14 @@ function lerUrl(sp: URLSearchParams): { filtros: Filtros; ordem: string } {
       filtroNota: (sp.get("filtro_nota") === "padrinhos"
         ? "padrinhos"
         : "podcast") as "podcast" | "padrinhos",
+      semNota: sp.get("sem_nota") === "1",
     },
     ordem: sp.get("ordem") ?? "recentes",
+    pagina: Number.isFinite(pag) && pag >= 1 ? Math.floor(pag) : 1,
   };
 }
 
-function qsDe(filtros: Filtros, ordem: string) {
+function qsDe(filtros: Filtros, ordem: string, pagina = 1) {
   const params = new URLSearchParams();
   if (filtros.busca.trim()) params.set("busca", filtros.busca.trim());
   if (filtros.banda.trim()) params.set("banda", filtros.banda.trim());
@@ -99,45 +112,69 @@ function qsDe(filtros: Filtros, ordem: string) {
   if (filtros.filtroNota !== "podcast") {
     params.set("filtro_nota", filtros.filtroNota);
   }
+  if (filtros.semNota) params.set("sem_nota", "1");
+  if (pagina > 1) params.set("pagina", String(pagina));
   return params.toString();
 }
 
-export function CatalogClient({ inicial }: Props) {
+function restaurarScroll() {
+  try {
+    const raw = sessionStorage.getItem(CATALOG_SCROLL_KEY);
+    if (raw == null) return;
+    sessionStorage.removeItem(CATALOG_SCROLL_KEY);
+    const y = Number(raw);
+    if (!Number.isFinite(y) || y <= 0) return;
+    requestAnimationFrame(() => {
+      window.scrollTo(0, y);
+    });
+  } catch {
+    /* ignore */
+  }
+}
+
+export function CatalogClient({ inicial, autenticado = false }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const urlInicial = lerUrl(searchParams);
   const veioComFiltro = !filtrosPadrao(urlInicial.filtros, urlInicial.ordem);
+  const precisaRestaurar =
+    veioComFiltro || urlInicial.pagina > 1;
 
   const [draft, setDraft] = useState<Filtros>(urlInicial.filtros);
   const [applied, setApplied] = useState<Filtros>(urlInicial.filtros);
   const [ordem, setOrdem] = useState(urlInicial.ordem);
-  const [albuns, setAlbuns] = useState(veioComFiltro ? [] : inicial.albuns);
+  const [albuns, setAlbuns] = useState(
+    precisaRestaurar ? [] : inicial.albuns
+  );
   const [pagina, setPagina] = useState(1);
   const [temMais, setTemMais] = useState(
-    veioComFiltro ? false : inicial.tem_mais
+    precisaRestaurar ? false : inicial.tem_mais
   );
-  const [total, setTotal] = useState(veioComFiltro ? 0 : inicial.total);
-  const [carregando, setCarregando] = useState(veioComFiltro);
+  const [total, setTotal] = useState(precisaRestaurar ? 0 : inicial.total);
+  const [carregando, setCarregando] = useState(precisaRestaurar);
   const [erro, setErro] = useState<string | null>(null);
   const [modalFiltros, setModalFiltros] = useState(false);
   const [filtrando, setFiltrando] = useState(false);
   const [, startTransition] = useTransition();
-  const pulouInicial = useRef(!veioComFiltro && inicial.albuns.length > 0);
-  const qtdAtual = useRef(veioComFiltro ? 0 : inicial.albuns.length);
+  const pulouInicial = useRef(
+    !precisaRestaurar && inicial.albuns.length > 0
+  );
+  const qtdAtual = useRef(precisaRestaurar ? 0 : inicial.albuns.length);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const carregandoRef = useRef(false);
-  const temMaisRef = useRef(veioComFiltro ? false : inicial.tem_mais);
+  const temMaisRef = useRef(precisaRestaurar ? false : inicial.tem_mais);
   const paginaRef = useRef(1);
   const lastWrittenQs = useRef<string | null>(searchParams.toString());
   const pularFetchApplied = useRef(false);
+  const paginaAlvoUrl = useRef(urlInicial.pagina);
   qtdAtual.current = albuns.length;
   carregandoRef.current = carregando;
   temMaisRef.current = temMais;
   paginaRef.current = pagina;
 
   const escreverUrl = useCallback(
-    (filtros: Filtros, ord: string) => {
-      const qs = qsDe(filtros, ord);
+    (filtros: Filtros, ord: string, pag = 1) => {
+      const qs = qsDe(filtros, ord, pag);
       if (qs === lastWrittenQs.current) return;
       lastWrittenQs.current = qs;
       router.replace(qs ? `/?${qs}` : "/", { scroll: false });
@@ -145,16 +182,34 @@ export function CatalogClient({ inicial }: Props) {
     [router]
   );
 
-  // URL externa (ex.: ranking) → aplica de imediato
+  // URL externa (ex.: ranking / voltar do álbum) → aplica de imediato
   useEffect(() => {
     const qs = searchParams.toString();
     if (qs === lastWrittenQs.current) return;
     lastWrittenQs.current = qs;
     const next = lerUrl(searchParams);
+    paginaAlvoUrl.current = next.pagina;
     setDraft(next.filtros);
     setApplied(next.filtros);
     setOrdem(next.ordem);
   }, [searchParams]);
+
+  const montarParams = (filtros: Filtros, ord: string, pag: number) => {
+    const params = new URLSearchParams({
+      busca: filtros.busca,
+      ordem: ord,
+      pagina: String(pag),
+      por_pagina: "20",
+      filtro_nota: filtros.filtroNota,
+    });
+    if (filtros.banda.trim()) params.set("banda", filtros.banda.trim());
+    if (filtros.genero.trim()) params.set("genero", filtros.genero.trim());
+    if (filtros.ano.trim()) params.set("ano", filtros.ano.trim());
+    if (filtros.notaMin) params.set("nota_min", filtros.notaMin);
+    if (filtros.notaMax) params.set("nota_max", filtros.notaMax);
+    if (filtros.semNota) params.set("sem_nota", "1");
+    return params;
+  };
 
   const carregar = useCallback(
     async (
@@ -162,31 +217,37 @@ export function CatalogClient({ inicial }: Props) {
       append: boolean,
       filtros: Filtros,
       ord: string,
-      opts?: { imediato?: boolean }
+      opts?: { imediato?: boolean; ate?: number }
     ) => {
       if (append && carregandoRef.current) return;
       setCarregando(true);
       carregandoRef.current = true;
       setErro(null);
       try {
-        const params = new URLSearchParams({
-          busca: filtros.busca,
-          ordem: ord,
-          pagina: String(pag),
-          por_pagina: "20",
-          filtro_nota: filtros.filtroNota,
-        });
-        if (filtros.banda.trim()) params.set("banda", filtros.banda.trim());
-        if (filtros.genero.trim()) params.set("genero", filtros.genero.trim());
-        if (filtros.ano.trim()) params.set("ano", filtros.ano.trim());
-        if (filtros.notaMin) params.set("nota_min", filtros.notaMin);
-        if (filtros.notaMax) params.set("nota_max", filtros.notaMax);
+        const ate = opts?.ate && opts.ate > 1 ? opts.ate : pag;
+        const paginas = append
+          ? [pag]
+          : Array.from({ length: ate }, (_, i) => i + 1);
 
-        const res = await fetch(`/api/albuns?${params}`);
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.erro ?? "Erro ao carregar.");
+        const respostas = await Promise.all(
+          paginas.map(async (p) => {
+            const res = await fetch(
+              `/api/albuns?${montarParams(filtros, ord, p)}`
+            );
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.erro ?? "Erro ao carregar.");
+            return data as {
+              albuns: AlbumStats[];
+              tem_mais: boolean;
+              total: number;
+              aviso?: string;
+            };
+          })
+        );
 
-        const lista = (data.albuns ?? []) as AlbumStats[];
+        const lista = respostas.flatMap((r) => r.albuns ?? []);
+        const ultima = respostas[respostas.length - 1];
+        const pagFinal = append ? pag : ate;
 
         if (
           !append &&
@@ -194,21 +255,26 @@ export function CatalogClient({ inicial }: Props) {
           qtdAtual.current > 0 &&
           filtrosPadrao(filtros, ord)
         ) {
-          if (data.aviso) setErro(data.aviso);
+          if (ultima?.aviso) setErro(ultima.aviso);
           return;
         }
 
         const aplicarEstado = () => {
           setAlbuns((prev) => (append ? [...prev, ...lista] : lista));
-          setTemMais(Boolean(data.tem_mais));
-          setTotal(Number(data.total) || 0);
-          setPagina(pag);
-          if (data.aviso) setErro(data.aviso);
+          setTemMais(Boolean(ultima?.tem_mais));
+          setTotal(Number(ultima?.total) || 0);
+          setPagina(pagFinal);
+          escreverUrl(filtros, ord, pagFinal);
+          if (ultima?.aviso) setErro(ultima.aviso);
         };
 
-        // No Filtrar do modal: atualiza na hora para só fechar depois da lista pronta
         if (opts?.imediato) aplicarEstado();
         else startTransition(aplicarEstado);
+
+        if (!append) {
+          // Deixa a lista pintar e restaura scroll (volta do álbum)
+          requestAnimationFrame(() => restaurarScroll());
+        }
       } catch (e) {
         setErro(e instanceof Error ? e.message : "Erro ao carregar álbuns.");
         throw e;
@@ -217,14 +283,14 @@ export function CatalogClient({ inicial }: Props) {
         carregandoRef.current = false;
       }
     },
-    []
+    [escreverUrl]
   );
 
   // Só refetch automático para ordenação / filtros já aplicados / URL externa
   useEffect(() => {
     if (pularFetchApplied.current) {
       pularFetchApplied.current = false;
-      escreverUrl(applied, ordem);
+      escreverUrl(applied, ordem, paginaRef.current);
       return;
     }
     if (pulouInicial.current && filtrosPadrao(applied, ordem)) {
@@ -232,8 +298,11 @@ export function CatalogClient({ inicial }: Props) {
       return;
     }
     pulouInicial.current = false;
-    escreverUrl(applied, ordem);
-    void carregar(1, false, applied, ordem).catch(() => {});
+    const ate = paginaAlvoUrl.current;
+    paginaAlvoUrl.current = 1;
+    void carregar(1, false, applied, ordem, {
+      ate: ate > 1 ? ate : undefined,
+    }).catch(() => {});
   }, [applied, ordem, carregar, escreverUrl]);
 
   useEffect(() => {
@@ -270,6 +339,8 @@ export function CatalogClient({ inicial }: Props) {
 
   const qtdFiltros = contarFiltros(applied);
 
+  const catalogQs = qsDe(applied, ordem, pagina);
+
   const aplicarFiltros = async (prox: Filtros = draft) => {
     if (filtrando) return;
     setFiltrando(true);
@@ -278,7 +349,6 @@ export function CatalogClient({ inicial }: Props) {
       pularFetchApplied.current = true;
       setDraft(prox);
       setApplied(prox);
-      escreverUrl(prox, ordem);
       setModalFiltros(false);
     } catch {
       // erro já exibido por carregar; mantém o modal aberto
@@ -514,6 +584,26 @@ export function CatalogClient({ inicial }: Props) {
                   />
                 </label>
               </div>
+
+              {autenticado && (
+                <label className="flex cursor-pointer items-start gap-3 rounded border border-cmm-border bg-cmm-bg px-3 py-3 text-sm text-cmm-text">
+                  <input
+                    type="checkbox"
+                    checked={draft.semNota}
+                    onChange={(e) =>
+                      setDraft((d) => ({ ...d, semNota: e.target.checked }))
+                    }
+                    disabled={filtrando}
+                    className="mt-0.5 accent-cmm-red"
+                  />
+                  <span>
+                    Só álbuns sem a minha nota
+                    <span className="mt-0.5 block text-xs text-cmm-muted">
+                      Oculta o que você já avaliou.
+                    </span>
+                  </span>
+                </label>
+              )}
             </div>
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
@@ -557,7 +647,7 @@ export function CatalogClient({ inicial }: Props) {
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {albuns.map((a) => (
-          <AlbumCard key={a.id} album={a} />
+          <AlbumCard key={a.id} album={a} catalogQs={catalogQs} />
         ))}
         {carregando &&
           albuns.length === 0 &&

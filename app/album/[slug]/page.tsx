@@ -9,13 +9,17 @@ import { ScoreBadge } from "@/components/ScoreBadge";
 import { VoteControl } from "@/components/VoteControl";
 import { VoteDistribution } from "@/components/VoteDistribution";
 import { getSession } from "@/lib/auth";
+import { catalogVoltarHref } from "@/lib/catalog-url";
 import { pageTitle } from "@/lib/page-title";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import type { AlbumDetalhe, VotoPublico } from "@/lib/types";
 
 export const revalidate = 60;
 
-type PageProps = { params: { slug: string } };
+type PageProps = {
+  params: { slug: string };
+  searchParams: { de?: string };
+};
 
 async function tituloAlbum(
   slug: string
@@ -112,11 +116,12 @@ async function carregar(slug: string): Promise<AlbumDetalhe | null> {
   }
 }
 
-export default async function AlbumPage({ params }: PageProps) {
+export default async function AlbumPage({ params, searchParams }: PageProps) {
   const session = await getSession();
   const album = await carregar(params.slug);
   if (!album) notFound();
   const tab = pageTitle(`${album.banda} — ${album.album}`);
+  const voltarHref = catalogVoltarHref(searchParams.de);
 
   return (
     <>
@@ -128,7 +133,7 @@ export default async function AlbumPage({ params }: PageProps) {
       />
       <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
         <Link
-          href="/"
+          href={voltarHref}
           className="text-sm text-cmm-muted transition hover:text-cmm-red"
         >
           ← Voltar ao catálogo

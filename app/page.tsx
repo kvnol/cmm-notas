@@ -69,7 +69,10 @@ export default async function HomePage() {
             </div>
           }
         >
-          <CatalogClient inicial={inicial} />
+          <CatalogClient
+            inicial={inicial}
+            autenticado={Boolean(session)}
+          />
         </Suspense>
       </main>
     </>

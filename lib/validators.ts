@@ -88,6 +88,11 @@ export const albunsQuerySchema = z.object({
   nota_min: z.coerce.number().min(0).max(10).optional(),
   nota_max: z.coerce.number().min(0).max(10).optional(),
   filtro_nota: z.enum(["podcast", "padrinhos"]).optional().default("podcast"),
+  /** Só álbuns em que o padrinho logado ainda não votou */
+  sem_nota: z
+    .union([z.literal("1"), z.literal("true"), z.literal("0"), z.literal("")])
+    .optional()
+    .transform((v) => v === "1" || v === "true"),
 });
 
 const batalhaItemSchema = z.object({

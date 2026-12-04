@@ -15,3 +15,15 @@ export function catalogHref(opts: {
   const q = p.toString();
   return q ? `/?${q}` : "/";
 }
+
+/** Volta ao catálogo a partir do param `de` (query string segura). */
+export function catalogVoltarHref(de: string | null | undefined): string {
+  if (!de || typeof de !== "string") return "/";
+  const qs = de.trim();
+  if (!qs || qs.includes("://") || qs.startsWith("//") || qs.includes("\n")) {
+    return "/";
+  }
+  return `/?${qs}`;
+}
+
+export const CATALOG_SCROLL_KEY = "cmm:catalog-scroll";

@@ -1,18 +1,31 @@
 import Link from "next/link";
+import { CATALOG_SCROLL_KEY } from "@/lib/catalog-url";
 import type { AlbumStats } from "@/lib/types";
 import { AlbumCover } from "./AlbumCover";
 import { ScoreBadge } from "./ScoreBadge";
 
 type Props = {
   album: AlbumStats;
+  /** Query string do catálogo para voltar ao mesmo estado */
+  catalogQs?: string;
 };
 
-export function AlbumCard({ album }: Props) {
+export function AlbumCard({ album, catalogQs }: Props) {
   const votado = album.meu_voto != null;
+  const href = catalogQs
+    ? `/album/${album.slug}?de=${encodeURIComponent(catalogQs)}`
+    : `/album/${album.slug}`;
 
   return (
     <Link
-      href={`/album/${album.slug}`}
+      href={href}
+      onClick={() => {
+        try {
+          sessionStorage.setItem(CATALOG_SCROLL_KEY, String(window.scrollY));
+        } catch {
+          /* ignore */
+        }
+      }}
       className={`group flex flex-col overflow-hidden rounded-lg border bg-cmm-card transition hover:border-cmm-red/70 hover:shadow-red-glow ${
         votado
           ? "border-cmm-red/70"

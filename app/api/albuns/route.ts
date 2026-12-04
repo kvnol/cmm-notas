@@ -33,6 +33,7 @@ export async function GET(req: Request) {
       nota_min: searchParams.get("nota_min") ?? undefined,
       nota_max: searchParams.get("nota_max") ?? undefined,
       filtro_nota: searchParams.get("filtro_nota") ?? "podcast",
+      sem_nota: searchParams.get("sem_nota") ?? "",
     });
 
     if (!parsed.success) {
@@ -53,15 +54,39 @@ export async function GET(req: Request) {
       nota_min,
       nota_max,
       filtro_nota,
+      sem_nota,
     } = parsed.data;
     const from = (pagina - 1) * por_pagina;
     const to = from + por_pagina - 1;
 
     const supabase = getSupabase();
+    const session = await getSession();
+
     let query = supabase
       .from("albuns_com_stats")
       .select("*", { count: "exact" })
       .eq("ativo", true);
+
+    if (sem_nota) {
+      if (!session) {
+        return NextResponse.json({
+          albuns: [],
+          pagina,
+          por_pagina,
+          total: 0,
+          tem_mais: false,
+          aviso: "Faça login para filtrar álbuns sem a sua nota.",
+        });
+      }
+      const { data: votos } = await supabase
+        .from("votos")
+        .select("album_id")
+        .eq("padrinho_id", session.sub);
+      const votados = (votos ?? []).map((v) => v.album_id as string);
+      if (votados.length) {
+        query = query.not("id", "in", `(${votados.join(",")})`);
+      }
+    }
 
     if (busca.trim()) {
       const termo = busca.trim().replace(/[%_,]/g, " ").trim();
@@ -129,7 +154,6 @@ export async function GET(req: Request) {
 
     let albuns = (data ?? []) as AlbumStats[];
 
-    const session = await getSession();
     if (session && albuns.length) {
       const ids = albuns.map((a) => a.id);
       const { data: votos } = await supabase
