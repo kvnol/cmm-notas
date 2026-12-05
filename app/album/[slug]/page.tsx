@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AlbumCover } from "@/components/AlbumCover";
 import { CommentsSection } from "@/components/CommentsSection";
+import { DeezerEmbed } from "@/components/DeezerEmbed";
 import { DocumentTitle } from "@/components/DocumentTitle";
 import { Header } from "@/components/Header";
 import { ScoreBadge } from "@/components/ScoreBadge";
@@ -182,6 +183,13 @@ export default async function AlbumPage({ params, searchParams }: PageProps) {
               autenticado={!!session}
               notaInicial={album.meu_voto ?? null}
             />
+
+            {album.deezer_album_id != null && (
+              <DeezerEmbed
+                albumId={album.deezer_album_id}
+                titulo={`${album.banda} — ${album.album}`}
+              />
+            )}
 
             <section>
               <h2 className="font-display text-xl tracking-wide">

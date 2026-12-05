@@ -7,6 +7,7 @@ export type AlbumStats = {
   nota_podcast: number;
   capa_url: string | null;
   capa_fonte: string | null;
+  deezer_album_id?: number | null;
   ativo: boolean;
   criado_em: string;
   atualizado_em: string;

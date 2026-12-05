@@ -200,8 +200,8 @@ async function contarSemMetadata(
   const limite = new Date();
   limite.setDate(limite.getDate() - DIAS_RETRY_METADATA);
 
-  // Incompleto: sem ano ou sem lista de gêneros
-  const incompleto = "ano.is.null,generos.eq.{}";
+  // Incompleto: sem ano, sem gêneros ou sem ID Deezer (embed)
+  const incompleto = "ano.is.null,generos.eq.{},deezer_album_id.is.null";
   const [incompletosRes, naFilaRes] = await Promise.all([
     supabase
       .from("albuns")
@@ -259,7 +259,7 @@ async function processarMetadataPendentes(
       .from("albuns")
       .select("id, banda, album, ano, genero, generos, deezer_album_id")
       .eq("ativo", true)
-      .or("ano.is.null,generos.eq.{}")
+      .or("ano.is.null,generos.eq.{},deezer_album_id.is.null")
       .order("metadata_tentada_em", { ascending: true, nullsFirst: true })
       .order("episodio", { ascending: false, nullsFirst: false })
       .limit(MAX_METADATA_POR_LOTE + processados.size);
