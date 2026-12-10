@@ -1,0 +1,192 @@
+import { revalidatePath } from "next/cache";
+import { NextResponse } from "next/server";
+import { getSession } from "@/lib/auth";
+import { carregarPerfilPublico, ehUuid } from "@/lib/padrinhos-perfil";
+import {
+  ehTipoTop,
+  listaDoTipo,
+  tabelaTopNotasAusente,
+} from "@/lib/top-notas";
+import { getSupabase, supabaseConfigured } from "@/lib/supabase";
+import { notaSchema } from "@/lib/validators";
+
+export const dynamic = "force-dynamic";
+
+function lerNota(body: { nota?: unknown }): { nota?: unknown } {
+  if (typeof body.nota === "string") {
+    body.nota = Number(body.nota.replace(",", "."));
+  }
+  if (typeof body.nota === "number") {
+    body.nota = Math.round(body.nota * 10) / 10;
+  }
+  return body;
+}
+
+export async function PUT(
+  req: Request,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const session = await getSession();
+    if (!session) {
+      return NextResponse.json(
+        { erro: "Faça login para dar nota." },
+        { status: 401 }
+      );
+    }
+    if (!supabaseConfigured()) {
+      return NextResponse.json(
+        { erro: "Supabase não configurado." },
+        { status: 503 }
+      );
+    }
+    if (!ehUuid(params.id)) {
+      return NextResponse.json(
+        { erro: "Padrinho não encontrado." },
+        { status: 404 }
+      );
+    }
+    if (session.sub === params.id) {
+      return NextResponse.json(
+        { erro: "Você não pode dar nota ao próprio top." },
+        { status: 400 }
+      );
+    }
+
+    const body = lerNota(await req.json());
+    const tipo = (body as { tipo?: unknown }).tipo;
+    if (!ehTipoTop(tipo)) {
+      return NextResponse.json({ erro: "Top inválido." }, { status: 400 });
+    }
+    const parsed = notaSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { erro: parsed.error.errors[0]?.message ?? "Nota inválida." },
+        { status: 400 }
+      );
+    }
+
+    const alvo = await carregarPerfilPublico(params.id);
+    if (!alvo) {
+      return NextResponse.json(
+        { erro: "Padrinho não encontrado." },
+        { status: 404 }
+      );
+    }
+    if (!listaDoTipo(alvo, tipo).length) {
+      return NextResponse.json(
+        { erro: "Este top ainda não tem itens para avaliar." },
+        { status: 400 }
+      );
+    }
+
+    const supabase = getSupabase();
+    const { data, error } = await supabase
+      .from("top_notas")
+      .upsert(
+        {
+          alvo_id: params.id,
+          autor_id: session.sub,
+          tipo,
+          nota: parsed.data.nota,
+          atualizado_em: new Date().toISOString(),
+        },
+        { onConflict: "alvo_id,autor_id,tipo" }
+      )
+      .select("nota")
+      .single();
+
+    if (error) {
+      console.error(error);
+      if (tabelaTopNotasAusente(error)) {
+        return NextResponse.json(
+          {
+            erro: "Rode supabase/migrate-top-notas.sql no banco para salvar notas nos tops.",
+          },
+          { status: 503 }
+        );
+      }
+      return NextResponse.json(
+        { erro: "Não foi possível salvar a nota." },
+        { status: 500 }
+      );
+    }
+
+    revalidatePath(`/padrinho/${params.id}`);
+    return NextResponse.json({ ok: true, nota: Number(data.nota) });
+  } catch (e) {
+    console.error(e);
+    return NextResponse.json(
+      { erro: "Erro interno ao salvar a nota." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(
+  req: Request,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const session = await getSession();
+    if (!session) {
+      return NextResponse.json(
+        { erro: "Faça login para remover a nota." },
+        { status: 401 }
+      );
+    }
+    if (!ehUuid(params.id)) {
+      return NextResponse.json(
+        { erro: "Padrinho não encontrado." },
+        { status: 404 }
+      );
+    }
+
+    const url = new URL(req.url);
+    let tipo: unknown = url.searchParams.get("tipo");
+    if (!tipo) {
+      try {
+        const body = await req.json();
+        tipo = body?.tipo;
+      } catch {
+        tipo = null;
+      }
+    }
+    if (!ehTipoTop(tipo)) {
+      return NextResponse.json({ erro: "Top inválido." }, { status: 400 });
+    }
+
+    const supabase = getSupabase();
+    const { error } = await supabase
+      .from("top_notas")
+      .delete()
+      .eq("alvo_id", params.id)
+      .eq("autor_id", session.sub)
+      .eq("tipo", tipo);
+
+    if (error) {
+      console.error(error);
+      if (tabelaTopNotasAusente(error)) {
+        return NextResponse.json(
+          {
+            erro: "Rode supabase/migrate-top-notas.sql no banco para salvar notas nos tops.",
+          },
+          { status: 503 }
+        );
+      }
+      return NextResponse.json(
+        { erro: "Não foi possível remover a nota." },
+        { status: 500 }
+      );
+    }
+
+    revalidatePath(`/padrinho/${params.id}`);
+    return NextResponse.json({ ok: true });
+  } catch (e) {
+    console.error(e);
+    return NextResponse.json(
+      { erro: "Erro interno ao remover a nota." },
+      { status: 500 }
+    );
+  }
+}

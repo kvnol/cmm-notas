@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AlbumCover } from "@/components/AlbumCover";
+import { CompatibilidadeAnel } from "@/components/CompatibilidadeAnel";
+import { CompatibilidadeLogin } from "@/components/CompatibilidadeLogin";
 import { DocumentTitle } from "@/components/DocumentTitle";
 import { Header } from "@/components/Header";
+import { NotaTopControl } from "@/components/NotaTopControl";
 import { PadrinhoAvatar } from "@/components/PadrinhoAvatar";
 import { getSession } from "@/lib/auth";
 import {
@@ -14,6 +17,12 @@ import { catalogHref } from "@/lib/catalog-url";
 import { partirRotuloMusical } from "@/lib/padrinhos-perfil-shared";
 import { pageTitle } from "@/lib/page-title";
 import { supabaseConfigured } from "@/lib/supabase";
+import {
+  carregarCompatibilidade,
+  carregarNotasDosTops,
+  type NotaTopResumo,
+  type TipoTop,
+} from "@/lib/top-notas";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +53,22 @@ type ItemTop = {
   ligarArtista: boolean;
 };
 
-function TopLista({ titulo, itens }: { titulo: string; itens: ItemTop[] }) {
+function TopLista({
+  titulo,
+  itens,
+  notas,
+}: {
+  titulo: string;
+  itens: ItemTop[];
+  notas?: {
+    alvoId: string;
+    tipo: TipoTop;
+    resumo: NotaTopResumo;
+    autenticado: boolean;
+    podeAvaliar: boolean;
+    mostrar: boolean;
+  };
+}) {
   if (!itens.length) return null;
   return (
     <section className="rounded-lg border border-cmm-border bg-cmm-card p-4">
@@ -84,6 +108,16 @@ function TopLista({ titulo, itens }: { titulo: string; itens: ItemTop[] }) {
           </li>
         ))}
       </ol>
+      {notas?.mostrar && (
+        <NotaTopControl
+          key={`${notas.tipo}-${notas.resumo.minha ?? "nova"}-${notas.resumo.qtd}`}
+          alvoId={notas.alvoId}
+          tipo={notas.tipo}
+          resumo={notas.resumo}
+          autenticado={notas.autenticado}
+          podeAvaliar={notas.podeAvaliar}
+        />
+      )}
     </section>
   );
 }
@@ -117,6 +151,20 @@ export default async function PadrinhoPerfilPage({ params }: PageProps) {
 
   const tab = pageTitle(perfil.nome);
   const ehDono = session?.sub === perfil.id;
+  const [notasTops, compatibilidade] = await Promise.all([
+    carregarNotasDosTops(perfil.id, session?.sub ?? null),
+    session && !ehDono
+      ? carregarCompatibilidade(perfil, session.sub)
+      : Promise.resolve(null),
+  ]);
+  const notasDe = (tipo: TipoTop, resumo: NotaTopResumo) => ({
+    alvoId: perfil.id,
+    tipo,
+    resumo,
+    autenticado: Boolean(session),
+    podeAvaliar: !ehDono,
+    mostrar: notasTops.disponivel,
+  });
 
   return (
     <>
@@ -173,6 +221,17 @@ export default async function PadrinhoPerfilPage({ params }: PageProps) {
           </div>
         </div>
 
+        {!ehDono && !session && <CompatibilidadeLogin />}
+        {!ehDono && session && compatibilidade && (
+          <CompatibilidadeAnel compatibilidade={compatibilidade} />
+        )}
+        {!ehDono && session && !compatibilidade && (
+          <p className="mt-6 text-sm text-cmm-muted">
+            Ainda não há bandas, álbuns, músicas ou notas suficientes para
+            comparar.
+          </p>
+        )}
+
         <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div className="rounded-lg border border-cmm-border bg-cmm-card p-4">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-cmm-muted">
@@ -227,6 +286,7 @@ export default async function PadrinhoPerfilPage({ params }: PageProps) {
                 titulo: null,
                 ligarArtista: false,
               }))}
+              notas={notasDe("bandas", notasTops.bandas)}
             />
             <TopLista
               titulo="Top 5 álbuns"
@@ -241,6 +301,7 @@ export default async function PadrinhoPerfilPage({ params }: PageProps) {
                   ligarArtista: Boolean(partes.titulo),
                 };
               })}
+              notas={notasDe("albuns", notasTops.albuns)}
             />
             <TopLista
               titulo="Top 5 músicas"
@@ -254,6 +315,7 @@ export default async function PadrinhoPerfilPage({ params }: PageProps) {
                   ligarArtista: Boolean(partes.titulo),
                 };
               })}
+              notas={notasDe("musicas", notasTops.musicas)}
             />
           </div>
         )}
