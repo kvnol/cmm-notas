@@ -33,7 +33,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     <Ctx.Provider value={value}>
       {children}
       <div
-        className="pointer-events-none fixed bottom-4 right-4 z-50 flex max-w-sm flex-col gap-2"
+        className="pointer-events-none fixed bottom-24 right-4 z-50 flex max-w-sm flex-col gap-2 sm:right-6"
         aria-live="polite"
       >
         {itens.map((t) => (
