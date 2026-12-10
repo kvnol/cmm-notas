@@ -12,10 +12,23 @@ import type { AlbumCatalogoRef } from "./padrinhos-perfil-shared";
 export const TIPOS_TOP = ["bandas", "albuns", "musicas"] as const;
 export type TipoTop = (typeof TIPOS_TOP)[number];
 
+export type NotaTopAutor = {
+  id: string;
+  nome: string;
+  foto_url: string | null;
+  nota: number;
+};
+
 export type NotaTopResumo = {
   media: number | null;
   qtd: number;
   minha: number | null;
+};
+
+export type NotasDoTopDetalhe = {
+  media: number | null;
+  qtd: number;
+  autores: NotaTopAutor[];
 };
 
 export type NotasDosTops = {
@@ -148,6 +161,72 @@ export async function carregarCompatibilidade(
     paraComparacao(alvo),
     catalogo
   );
+}
+
+export async function listarNotasDoTop(
+  alvoId: string,
+  tipo: TipoTop
+): Promise<NotasDoTopDetalhe | null> {
+  const supabase = getSupabase();
+  const { data, error } = await supabase
+    .from("top_notas")
+    .select("autor_id, nota")
+    .eq("alvo_id", alvoId)
+    .eq("tipo", tipo);
+
+  if (error) {
+    if (!tabelaTopNotasAusente(error)) console.error(error);
+    return null;
+  }
+
+  const linhas = data ?? [];
+  if (!linhas.length) return { media: null, qtd: 0, autores: [] };
+
+  const ids = [...new Set(linhas.map((linha) => linha.autor_id))];
+  const { data: padrinhos, error: erroPadrinhos } = await supabase
+    .from("padrinhos")
+    .select("id, nome, foto_url")
+    .in("id", ids);
+
+  if (erroPadrinhos) {
+    console.error(erroPadrinhos);
+    return null;
+  }
+
+  const porId = new Map(
+    (padrinhos ?? []).map((p) => [
+      p.id as string,
+      {
+        nome: String(p.nome ?? "Padrinho"),
+        foto_url: (p.foto_url as string | null) ?? null,
+      },
+    ])
+  );
+
+  const autores: NotaTopAutor[] = linhas
+    .map((linha) => {
+      const autor = porId.get(linha.autor_id);
+      if (!autor) return null;
+      return {
+        id: linha.autor_id as string,
+        nome: autor.nome,
+        foto_url: autor.foto_url,
+        nota: Number(linha.nota),
+      };
+    })
+    .filter((item): item is NotaTopAutor => item != null)
+    .sort(
+      (a, b) => b.nota - a.nota || a.nome.localeCompare(b.nome, "pt-BR")
+    );
+
+  const notas = linhas.map((linha) => Number(linha.nota));
+  const soma = notas.reduce((acc, nota) => acc + nota, 0);
+
+  return {
+    media: Math.round((soma / notas.length) * 10) / 10,
+    qtd: notas.length,
+    autores,
+  };
 }
 
 export function listaDoTipo(

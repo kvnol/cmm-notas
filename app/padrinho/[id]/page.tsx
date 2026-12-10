@@ -71,7 +71,7 @@ function TopLista({
 }) {
   if (!itens.length) return null;
   return (
-    <section className="rounded-lg border border-cmm-border bg-cmm-card p-4">
+    <section className="flex h-full flex-col rounded-lg border border-cmm-border bg-cmm-card p-4">
       <h2 className="font-display text-xl tracking-wide">{titulo}</h2>
       <ol className="mt-3 space-y-1.5">
         {itens.map((item, i) => (

@@ -1,9 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import type { NotaTopResumo, TipoTop } from "@/lib/top-notas";
+import { useEffect, useId, useRef, useState } from "react";
+import { perfilHref } from "@/lib/padrinhos-perfil-shared";
+import type { NotaTopAutor, NotaTopResumo, TipoTop } from "@/lib/top-notas";
 import { useAuthModal } from "./AuthProvider";
+import { PadrinhoAvatar } from "./PadrinhoAvatar";
 import { useToast } from "./Toast";
 
 type Props = {
@@ -14,6 +17,12 @@ type Props = {
   podeAvaliar: boolean;
 };
 
+const TITULO: Record<TipoTop, string> = {
+  bandas: "Notas do Top 5 bandas",
+  albuns: "Notas do Top 5 álbuns",
+  musicas: "Notas do Top 5 músicas",
+};
+
 export function NotaTopControl({
   alvoId,
   tipo,
@@ -21,15 +30,65 @@ export function NotaTopControl({
   autenticado,
   podeAvaliar,
 }: Props) {
+  const [aberto, setAberto] = useState(false);
+  const [carregando, setCarregando] = useState(false);
+  const [autores, setAutores] = useState<NotaTopAutor[]>([]);
+  const [erroLista, setErroLista] = useState<string | null>(null);
   const [nota, setNota] = useState(resumo.minha ?? 7);
   const [salvando, setSalvando] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
   const { openAuth } = useAuthModal();
-  const campoId = `nota-top-${tipo}`;
+  const tituloId = useId();
+  const campoId = useId();
+  const fecharRef = useRef<HTMLButtonElement>(null);
+  const mediaTexto = resumo.media != null ? resumo.media.toFixed(1) : "—";
+
+  async function carregarLista() {
+    setCarregando(true);
+    setErroLista(null);
+    try {
+      const res = await fetch(
+        `/api/padrinhos/${alvoId}/top-nota?tipo=${tipo}`
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        setAutores([]);
+        setErroLista(data.erro ?? "Não foi possível carregar as notas.");
+        return;
+      }
+      setAutores(Array.isArray(data.autores) ? data.autores : []);
+    } catch {
+      setAutores([]);
+      setErroLista("Falha de rede ao carregar as notas.");
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  function abrir() {
+    setAberto(true);
+    void carregarLista();
+  }
+
+  useEffect(() => {
+    if (!aberto) return;
+    fecharRef.current?.focus();
+    const anterior = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function tecla(e: KeyboardEvent) {
+      if (e.key === "Escape") setAberto(false);
+    }
+    window.addEventListener("keydown", tecla);
+    return () => {
+      document.body.style.overflow = anterior;
+      window.removeEventListener("keydown", tecla);
+    };
+  }, [aberto]);
 
   async function salvar() {
     if (!autenticado) {
+      setAberto(false);
       openAuth({ onSuccess: () => router.refresh() });
       return;
     }
@@ -46,6 +105,7 @@ export function NotaTopControl({
         return;
       }
       toast(resumo.minha == null ? "Nota salva!" : "Nota atualizada!");
+      await carregarLista();
       router.refresh();
     } catch {
       toast("Falha de rede ao salvar a nota.", "erro");
@@ -68,6 +128,7 @@ export function NotaTopControl({
         return;
       }
       toast("Nota removida.");
+      await carregarLista();
       router.refresh();
     } catch {
       toast("Falha de rede ao remover a nota.", "erro");
@@ -77,58 +138,142 @@ export function NotaTopControl({
   }
 
   return (
-    <div className="mt-3 border-t border-cmm-border pt-3">
-      <p className="text-xs text-cmm-muted">
-        Média{" "}
-        <span className="font-display text-base text-cmm-red">
-          {resumo.media != null ? resumo.media.toFixed(1) : "—"}
-        </span>
-        {" · "}
-        {resumo.qtd} {resumo.qtd === 1 ? "nota" : "notas"}
-      </p>
-      {podeAvaliar && (
-        <div className="mt-2">
-          <label htmlFor={campoId} className="text-xs text-cmm-muted">
-            Sua nota:{" "}
-            <span className="text-cmm-text">{nota.toFixed(1)}</span>
-          </label>
-          <input
-            id={campoId}
-            type="range"
-            min={0}
-            max={10}
-            step={0.1}
-            value={nota}
-            onChange={(e) => setNota(Number(e.target.value))}
-            className="mt-1 w-full accent-cmm-red"
-            aria-label="Nota de 0 a 10 para este top"
-          />
-          <div className="mt-2 flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={salvando}
-              onClick={salvar}
-              className="rounded bg-cmm-red px-3 py-1.5 text-xs font-medium text-white transition hover:bg-cmm-red-hover disabled:opacity-50"
-            >
-              {!autenticado
-                ? "Dar minha nota"
-                : resumo.minha == null
-                  ? "Salvar nota"
-                  : "Atualizar nota"}
-            </button>
-            {autenticado && resumo.minha != null && (
+    <div className="mt-auto pt-3">
+      <div className="border-t border-cmm-border pt-3">
+      <button
+        type="button"
+        onClick={abrir}
+        aria-haspopup="dialog"
+        aria-expanded={aberto}
+        className="flex w-full items-baseline justify-between gap-3 text-left transition hover:text-cmm-red"
+        aria-label={`Média ${mediaTexto} das notas deste top. Ver quem avaliou.`}
+      >
+        <span className="text-xs text-cmm-muted">Média</span>
+        <span className="font-display text-xl text-cmm-red">{mediaTexto}</span>
+      </button>
+
+      {aberto && (
+        <div
+          className="fixed inset-0 z-40 flex items-end justify-center bg-black/70 p-4 sm:items-center"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setAberto(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={tituloId}
+            className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border border-cmm-border bg-cmm-card p-5 shadow-red-glow"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2
+                  id={tituloId}
+                  className="font-display text-2xl tracking-wide text-cmm-text"
+                >
+                  {TITULO[tipo]}
+                </h2>
+                <p className="mt-1 text-sm text-cmm-muted">
+                  Média{" "}
+                  <span className="font-display text-lg text-cmm-red">
+                    {mediaTexto}
+                  </span>
+                </p>
+              </div>
               <button
+                ref={fecharRef}
                 type="button"
-                disabled={salvando}
-                onClick={remover}
-                className="rounded border border-cmm-border px-3 py-1.5 text-xs text-cmm-muted transition hover:border-cmm-red hover:text-cmm-text disabled:opacity-50"
+                onClick={() => setAberto(false)}
+                className="rounded border border-cmm-border px-2 py-1 text-sm text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
+                aria-label="Fechar"
               >
-                Remover
+                ✕
               </button>
+            </div>
+
+            <div className="mt-4">
+              {carregando ? (
+                <p className="text-sm text-cmm-muted">Carregando notas…</p>
+              ) : erroLista ? (
+                <p className="text-sm text-cmm-muted">{erroLista}</p>
+              ) : autores.length === 0 ? (
+                <p className="text-sm text-cmm-muted">
+                  Ninguém deu nota a este top ainda.
+                </p>
+              ) : (
+                <ul className="divide-y divide-cmm-border">
+                  {autores.map((autor) => (
+                    <li key={autor.id}>
+                      <Link
+                        href={perfilHref(autor.id)}
+                        className="flex items-center gap-3 py-2.5 transition hover:text-cmm-red"
+                      >
+                        <PadrinhoAvatar
+                          nome={autor.nome}
+                          src={autor.foto_url}
+                          size={36}
+                        />
+                        <span className="min-w-0 flex-1 truncate text-sm">
+                          {autor.nome}
+                        </span>
+                        <span className="font-display text-lg text-cmm-red">
+                          {autor.nota.toFixed(1)}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {podeAvaliar && (
+              <div className="mt-4 border-t border-cmm-border pt-4">
+                <label htmlFor={campoId} className="text-xs text-cmm-muted">
+                  Sua nota:{" "}
+                  <span className="text-cmm-text">{nota.toFixed(1)}</span>
+                </label>
+                <input
+                  id={campoId}
+                  type="range"
+                  min={0}
+                  max={10}
+                  step={0.1}
+                  value={nota}
+                  onChange={(e) => setNota(Number(e.target.value))}
+                  className="mt-1 w-full accent-cmm-red"
+                  aria-label="Nota de 0 a 10 para este top"
+                />
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={salvando}
+                    onClick={salvar}
+                    className="rounded bg-cmm-red px-3 py-1.5 text-xs font-medium text-white transition hover:bg-cmm-red-hover disabled:opacity-50"
+                  >
+                    {!autenticado
+                      ? "Dar minha nota"
+                      : resumo.minha == null
+                        ? "Salvar nota"
+                        : "Atualizar nota"}
+                  </button>
+                  {autenticado && resumo.minha != null && (
+                    <button
+                      type="button"
+                      disabled={salvando}
+                      onClick={remover}
+                      className="rounded border border-cmm-border px-3 py-1.5 text-xs text-cmm-muted transition hover:border-cmm-red hover:text-cmm-text disabled:opacity-50"
+                    >
+                      Remover
+                    </button>
+                  )}
+                </div>
+              </div>
             )}
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

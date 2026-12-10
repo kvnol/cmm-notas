@@ -5,6 +5,7 @@ import { carregarPerfilPublico, ehUuid } from "@/lib/padrinhos-perfil";
 import {
   ehTipoTop,
   listaDoTipo,
+  listarNotasDoTop,
   tabelaTopNotasAusente,
 } from "@/lib/top-notas";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
@@ -20,6 +21,51 @@ function lerNota(body: { nota?: unknown }): { nota?: unknown } {
     body.nota = Math.round(body.nota * 10) / 10;
   }
   return body;
+}
+
+export async function GET(
+  req: Request,
+  { params }: { params: { id: string } }
+) {
+  try {
+    if (!supabaseConfigured()) {
+      return NextResponse.json(
+        { erro: "Supabase não configurado." },
+        { status: 503 }
+      );
+    }
+    if (!ehUuid(params.id)) {
+      return NextResponse.json(
+        { erro: "Padrinho não encontrado." },
+        { status: 404 }
+      );
+    }
+    const tipo = new URL(req.url).searchParams.get("tipo");
+    if (!ehTipoTop(tipo)) {
+      return NextResponse.json({ erro: "Top inválido." }, { status: 400 });
+    }
+    const alvo = await carregarPerfilPublico(params.id);
+    if (!alvo) {
+      return NextResponse.json(
+        { erro: "Padrinho não encontrado." },
+        { status: 404 }
+      );
+    }
+    const detalhe = await listarNotasDoTop(params.id, tipo);
+    if (!detalhe) {
+      return NextResponse.json(
+        { erro: "Não foi possível carregar as notas deste top." },
+        { status: 503 }
+      );
+    }
+    return NextResponse.json(detalhe);
+  } catch (e) {
+    console.error(e);
+    return NextResponse.json(
+      { erro: "Erro interno ao carregar as notas." },
+      { status: 500 }
+    );
+  }
 }
 
 export async function PUT(
