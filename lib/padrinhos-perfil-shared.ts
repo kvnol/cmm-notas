@@ -40,6 +40,12 @@ export type AlbumNotaPadrinho = {
   atualizado_em: string;
 };
 
+export type AlbumCatalogoRef = {
+  slug: string;
+  banda: string;
+  album: string;
+};
+
 export type PadrinhoPerfilPublico = {
   id: string;
   nome: string;
@@ -47,9 +53,12 @@ export type PadrinhoPerfilPublico = {
   redes: RedesSociais;
   top_bandas: string[];
   top_albuns: string[];
+  /** Slug do álbum no catálogo da planilha, ou null quando não há review. */
+  top_albuns_slug: (string | null)[];
   top_musicas: string[];
   criado_em: string;
   qtd_notas: number;
+  media_notas: number | null;
   maior_nota: number | null;
   menor_nota: number | null;
   albuns_maior: AlbumNotaPadrinho[];
@@ -84,6 +93,75 @@ export function colunaPerfilAusente(err: { message?: string } | null): boolean {
     /column .* does not exist/i.test(msg) ||
     /foto_url|top_bandas|top_albuns|top_musicas|\bredes\b/i.test(msg)
   );
+}
+
+export function partirRotuloMusical(valor: string): {
+  artista: string;
+  titulo: string | null;
+} {
+  const texto = valor.trim();
+  const match = texto.match(/^(.*?)\s+[—–-]\s+(.+)$/);
+  if (!match?.[1] || !match[2]) return { artista: texto, titulo: null };
+  return { artista: match[1].trim(), titulo: match[2].trim() || null };
+}
+
+function normalizarNome(valor: string): string {
+  return valor
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function semEdicao(valor: string): string {
+  return normalizarNome(valor.replace(/\([^)]*\)|\[[^\]]*\]/g, " "));
+}
+
+function escolherAlbum(itens: AlbumCatalogoRef[]): AlbumCatalogoRef {
+  return [...itens].sort(
+    (a, b) => a.album.length - b.album.length || a.slug.localeCompare(b.slug)
+  )[0]!;
+}
+
+/** Encontra o álbum da planilha correspondente ao rótulo salvo no perfil. */
+export function acharAlbumCatalogo(
+  rotulo: string,
+  catalogo: AlbumCatalogoRef[]
+): AlbumCatalogoRef | null {
+  const { artista, titulo } = partirRotuloMusical(rotulo);
+  const nomeAlbum = titulo ?? rotulo.trim();
+  const albumNorm = normalizarNome(nomeAlbum);
+  const albumBase = semEdicao(nomeAlbum);
+  if (!albumNorm) return null;
+
+  const artistaNorm = normalizarNome(artista);
+  const candidatos = titulo
+    ? catalogo.filter((item) => normalizarNome(item.banda) === artistaNorm)
+    : catalogo;
+
+  const exatos = candidatos.filter(
+    (item) => normalizarNome(item.album) === albumNorm
+  );
+  if (exatos.length === 1 || (titulo && exatos.length > 0)) {
+    return escolherAlbum(exatos);
+  }
+  if (!titulo && exatos.length > 1) return null;
+
+  const aproximados = candidatos.filter((item) => {
+    const base = semEdicao(item.album);
+    return Boolean(base) && Boolean(albumBase) && base === albumBase;
+  });
+  if (aproximados.length === 1 || (titulo && aproximados.length > 0)) {
+    return escolherAlbum(aproximados);
+  }
+  return null;
+}
+
+export function mediaDasNotas(notas: number[]): number | null {
+  if (!notas.length) return null;
+  const soma = notas.reduce((acc, nota) => acc + nota, 0);
+  return Math.round((soma / notas.length) * 10) / 10;
 }
 
 export function limparTopLista(arr: unknown): string[] {

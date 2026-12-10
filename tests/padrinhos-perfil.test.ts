@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  acharAlbumCatalogo,
   fotoValida,
   iniciaisNome,
   lerRedes,
   limparTopLista,
+  mediaDasNotas,
   normalizarLink,
+  partirRotuloMusical,
   prepararRedes,
 } from "@/lib/padrinhos-perfil-shared";
 import { sugestoesDeezer } from "@/lib/deezer-busca";
@@ -125,6 +128,37 @@ describe("perfil dos padrinhos", () => {
         "iron maiden"
       ).map((item) => item.rotulo)
     ).toEqual(["Iron Maiden"]);
+  });
+
+  it("calcula a média das notas com uma casa decimal", () => {
+    expect(mediaDasNotas([])).toBeNull();
+    expect(mediaDasNotas([10, 8.5, 7])).toBe(8.5);
+    expect(mediaDasNotas([10, 9])).toBe(9.5);
+  });
+
+  it("liga álbum do perfil ao review da planilha quando existir", () => {
+    const catalogo = [
+      {
+        slug: "pink-floyd-the-wall",
+        banda: "Pink Floyd",
+        album: "The Wall",
+      },
+      {
+        slug: "queen-flash-gordon",
+        banda: "Queen",
+        album: "Flash Gordon",
+      },
+    ];
+    expect(partirRotuloMusical("Pink Floyd — The Wall")).toEqual({
+      artista: "Pink Floyd",
+      titulo: "The Wall",
+    });
+    expect(
+      acharAlbumCatalogo("Pink Floyd — The Wall (2011 Remaster)", catalogo)?.slug
+    ).toBe("pink-floyd-the-wall");
+    expect(
+      acharAlbumCatalogo("Iron Maiden — The Number of the Beast", catalogo)
+    ).toBeNull();
   });
 
   it("valida payload do perfil", () => {

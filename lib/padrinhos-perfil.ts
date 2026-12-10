@@ -1,9 +1,12 @@
 import { getSupabase } from "./supabase";
 import {
+  acharAlbumCatalogo,
   colunaPerfilAusente,
   ehUuid,
   lerRedes,
+  mediaDasNotas,
   TOP_LIMITE,
+  type AlbumCatalogoRef,
   type AlbumNotaPadrinho,
   type PadrinhoPerfilEditavel,
   type PadrinhoPerfilPublico,
@@ -39,6 +42,29 @@ function asStringArray(v: unknown): string[] {
 
 function asTopLista(v: unknown): string[] {
   return asStringArray(v).slice(0, TOP_LIMITE);
+}
+
+async function listarAlbunsCatalogo(): Promise<AlbumCatalogoRef[]> {
+  const supabase = getSupabase();
+  const out: AlbumCatalogoRef[] = [];
+  let from = 0;
+  const pageSize = 1000;
+  for (;;) {
+    const { data, error } = await supabase
+      .from("albuns")
+      .select("slug, banda, album")
+      .eq("ativo", true)
+      .range(from, from + pageSize - 1);
+    if (error || !data?.length) break;
+    for (const row of data) {
+      if (row.slug && row.banda && row.album) {
+        out.push({ slug: row.slug, banda: row.banda, album: row.album });
+      }
+    }
+    if (data.length < pageSize) break;
+    from += pageSize;
+  }
+  return out;
 }
 
 function asRedes(v: unknown): RedesSociais {
@@ -253,16 +279,23 @@ export async function carregarPerfilPublico(
   const albuns_menor =
     menor_nota == null ? [] : albuns.filter((a) => a.nota === menor_nota);
 
+  const top_albuns = asTopLista(padrinho.top_albuns);
+  const catalogo = top_albuns.length ? await listarAlbunsCatalogo() : [];
+
   return {
     id: padrinho.id,
     nome: padrinho.nome,
     foto_url: padrinho.foto_url ?? null,
     redes: asRedes(padrinho.redes),
     top_bandas: asTopLista(padrinho.top_bandas),
-    top_albuns: asTopLista(padrinho.top_albuns),
+    top_albuns,
+    top_albuns_slug: top_albuns.map(
+      (item) => acharAlbumCatalogo(item, catalogo)?.slug ?? null
+    ),
     top_musicas: asTopLista(padrinho.top_musicas),
     criado_em: padrinho.criado_em,
     qtd_notas: albuns.length,
+    media_notas: mediaDasNotas(albuns.map((a) => a.nota)),
     maior_nota,
     menor_nota,
     albuns_maior,

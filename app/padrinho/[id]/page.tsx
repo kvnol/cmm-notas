@@ -10,6 +10,8 @@ import {
   carregarPerfilPublico,
   type AlbumNotaPadrinho,
 } from "@/lib/padrinhos-perfil";
+import { catalogHref } from "@/lib/catalog-url";
+import { partirRotuloMusical } from "@/lib/padrinhos-perfil-shared";
 import { pageTitle } from "@/lib/page-title";
 import { supabaseConfigured } from "@/lib/supabase";
 
@@ -32,18 +34,53 @@ export async function generateMetadata({
   };
 }
 
-function TopLista({ titulo, itens }: { titulo: string; itens: string[] }) {
+const linkClass = "transition hover:text-cmm-red";
+
+type ItemTop = {
+  texto: string;
+  href: string | null;
+  artista: string | null;
+  titulo: string | null;
+  ligarArtista: boolean;
+};
+
+function TopLista({ titulo, itens }: { titulo: string; itens: ItemTop[] }) {
   if (!itens.length) return null;
   return (
     <section className="rounded-lg border border-cmm-border bg-cmm-card p-4">
       <h2 className="font-display text-xl tracking-wide">{titulo}</h2>
       <ol className="mt-3 space-y-1.5">
         {itens.map((item, i) => (
-          <li key={`${item}-${i}`} className="flex gap-2 text-sm">
+          <li key={`${item.texto}-${i}`} className="flex gap-2 text-sm">
             <span className="w-5 shrink-0 font-display text-cmm-muted">
               {i + 1}
             </span>
-            <span>{item}</span>
+            <span className="min-w-0">
+              {item.ligarArtista && item.artista && item.titulo ? (
+                <>
+                  <Link
+                    href={catalogHref({ banda: item.artista })}
+                    className={linkClass}
+                  >
+                    {item.artista}
+                  </Link>
+                  {" — "}
+                  {item.href ? (
+                    <Link href={item.href} className={linkClass}>
+                      {item.titulo}
+                    </Link>
+                  ) : (
+                    item.titulo
+                  )}
+                </>
+              ) : item.href ? (
+                <Link href={item.href} className={linkClass}>
+                  {item.texto}
+                </Link>
+              ) : (
+                item.texto
+              )}
+            </span>
           </li>
         ))}
       </ol>
@@ -51,11 +88,25 @@ function TopLista({ titulo, itens }: { titulo: string; itens: string[] }) {
   );
 }
 
-function nomesAlbuns(albuns: AlbumNotaPadrinho[]): string {
-  return albuns
-    .slice(0, 3)
-    .map((a) => `${a.banda} — ${a.album}`)
-    .join(" · ");
+function AlbunsDaNota({ albuns }: { albuns: AlbumNotaPadrinho[] }) {
+  const visiveis = albuns.slice(0, 3);
+  return (
+    <p className="mt-1 text-xs text-cmm-muted">
+      {visiveis.map((a, i) => (
+        <span key={`${a.slug}-${i}`}>
+          {i > 0 ? " · " : ""}
+          <Link href={catalogHref({ banda: a.banda })} className={linkClass}>
+            {a.banda}
+          </Link>
+          {" — "}
+          <Link href={`/album/${a.slug}`} className={linkClass}>
+            {a.album}
+          </Link>
+        </span>
+      ))}
+      {albuns.length > 3 ? ` · +${albuns.length - 3}` : ""}
+    </p>
+  );
 }
 
 export default async function PadrinhoPerfilPage({ params }: PageProps) {
@@ -122,7 +173,7 @@ export default async function PadrinhoPerfilPage({ params }: PageProps) {
           </div>
         </div>
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+        <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div className="rounded-lg border border-cmm-border bg-cmm-card p-4">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-cmm-muted">
               Notas dadas
@@ -133,18 +184,21 @@ export default async function PadrinhoPerfilPage({ params }: PageProps) {
           </div>
           <div className="rounded-lg border border-cmm-border bg-cmm-card p-4">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-cmm-muted">
+              Média das notas
+            </p>
+            <p className="mt-1 font-display text-3xl text-cmm-red">
+              {perfil.media_notas != null ? perfil.media_notas.toFixed(1) : "—"}
+            </p>
+          </div>
+          <div className="rounded-lg border border-cmm-border bg-cmm-card p-4">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-cmm-muted">
               Maior nota
             </p>
             <p className="mt-1 font-display text-3xl text-cmm-red">
               {perfil.maior_nota != null ? perfil.maior_nota.toFixed(1) : "—"}
             </p>
             {perfil.albuns_maior.length > 0 && (
-              <p className="mt-1 text-xs text-cmm-muted">
-                {nomesAlbuns(perfil.albuns_maior)}
-                {perfil.albuns_maior.length > 3
-                  ? ` · +${perfil.albuns_maior.length - 3}`
-                  : ""}
-              </p>
+              <AlbunsDaNota albuns={perfil.albuns_maior} />
             )}
           </div>
           <div className="rounded-lg border border-cmm-border bg-cmm-card p-4">
@@ -155,12 +209,7 @@ export default async function PadrinhoPerfilPage({ params }: PageProps) {
               {perfil.menor_nota != null ? perfil.menor_nota.toFixed(1) : "—"}
             </p>
             {perfil.albuns_menor.length > 0 && (
-              <p className="mt-1 text-xs text-cmm-muted">
-                {nomesAlbuns(perfil.albuns_menor)}
-                {perfil.albuns_menor.length > 3
-                  ? ` · +${perfil.albuns_menor.length - 3}`
-                  : ""}
-              </p>
+              <AlbunsDaNota albuns={perfil.albuns_menor} />
             )}
           </div>
         </div>
@@ -169,9 +218,43 @@ export default async function PadrinhoPerfilPage({ params }: PageProps) {
           perfil.top_albuns.length > 0 ||
           perfil.top_musicas.length > 0) && (
           <div className="mt-8 grid gap-4 md:grid-cols-3">
-            <TopLista titulo="Top 5 bandas" itens={perfil.top_bandas} />
-            <TopLista titulo="Top 5 álbuns" itens={perfil.top_albuns} />
-            <TopLista titulo="Top 5 músicas" itens={perfil.top_musicas} />
+            <TopLista
+              titulo="Top 5 bandas"
+              itens={perfil.top_bandas.map((texto) => ({
+                texto,
+                href: catalogHref({ banda: texto }),
+                artista: null,
+                titulo: null,
+                ligarArtista: false,
+              }))}
+            />
+            <TopLista
+              titulo="Top 5 álbuns"
+              itens={perfil.top_albuns.map((texto, i) => {
+                const partes = partirRotuloMusical(texto);
+                const slug = perfil.top_albuns_slug[i] ?? null;
+                return {
+                  texto,
+                  href: slug ? `/album/${slug}` : null,
+                  artista: partes.artista,
+                  titulo: partes.titulo,
+                  ligarArtista: Boolean(partes.titulo),
+                };
+              })}
+            />
+            <TopLista
+              titulo="Top 5 músicas"
+              itens={perfil.top_musicas.map((texto) => {
+                const partes = partirRotuloMusical(texto);
+                return {
+                  texto,
+                  href: null,
+                  artista: partes.artista,
+                  titulo: partes.titulo,
+                  ligarArtista: Boolean(partes.titulo),
+                };
+              })}
+            />
           </div>
         )}
 
@@ -187,26 +270,31 @@ export default async function PadrinhoPerfilPage({ params }: PageProps) {
             <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
               {perfil.albuns.map((a) => (
                 <li key={`${a.slug}-${a.atualizado_em}`}>
-                  <Link
-                    href={`/album/${a.slug}`}
-                    className="flex h-full flex-col overflow-hidden rounded-lg border border-cmm-border bg-cmm-card transition hover:border-cmm-red/70"
-                  >
-                    <AlbumCover
-                      src={a.capa_url}
-                      alt={`Capa de ${a.album} — ${a.banda}`}
-                    />
+                  <div className="flex h-full flex-col overflow-hidden rounded-lg border border-cmm-border bg-cmm-card transition hover:border-cmm-red/70">
+                    <Link href={`/album/${a.slug}`}>
+                      <AlbumCover
+                        src={a.capa_url}
+                        alt={`Capa de ${a.album} — ${a.banda}`}
+                      />
+                    </Link>
                     <div className="flex flex-1 flex-col p-3">
-                      <p className="truncate font-display text-base tracking-wide">
+                      <Link
+                        href={catalogHref({ banda: a.banda })}
+                        className="truncate font-display text-base tracking-wide transition hover:text-cmm-red"
+                      >
                         {a.banda}
-                      </p>
-                      <p className="truncate text-xs text-cmm-muted">
+                      </Link>
+                      <Link
+                        href={`/album/${a.slug}`}
+                        className="truncate text-xs text-cmm-muted transition hover:text-cmm-text"
+                      >
                         {a.album}
-                      </p>
+                      </Link>
                       <p className="mt-auto pt-2 font-display text-xl text-cmm-red">
                         {a.nota.toFixed(1)}
                       </p>
                     </div>
-                  </Link>
+                  </div>
                 </li>
               ))}
             </ul>
