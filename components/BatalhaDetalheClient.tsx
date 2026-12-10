@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { nomeRodada } from "@/lib/batalhas";
+import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import { useAuthModal } from "./AuthProvider";
 import { useToast } from "./Toast";
 
@@ -38,6 +39,7 @@ type Detalhe = {
     criador_id: string;
   };
   criador_nome: string;
+  criador_id?: string;
   confrontos: Confronto[];
   podio: Array<{
     id: string;
@@ -262,6 +264,7 @@ export function BatalhaDetalheClient({ slug, autenticado }: Props) {
   const [votantes, setVotantes] = useState<{
     titulo: string;
     nomes: string[];
+    pessoas: Array<{ id: string; nome: string }>;
   } | null>(null);
   const [editTitulo, setEditTitulo] = useState("");
   const [editando, setEditando] = useState(false);
@@ -365,7 +368,11 @@ export function BatalhaDetalheClient({ slug, autenticado }: Props) {
       toast(json.erro ?? "Erro ao listar votos.", "erro");
       return;
     }
-    setVotantes({ titulo: item.titulo, nomes: json.nomes ?? [] });
+    setVotantes({
+      titulo: item.titulo,
+      nomes: json.nomes ?? [],
+      pessoas: json.votantes ?? [],
+    });
   }
 
   async function salvarTitulo(e: React.FormEvent) {
@@ -487,7 +494,13 @@ export function BatalhaDetalheClient({ slug, autenticado }: Props) {
             </form>
           )}
           <p className="mt-2 text-sm text-cmm-muted">
-            Por {data.criador_nome}
+            Por{" "}
+            <Link
+              href={perfilHref(batalha.criador_id)}
+              className="transition hover:text-cmm-red"
+            >
+              {data.criador_nome}
+            </Link>
             {" · "}
             {rodadaAberta ? (
               <>
@@ -685,12 +698,27 @@ export function BatalhaDetalheClient({ slug, autenticado }: Props) {
             <h3 className="font-display text-xl tracking-wide">
               Votos · {votantes.titulo}
             </h3>
-            {votantes.nomes.length === 0 ? (
+            {(votantes.pessoas.length === 0 && votantes.nomes.length === 0) ? (
               <p className="mt-3 text-sm text-cmm-muted">Nenhum voto ainda.</p>
             ) : (
               <ul className="mt-3 space-y-1 text-sm">
-                {votantes.nomes.map((n) => (
-                  <li key={n}>{n}</li>
+                {(votantes.pessoas.length
+                  ? votantes.pessoas
+                  : votantes.nomes.map((nome) => ({ id: "", nome }))
+                ).map((p) => (
+                  <li key={p.id || p.nome}>
+                    {p.id ? (
+                      <Link
+                        href={perfilHref(p.id)}
+                        className="transition hover:text-cmm-red"
+                        onClick={() => setVotantes(null)}
+                      >
+                        {p.nome}
+                      </Link>
+                    ) : (
+                      p.nome
+                    )}
+                  </li>
                 ))}
               </ul>
             )}

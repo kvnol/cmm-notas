@@ -22,6 +22,31 @@ export const perfilSchema = z.object({
     .max(40, "Nome deve ter entre 2 e 40 caracteres."),
 });
 
+const topListaSchema = z
+  .array(z.string().trim().max(120, "Item do top 10 muito longo."))
+  .max(10, "O top 10 aceita no máximo 10 itens.")
+  .optional();
+
+export const perfilCompletoSchema = z.object({
+  nome: perfilSchema.shape.nome,
+  redes: z
+    .array(
+      z.object({
+        titulo: z.string().max(60, "Título do link muito longo."),
+        url: z.string().max(300, "Link muito longo."),
+      })
+    )
+    .max(20, "Você pode adicionar no máximo 20 links.")
+    .optional(),
+  top_bandas: topListaSchema,
+  top_albuns: topListaSchema,
+  top_musicas: topListaSchema,
+  /** data URL JPEG/PNG/WebP, ou null para remover */
+  foto: z
+    .union([z.string().max(450_000, "Foto muito grande."), z.null()])
+    .optional(),
+});
+
 export const notaSchema = z.object({
   nota: z
     .number({ invalid_type_error: "Nota deve ser um número." })

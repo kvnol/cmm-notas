@@ -1,4 +1,4 @@
-const SUFIXO = "CMM Notas";
+const SUFIXO = "Padrinhos CMM";
 
 /** Título absoluto da aba (evita template + race do App Router). */
 export function pageTitle(parte?: string | null): string {

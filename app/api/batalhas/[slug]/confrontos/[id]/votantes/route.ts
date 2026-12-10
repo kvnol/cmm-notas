@@ -56,8 +56,11 @@ export async function GET(req: Request, { params }: Ctx) {
       return NextResponse.json({ erro: "Item inválido." }, { status: 400 });
     }
 
-    const nomes = await listarVotantes(params.id, itemId);
-    return NextResponse.json({ nomes });
+    const votantes = await listarVotantes(params.id, itemId);
+    return NextResponse.json({
+      votantes,
+      nomes: votantes.map((v) => v.nome),
+    });
   } catch (e) {
     console.error(e);
     return NextResponse.json({ erro: "Erro interno." }, { status: 500 });

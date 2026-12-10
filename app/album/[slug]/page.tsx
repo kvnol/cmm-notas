@@ -9,6 +9,7 @@ import { Header } from "@/components/Header";
 import { ScoreBadge } from "@/components/ScoreBadge";
 import { VoteControl } from "@/components/VoteControl";
 import { VoteDistribution } from "@/components/VoteDistribution";
+import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import { getSession } from "@/lib/auth";
 import { catalogVoltarHref } from "@/lib/catalog-url";
 import { pageTitle } from "@/lib/page-title";
@@ -26,7 +27,7 @@ async function tituloAlbum(
   slug: string
 ): Promise<{ tab: string; description: string }> {
   if (!supabaseConfigured()) {
-    return { tab: pageTitle("Álbum"), description: "Álbum · CMM Notas" };
+    return { tab: pageTitle("Álbum"), description: "Álbum · Padrinhos CMM" };
   }
   try {
     const { data } = await getSupabase()
@@ -35,14 +36,14 @@ async function tituloAlbum(
       .eq("slug", slug)
       .maybeSingle();
     if (!data) {
-      return { tab: pageTitle("Álbum"), description: "Álbum · CMM Notas" };
+      return { tab: pageTitle("Álbum"), description: "Álbum · Padrinhos CMM" };
     }
     return {
       tab: pageTitle(`${data.banda} — ${data.album}`),
       description: `${data.album} de ${data.banda} · notas do podcast e dos padrinhos`,
     };
   } catch {
-    return { tab: pageTitle("Álbum"), description: "Álbum · CMM Notas" };
+    return { tab: pageTitle("Álbum"), description: "Álbum · Padrinhos CMM" };
   }
 }
 
@@ -81,14 +82,15 @@ async function carregar(slug: string): Promise<AlbumDetalhe | null> {
 
     const { data: votosRaw } = await supabase
       .from("votos")
-      .select("nota, atualizado_em, padrinhos(nome)")
+      .select("nota, atualizado_em, padrinho_id, padrinhos(id, nome)")
       .eq("album_id", album.id)
       .order("atualizado_em", { ascending: false });
 
     const votos: VotoPublico[] = (votosRaw ?? []).map((v) => {
-      const p = v.padrinhos as unknown as { nome: string } | null;
+      const p = v.padrinhos as unknown as { id?: string; nome: string } | null;
       return {
         nota: Number(v.nota),
+        padrinho_id: p?.id ?? v.padrinho_id ?? null,
         padrinho_nome: p?.nome ?? "Padrinho",
         atualizado_em: v.atualizado_em,
       };
@@ -210,10 +212,19 @@ export default async function AlbumPage({ params, searchParams }: PageProps) {
                 <ul className="mt-3 max-h-[480px] divide-y divide-cmm-border overflow-y-auto overscroll-contain rounded-lg border border-cmm-border">
                   {album.votos.map((v, i) => (
                     <li
-                      key={`${v.padrinho_nome}-${i}`}
+                      key={`${v.padrinho_id ?? v.padrinho_nome}-${i}`}
                       className="flex items-center justify-between px-4 py-2.5 text-sm"
                     >
-                      <span>{v.padrinho_nome}</span>
+                      {v.padrinho_id ? (
+                        <Link
+                          href={perfilHref(v.padrinho_id)}
+                          className="transition hover:text-cmm-red"
+                        >
+                          {v.padrinho_nome}
+                        </Link>
+                      ) : (
+                        <span>{v.padrinho_nome}</span>
+                      )}
                       <span className="font-display text-lg text-cmm-red">
                         {v.nota.toFixed(1)}
                       </span>

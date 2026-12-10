@@ -41,7 +41,12 @@ create table if not exists public.padrinhos (
   telefone text not null unique, -- somente dígitos E.164 BR, ex.: 5511999998888
   ativo boolean not null default true,
   criado_em timestamptz not null default now(),
-  ultimo_acesso_em timestamptz
+  ultimo_acesso_em timestamptz,
+  foto_url text,
+  redes jsonb not null default '{}'::jsonb,
+  top_bandas text[] not null default '{}',
+  top_albuns text[] not null default '{}',
+  top_musicas text[] not null default '{}'
 );
 
 create index if not exists padrinhos_telefone_idx on public.padrinhos (telefone);
@@ -60,6 +65,7 @@ create table if not exists public.votos (
 
 create index if not exists votos_album_idx on public.votos (album_id);
 create index if not exists votos_padrinho_idx on public.votos (padrinho_id);
+create index if not exists votos_atualizado_em_idx on public.votos (atualizado_em desc);
 
 -- View com estatísticas dos padrinhos
 drop view if exists public.albuns_com_stats;

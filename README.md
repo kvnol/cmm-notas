@@ -1,4 +1,4 @@
-# CMM Notas
+# Padrinhos CMM
 
 Sistema de notas dos **Padrinhos** do podcast [Crazy Metal Mind](https://crazymetalmind.com).  
 Catálogo de álbuns com a nota do podcast (planilha), média dos padrinhos e votação (1 voto por álbum, editável).
@@ -39,6 +39,7 @@ cp .env.example .env.local
    - vários gêneros por álbum → `supabase/migrate-generos-array.sql`
    - batalhas → `supabase/migrate-batalhas.sql`
      (se já rodou a versão antiga: também `supabase/migrate-batalhas-final-tripla.sql`)
+   - perfil dos padrinhos → `supabase/migrate-padrinhos-perfil.sql`
 6. Em **Project Settings → API**, copie:
    - **Project URL** → vai em `SUPABASE_URL`
    - **service_role** (`secret`) → vai em `SUPABASE_SERVICE_ROLE_KEY`  
@@ -114,7 +115,7 @@ Checklist rápido:
 1. Catálogo lista álbuns com notas do podcast.
 2. Clique em um álbum → **Dar minha nota** → modal de telefone.
 3. Primeiro acesso: nome (+ `ACCESS_CODE` se configurado) → conta criada e voto salvo.
-4. Header → nome → **Meu perfil** (editar nome) / **Sair**.
+4. Header → **Perfil** (foto, redes, tops) / nome → **Sair**.
 5. `/admin` com `ADMIN_SECRET` → abas Sync, Capas e Padrinhos.
 
 Testes e build:

@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { catalogHref } from "@/lib/catalog-url";
+import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import {
   contar,
   listarMediasBaixas,
@@ -279,9 +280,12 @@ function PadrinhoBlock({
                 {i + 1}
               </span>
               <span className="min-w-0">
-                <span className="block truncate text-sm text-cmm-text">
+                <Link
+                  href={perfilHref(p.id)}
+                  className="block truncate text-sm text-cmm-text transition hover:text-cmm-red"
+                >
                   {p.nome}
-                </span>
+                </Link>
                 {valor === "media" ? (
                   <span className="text-xs text-cmm-muted">
                     {p.qtd} {p.qtd === 1 ? "nota" : "notas"}

@@ -46,14 +46,15 @@ export async function GET(
 
     const { data: votosRaw } = await supabase
       .from("votos")
-      .select("nota, atualizado_em, padrinhos(nome)")
+      .select("nota, atualizado_em, padrinho_id, padrinhos(id, nome)")
       .eq("album_id", album.id)
       .order("atualizado_em", { ascending: false });
 
     const votos: VotoPublico[] = (votosRaw ?? []).map((v) => {
-      const p = v.padrinhos as unknown as { nome: string } | null;
+      const p = v.padrinhos as unknown as { id?: string; nome: string } | null;
       return {
         nota: Number(v.nota),
+        padrinho_id: p?.id ?? v.padrinho_id ?? null,
         padrinho_nome: p?.nome ?? "Padrinho",
         atualizado_em: v.atualizado_em,
       };

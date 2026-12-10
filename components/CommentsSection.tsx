@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useId, useState } from "react";
 import { useAuthModal } from "./AuthProvider";
 import { markdownLiteParaHtml } from "@/lib/markdown-lite";
 import type { ComentarioDTO } from "@/lib/comentarios";
+import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import { useToast } from "./Toast";
 
 type Ordem = "recentes" | "antigos" | "relevantes";
@@ -325,9 +327,12 @@ function CommentItem({
         />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-cmm-muted">
-            <span className="font-medium text-cmm-text">
+            <Link
+              href={perfilHref(local.padrinho_id)}
+              className="font-medium text-cmm-text transition hover:text-cmm-red"
+            >
               {local.padrinho_nome}
-            </span>
+            </Link>
             <time dateTime={local.criado_em}>
               {new Date(local.criado_em).toLocaleString("pt-BR")}
             </time>

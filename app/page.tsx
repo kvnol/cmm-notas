@@ -1,8 +1,13 @@
 import { Suspense } from "react";
 import { CatalogClient } from "@/components/CatalogClient";
 import { Header } from "@/components/Header";
+import { UltimosPadrinhos } from "@/components/UltimosPadrinhos";
 import { getSession } from "@/lib/auth";
-import { getSupabase } from "@/lib/supabase";
+import {
+  listarUltimosPadrinhosNota,
+  type PadrinhoResumo,
+} from "@/lib/padrinhos-perfil";
+import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import type { AlbumStats } from "@/lib/types";
 
 export const revalidate = 60;
@@ -50,9 +55,21 @@ async function carregarInicial(): Promise<{
   }
 }
 
+async function carregarUltimos(): Promise<PadrinhoResumo[]> {
+  if (!supabaseConfigured()) return [];
+  try {
+    return await listarUltimosPadrinhosNota();
+  } catch {
+    return [];
+  }
+}
+
 export default async function HomePage() {
   const session = await getSession();
-  const inicial = await carregarInicial();
+  const [inicial, ultimos] = await Promise.all([
+    carregarInicial(),
+    carregarUltimos(),
+  ]);
 
   return (
     <>
@@ -61,6 +78,7 @@ export default async function HomePage() {
           session ? { id: session.sub, nome: session.nome } : null
         }
       />
+      <UltimosPadrinhos itens={ultimos} />
       <main>
         <Suspense
           fallback={

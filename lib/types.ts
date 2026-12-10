@@ -18,6 +18,7 @@ export type AlbumStats = {
 
 export type VotoPublico = {
   nota: number;
+  padrinho_id: string | null;
   padrinho_nome: string;
   atualizado_em: string;
 };

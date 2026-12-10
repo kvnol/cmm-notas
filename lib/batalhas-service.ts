@@ -652,11 +652,11 @@ export async function registrarVoto(opts: {
 export async function listarVotantes(
   confrontoId: string,
   itemId: string
-): Promise<string[]> {
+): Promise<Array<{ id: string; nome: string }>> {
   const supabase = getSupabase();
   const { data, error } = await supabase
     .from("batalha_votos")
-    .select("padrinho_id, padrinhos(nome)")
+    .select("padrinho_id, padrinhos(id, nome)")
     .eq("confronto_id", confrontoId)
     .eq("item_id", itemId);
 
@@ -667,8 +667,11 @@ export async function listarVotantes(
 
   return (data ?? [])
     .map((r) => {
-      const p = r.padrinhos as unknown as { nome: string } | null;
-      return p?.nome ?? "Padrinho";
+      const p = r.padrinhos as unknown as { id?: string; nome: string } | null;
+      return {
+        id: p?.id ?? r.padrinho_id,
+        nome: p?.nome ?? "Padrinho",
+      };
     })
-    .sort((a, b) => a.localeCompare(b, "pt-BR"));
+    .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 }

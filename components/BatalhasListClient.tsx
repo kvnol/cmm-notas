@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { nomeRodada } from "@/lib/batalhas";
+import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import { useAuthModal } from "./AuthProvider";
 import { useToast } from "./Toast";
 
@@ -14,6 +15,7 @@ type BatalhaLista = {
   rodada_atual: number;
   encerramento_em: string;
   criado_em: string;
+  criador_id: string;
   criador_nome: string;
 };
 
@@ -108,34 +110,46 @@ export function BatalhasListClient({ autenticado }: Props) {
           </p>
         )}
         {batalhas.map((b) => (
-          <Link
+          <div
             key={b.id}
-            href={`/batalhas/${b.slug}`}
-            className="block rounded-lg border border-cmm-border bg-cmm-card p-4 transition hover:border-cmm-red"
+            className="rounded-lg border border-cmm-border bg-cmm-card p-4 transition hover:border-cmm-red"
           >
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <h2 className="font-display text-2xl tracking-wide text-cmm-text">
-                {b.titulo}
-              </h2>
-              <span
-                className={`rounded px-2 py-0.5 text-xs font-medium ${
-                  b.status === "ativa"
-                    ? "bg-cmm-red/20 text-cmm-red"
-                    : "bg-cmm-border/40 text-cmm-muted"
-                }`}
-              >
-                {b.status === "ativa" ? "Ativa" : "Encerrada"}
-              </span>
-            </div>
-            <p className="mt-2 text-sm text-cmm-muted">
-              {b.status === "ativa"
-                ? `${nomeRodada(b.rodada_atual)} · encerra ${formatarData(b.encerramento_em)}`
-                : `Encerrada · ${formatarData(b.encerramento_em)}`}
-            </p>
+            <Link href={`/batalhas/${b.slug}`} className="block">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <h2 className="font-display text-2xl tracking-wide text-cmm-text">
+                  {b.titulo}
+                </h2>
+                <span
+                  className={`rounded px-2 py-0.5 text-xs font-medium ${
+                    b.status === "ativa"
+                      ? "bg-cmm-red/20 text-cmm-red"
+                      : "bg-cmm-border/40 text-cmm-muted"
+                  }`}
+                >
+                  {b.status === "ativa" ? "Ativa" : "Encerrada"}
+                </span>
+              </div>
+              <p className="mt-2 text-sm text-cmm-muted">
+                {b.status === "ativa"
+                  ? `${nomeRodada(b.rodada_atual)} · encerra ${formatarData(b.encerramento_em)}`
+                  : `Encerrada · ${formatarData(b.encerramento_em)}`}
+              </p>
+            </Link>
             <p className="mt-1 text-xs text-cmm-muted">
-              Por {b.criador_nome} · {formatarData(b.criado_em)}
+              Por{" "}
+              {b.criador_id ? (
+                <Link
+                  href={perfilHref(b.criador_id)}
+                  className="transition hover:text-cmm-red"
+                >
+                  {b.criador_nome}
+                </Link>
+              ) : (
+                b.criador_nome
+              )}{" "}
+              · {formatarData(b.criado_em)}
             </p>
-          </Link>
+          </div>
         ))}
       </div>
     </div>
