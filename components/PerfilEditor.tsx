@@ -7,10 +7,13 @@ import {
   MAX_LINKS_REDE,
   MAX_TITULO_REDE,
   MAX_URL_REDE,
+  TOP_LIMITE,
   perfilHref,
   type LinkRede,
   type PadrinhoPerfilEditavel,
 } from "@/lib/padrinhos-perfil-shared";
+import type { TipoBuscaDeezer } from "@/lib/deezer-busca";
+import { DeezerAutocomplete } from "./DeezerAutocomplete";
 import { PadrinhoAvatar } from "./PadrinhoAvatar";
 import { useToast } from "./Toast";
 
@@ -30,8 +33,8 @@ function linhasDe(redes: LinkRede[]): LinhaRede[] {
 
 function slots(lista: string[]): string[] {
   const next = [...lista];
-  while (next.length < 10) next.push("");
-  return next.slice(0, 10);
+  while (next.length < TOP_LIMITE) next.push("");
+  return next.slice(0, TOP_LIMITE);
 }
 
 async function redimensionarFoto(file: File): Promise<string> {
@@ -55,11 +58,13 @@ function TopEditor({
   valores,
   onChange,
   placeholder,
+  tipo,
 }: {
   titulo: string;
   valores: string[];
   onChange: (next: string[]) => void;
   placeholder: string;
+  tipo: TipoBuscaDeezer;
 }) {
   function setAt(i: number, value: string) {
     const next = [...valores];
@@ -80,19 +85,32 @@ function TopEditor({
   return (
     <fieldset className="space-y-2">
       <legend className="font-display text-xl tracking-wide">{titulo}</legend>
+      <p className="text-xs text-cmm-muted">
+        Busque no Deezer e escolha o resultado para cadastrar o nome certo.
+      </p>
       <ol className="space-y-1.5">
         {valores.map((v, i) => (
           <li key={i} className="flex items-center gap-1.5">
             <span className="w-6 shrink-0 text-right font-display text-sm text-cmm-muted">
               {i + 1}
             </span>
-            <input
+            <DeezerAutocomplete
+              tipo={tipo}
               value={v}
-              onChange={(e) => setAt(i, e.target.value)}
-              maxLength={120}
+              onChange={(next) => setAt(i, next)}
               placeholder={placeholder}
-              className="min-w-0 flex-1 rounded border border-cmm-border bg-cmm-bg px-2 py-1.5 text-sm"
+              label={`${titulo}, posição ${i + 1}`}
             />
+            {v && (
+              <button
+                type="button"
+                onClick={() => setAt(i, "")}
+                className="rounded border border-cmm-border px-1.5 py-1 text-xs text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
+                aria-label={`Limpar item ${i + 1}`}
+              >
+                ×
+              </button>
+            )}
             <button
               type="button"
               onClick={() => mover(i, -1)}
@@ -326,22 +344,25 @@ export function PerfilEditor({ inicial }: Props) {
       </fieldset>
 
       <TopEditor
-        titulo="Top 10 bandas"
+        titulo="Top 5 bandas"
         valores={topBandas}
         onChange={setTopBandas}
-        placeholder="Nome da banda"
+        placeholder="Buscar banda no Deezer"
+        tipo="banda"
       />
       <TopEditor
-        titulo="Top 10 álbuns"
+        titulo="Top 5 álbuns"
         valores={topAlbuns}
         onChange={setTopAlbuns}
-        placeholder="Banda — Álbum"
+        placeholder="Buscar álbum no Deezer"
+        tipo="album"
       />
       <TopEditor
-        titulo="Top 10 músicas"
+        titulo="Top 5 músicas"
         valores={topMusicas}
         onChange={setTopMusicas}
-        placeholder="Banda — Música"
+        placeholder="Buscar música no Deezer"
+        tipo="musica"
       />
 
       <button

@@ -3,6 +3,7 @@ import {
   colunaPerfilAusente,
   ehUuid,
   lerRedes,
+  TOP_LIMITE,
   type AlbumNotaPadrinho,
   type PadrinhoPerfilEditavel,
   type PadrinhoPerfilPublico,
@@ -17,6 +18,7 @@ export {
   iniciaisNome,
   lerRedes,
   limparTopLista,
+  TOP_LIMITE,
   normalizarLink,
   perfilHref,
   prepararRedes,
@@ -33,6 +35,10 @@ export type {
 function asStringArray(v: unknown): string[] {
   if (!Array.isArray(v)) return [];
   return v.filter((x): x is string => typeof x === "string" && x.trim().length > 0);
+}
+
+function asTopLista(v: unknown): string[] {
+  return asStringArray(v).slice(0, TOP_LIMITE);
 }
 
 function asRedes(v: unknown): RedesSociais {
@@ -252,9 +258,9 @@ export async function carregarPerfilPublico(
     nome: padrinho.nome,
     foto_url: padrinho.foto_url ?? null,
     redes: asRedes(padrinho.redes),
-    top_bandas: asStringArray(padrinho.top_bandas),
-    top_albuns: asStringArray(padrinho.top_albuns),
-    top_musicas: asStringArray(padrinho.top_musicas),
+    top_bandas: asTopLista(padrinho.top_bandas),
+    top_albuns: asTopLista(padrinho.top_albuns),
+    top_musicas: asTopLista(padrinho.top_musicas),
     criado_em: padrinho.criado_em,
     qtd_notas: albuns.length,
     maior_nota,
@@ -301,8 +307,8 @@ export async function carregarPerfilEditavel(
     nome: data.nome,
     foto_url: data.foto_url ?? null,
     redes: asRedes(data.redes),
-    top_bandas: asStringArray(data.top_bandas),
-    top_albuns: asStringArray(data.top_albuns),
-    top_musicas: asStringArray(data.top_musicas),
+    top_bandas: asTopLista(data.top_bandas),
+    top_albuns: asTopLista(data.top_albuns),
+    top_musicas: asTopLista(data.top_musicas),
   };
 }

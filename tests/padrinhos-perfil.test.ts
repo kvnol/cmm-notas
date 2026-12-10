@@ -7,16 +7,17 @@ import {
   normalizarLink,
   prepararRedes,
 } from "@/lib/padrinhos-perfil-shared";
+import { sugestoesDeezer } from "@/lib/deezer-busca";
 import { perfilCompletoSchema } from "@/lib/validators";
 
 describe("perfil dos padrinhos", () => {
-  it("limpa top 10 e corta em 10 itens", () => {
+  it("limpa top 5 e corta em 5 itens", () => {
     expect(limparTopLista(["  Iron Maiden  ", "", 1, "Slayer"])).toEqual([
       "Iron Maiden",
       "Slayer",
     ]);
-    expect(limparTopLista(Array.from({ length: 12 }, (_, i) => `B${i}`))).toHaveLength(
-      10
+    expect(limparTopLista(Array.from({ length: 8 }, (_, i) => `B${i}`))).toHaveLength(
+      5
     );
   });
 
@@ -66,6 +67,64 @@ describe("perfil dos padrinhos", () => {
   it("iniciais do nome", () => {
     expect(iniciaisNome("Ana")).toBe("AN");
     expect(iniciaisNome("Ana Souza")).toBe("AS");
+  });
+
+  it("monta rótulos do Deezer para banda, álbum e música", () => {
+    expect(
+      sugestoesDeezer("banda", {
+        data: [
+          { id: 1, name: "Iron Maiden", picture_small: "https://cdn.example/iron.jpg" },
+          { id: 2, name: "Iron Maiden" },
+        ],
+      })
+    ).toEqual([
+      {
+        id: "banda-1",
+        rotulo: "Iron Maiden",
+        detalhe: null,
+        imagem: "https://cdn.example/iron.jpg",
+      },
+    ]);
+    expect(
+      sugestoesDeezer("album", {
+        data: [
+          {
+            id: 9,
+            title: "The Number of the Beast",
+            artist: { name: "Iron Maiden" },
+            cover_small: "https://cdn.example/beast.jpg",
+          },
+        ],
+      })[0]?.rotulo
+    ).toBe("Iron Maiden — The Number of the Beast");
+    expect(
+      sugestoesDeezer("musica", {
+        data: [
+          {
+            id: 3,
+            title: "Hallowed Be Thy Name",
+            artist: { name: "Iron Maiden" },
+            album: { title: "The Number of the Beast" },
+          },
+        ],
+      })[0]
+    ).toMatchObject({
+      rotulo: "Iron Maiden — Hallowed Be Thy Name",
+      detalhe: "The Number of the Beast",
+    });
+    expect(
+      sugestoesDeezer(
+        "banda",
+        {
+          data: [
+            { id: 1, name: "Iron Maiden" },
+            { id: 2, name: "Metallica" },
+            { id: 3, name: "Iron Savior" },
+          ],
+        },
+        "iron maiden"
+      ).map((item) => item.rotulo)
+    ).toEqual(["Iron Maiden"]);
   });
 
   it("valida payload do perfil", () => {

@@ -169,9 +169,9 @@ export default async function PadrinhoPerfilPage({ params }: PageProps) {
           perfil.top_albuns.length > 0 ||
           perfil.top_musicas.length > 0) && (
           <div className="mt-8 grid gap-4 md:grid-cols-3">
-            <TopLista titulo="Top 10 bandas" itens={perfil.top_bandas} />
-            <TopLista titulo="Top 10 álbuns" itens={perfil.top_albuns} />
-            <TopLista titulo="Top 10 músicas" itens={perfil.top_musicas} />
+            <TopLista titulo="Top 5 bandas" itens={perfil.top_bandas} />
+            <TopLista titulo="Top 5 álbuns" itens={perfil.top_albuns} />
+            <TopLista titulo="Top 5 músicas" itens={perfil.top_musicas} />
           </div>
         )}
 

@@ -23,8 +23,8 @@ export const perfilSchema = z.object({
 });
 
 const topListaSchema = z
-  .array(z.string().trim().max(120, "Item do top 10 muito longo."))
-  .max(10, "O top 10 aceita no máximo 10 itens.")
+  .array(z.string().trim().max(160, "Item do top 5 muito longo."))
+  .max(5, "O top 5 aceita no máximo 5 itens.")
   .optional();
 
 export const perfilCompletoSchema = z.object({

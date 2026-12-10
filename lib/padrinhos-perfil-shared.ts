@@ -1,3 +1,6 @@
+export const TOP_LIMITE = 5;
+export const TOP_ITEM_MAX = 160;
+
 export const MAX_LINKS_REDE = 20;
 export const MAX_TITULO_REDE = 60;
 export const MAX_URL_REDE = 300;
@@ -88,10 +91,10 @@ export function limparTopLista(arr: unknown): string[] {
   const out: string[] = [];
   for (const item of arr) {
     if (typeof item !== "string") continue;
-    const t = item.trim().slice(0, 120);
+    const t = item.trim().slice(0, TOP_ITEM_MAX);
     if (!t) continue;
     out.push(t);
-    if (out.length >= 10) break;
+    if (out.length >= TOP_LIMITE) break;
   }
   return out;
 }
