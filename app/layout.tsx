@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Bebas_Neue, Inter } from "next/font/google";
 import { AuthProvider } from "@/components/AuthProvider";
+import { AvisoSeguranca } from "@/components/AvisoSeguranca";
 import { ModoRandom } from "@/components/ModoRandom";
 import { ToastProvider } from "@/components/Toast";
 import "./globals.css";
@@ -38,6 +39,7 @@ export default function RootLayout({
       <body>
         <ToastProvider>
           <AuthProvider>
+            <AvisoSeguranca />
             {children}
             <ModoRandom />
           </AuthProvider>

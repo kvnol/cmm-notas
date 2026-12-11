@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { mascararTelefone } from "@/lib/telefone";
@@ -13,7 +14,7 @@ type Props = {
   onSuccess: () => void;
 };
 
-type Passo = "telefone" | "cadastro";
+type Passo = "telefone" | "cadastro" | "senha" | "totp";
 
 export function AuthModal({
   aberto,
@@ -25,6 +26,9 @@ export function AuthModal({
   const [telefone, setTelefone] = useState("");
   const [nome, setNome] = useState("");
   const [codigo, setCodigo] = useState("");
+  const [senha, setSenha] = useState("");
+  const [codigoTotp, setCodigoTotp] = useState("");
+  const [desafio, setDesafio] = useState("");
   const [exigeCodigo, setExigeCodigo] = useState(true);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -39,6 +43,9 @@ export function AuthModal({
     setTelefone("");
     setNome("");
     setCodigo("");
+    setSenha("");
+    setCodigoTotp("");
+    setDesafio("");
     setErro(null);
     setCarregando(false);
     const t = setTimeout(() => inputRef.current?.focus(), 50);
@@ -76,10 +83,34 @@ export function AuthModal({
   }
 
   async function aposAuth() {
+    try {
+      sessionStorage.removeItem("cmm_aviso_seguranca");
+    } catch {
+      /* ignore */
+    }
     await aplicarVotoPendente();
     toast("Bem-vindo!");
     onSuccess();
     router.refresh();
+  }
+
+  async function tratarLogin(data: {
+    precisa_senha?: boolean;
+    precisa_totp?: boolean;
+    desafio?: string;
+  }) {
+    if (data.precisa_senha) {
+      setPasso("senha");
+      setErro(null);
+      return false;
+    }
+    if (data.precisa_totp && data.desafio) {
+      setDesafio(data.desafio);
+      setPasso("totp");
+      setErro(null);
+      return false;
+    }
+    return true;
   }
 
   async function confirmarTelefone(e: React.FormEvent) {
@@ -98,7 +129,8 @@ export function AuthModal({
         return;
       }
       if (data.existe) {
-        await aposAuth();
+        const entrou = await tratarLogin(data);
+        if (entrou) await aposAuth();
         return;
       }
       setExigeCodigo(Boolean(data.exige_codigo));
@@ -129,6 +161,54 @@ export function AuthModal({
         setErro(data.erro ?? "Não foi possível concluir o cadastro.");
         return;
       }
+      const entrou = await tratarLogin(data);
+      if (entrou) await aposAuth();
+    } catch {
+      setErro("Falha de rede. Tente novamente.");
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  async function confirmarSenha(e: React.FormEvent) {
+    e.preventDefault();
+    setErro(null);
+    setCarregando(true);
+    try {
+      const res = await fetch("/api/auth/senha", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ telefone, senha }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErro(data.erro ?? "Não foi possível entrar.");
+        return;
+      }
+      const entrou = await tratarLogin(data);
+      if (entrou) await aposAuth();
+    } catch {
+      setErro("Falha de rede. Tente novamente.");
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  async function confirmarTotp(e: React.FormEvent) {
+    e.preventDefault();
+    setErro(null);
+    setCarregando(true);
+    try {
+      const res = await fetch("/api/auth/totp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ desafio, codigo: codigoTotp }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErro(data.erro ?? "Não foi possível confirmar o código.");
+        return;
+      }
       await aposAuth();
     } catch {
       setErro("Falha de rede. Tente novamente.");
@@ -136,6 +216,15 @@ export function AuthModal({
       setCarregando(false);
     }
   }
+
+  const descricao =
+    passo === "telefone"
+      ? "Informe seu telefone de padrinho."
+      : passo === "cadastro"
+        ? "Primeiro acesso: diga como quer aparecer e o código do grupo."
+        : passo === "senha"
+          ? "Esta conta tem senha. Informe-a para entrar."
+          : "Digite o código de 6 dígitos do Google Authenticator.";
 
   return (
     <div
@@ -159,11 +248,7 @@ export function AuthModal({
             >
               Entrar para votar
             </h2>
-            <p className="mt-1 text-sm text-cmm-muted">
-              {passo === "telefone"
-                ? "Informe seu telefone de padrinho."
-                : "Primeiro acesso: diga como quer aparecer e o código do grupo."}
-            </p>
+            <p className="mt-1 text-sm text-cmm-muted">{descricao}</p>
           </div>
           <button
             type="button"
@@ -175,7 +260,7 @@ export function AuthModal({
           </button>
         </div>
 
-        {passo === "telefone" ? (
+        {passo === "telefone" && (
           <form onSubmit={confirmarTelefone} className="mt-5 space-y-4">
             <label className="block text-xs text-cmm-muted">
               Telefone
@@ -205,7 +290,9 @@ export function AuthModal({
               {carregando ? "Verificando…" : "Continuar"}
             </button>
           </form>
-        ) : (
+        )}
+
+        {passo === "cadastro" && (
           <form onSubmit={confirmarCadastro} className="mt-5 space-y-4">
             <p className="text-xs text-cmm-muted">Telefone: {telefone}</p>
             <label className="block text-xs text-cmm-muted">
@@ -258,6 +345,105 @@ export function AuthModal({
                 className="flex-1 rounded bg-cmm-red py-2.5 text-sm font-medium text-white hover:bg-cmm-red-hover disabled:opacity-50"
               >
                 {carregando ? "Cadastrando…" : "Criar conta e entrar"}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {passo === "senha" && (
+          <form onSubmit={confirmarSenha} className="mt-5 space-y-4">
+            <p className="text-xs text-cmm-muted">Telefone: {telefone}</p>
+            <label className="block text-xs text-cmm-muted">
+              Senha
+              <input
+                type="password"
+                required
+                autoComplete="current-password"
+                value={senha}
+                onChange={(e) => setSenha(e.target.value)}
+                className="mt-1 w-full rounded border border-cmm-border bg-cmm-bg px-3 py-2.5 text-base text-cmm-text"
+                aria-label="Senha"
+                autoFocus
+              />
+            </label>
+            <Link
+              href="/recuperar-senha"
+              onClick={onClose}
+              className="inline-block text-sm text-cmm-muted hover:text-cmm-red"
+            >
+              Esqueci a senha
+            </Link>
+            {erro && (
+              <p className="text-sm text-red-300" role="alert">
+                {erro}
+              </p>
+            )}
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setPasso("telefone");
+                  setSenha("");
+                  setErro(null);
+                }}
+                className="rounded border border-cmm-border px-4 py-2.5 text-sm text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
+              >
+                Voltar
+              </button>
+              <button
+                type="submit"
+                disabled={carregando}
+                className="flex-1 rounded bg-cmm-red py-2.5 text-sm font-medium text-white hover:bg-cmm-red-hover disabled:opacity-50"
+              >
+                {carregando ? "Entrando…" : "Entrar"}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {passo === "totp" && (
+          <form onSubmit={confirmarTotp} className="mt-5 space-y-4">
+            <label className="block text-xs text-cmm-muted">
+              Código do autenticador
+              <input
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                required
+                pattern="[0-9]{6}"
+                maxLength={6}
+                value={codigoTotp}
+                onChange={(e) =>
+                  setCodigoTotp(e.target.value.replace(/\D/g, "").slice(0, 6))
+                }
+                className="mt-1 w-full rounded border border-cmm-border bg-cmm-bg px-3 py-2.5 text-base tracking-[0.3em] text-cmm-text"
+                aria-label="Código do Google Authenticator"
+                autoFocus
+              />
+            </label>
+            {erro && (
+              <p className="text-sm text-red-300" role="alert">
+                {erro}
+              </p>
+            )}
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setPasso("senha");
+                  setCodigoTotp("");
+                  setErro(null);
+                }}
+                className="rounded border border-cmm-border px-4 py-2.5 text-sm text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
+              >
+                Voltar
+              </button>
+              <button
+                type="submit"
+                disabled={carregando}
+                className="flex-1 rounded bg-cmm-red py-2.5 text-sm font-medium text-white hover:bg-cmm-red-hover disabled:opacity-50"
+              >
+                {carregando ? "Confirmando…" : "Confirmar"}
               </button>
             </div>
           </form>

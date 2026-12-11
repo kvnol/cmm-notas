@@ -47,12 +47,21 @@ create table if not exists public.padrinhos (
   top_bandas text[] not null default '{}',
   top_albuns text[] not null default '{}',
   top_musicas text[] not null default '{}',
-  nickname text
+  nickname text,
+  email text,
+  senha_hash text,
+  totp_secret text,
+  totp_pendente text,
+  totp_ativo boolean not null default false
 );
 
 create unique index if not exists padrinhos_nickname_unique
   on public.padrinhos (lower(nickname))
   where nickname is not null;
+
+create unique index if not exists padrinhos_email_unique
+  on public.padrinhos (lower(email))
+  where email is not null;
 
 create index if not exists padrinhos_telefone_idx on public.padrinhos (telefone);
 create index if not exists padrinhos_ativo_idx on public.padrinhos (ativo);
@@ -315,3 +324,20 @@ create trigger top_notas_atualizado_em
 alter table public.top_notas enable row level security;
 revoke all on public.top_notas from anon, authenticated;
 grant all on public.top_notas to service_role;
+
+-- Recuperação de senha por e-mail
+create table if not exists public.senha_recuperacao (
+  id uuid primary key default gen_random_uuid(),
+  padrinho_id uuid not null references public.padrinhos (id) on delete cascade,
+  token_hash text not null unique,
+  expira_em timestamptz not null,
+  usado_em timestamptz,
+  criado_em timestamptz not null default now()
+);
+
+create index if not exists senha_recuperacao_padrinho_idx
+  on public.senha_recuperacao (padrinho_id);
+
+alter table public.senha_recuperacao enable row level security;
+revoke all on public.senha_recuperacao from anon, authenticated;
+grant all on public.senha_recuperacao to service_role;

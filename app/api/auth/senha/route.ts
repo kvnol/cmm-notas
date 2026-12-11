@@ -1,0 +1,94 @@
+import { NextResponse } from "next/server";
+import { criarDesafioTotp } from "@/lib/auth";
+import { criarSessaoResposta, ipFrom } from "@/lib/auth-helpers";
+import { checarRateLimit } from "@/lib/rate-limit";
+import { colunaSegurancaAusente } from "@/lib/seguranca";
+import { senhaConfere } from "@/lib/senha";
+import { getSupabase, supabaseConfigured } from "@/lib/supabase";
+import { normalizarTelefone } from "@/lib/telefone";
+
+export const dynamic = "force-dynamic";
+
+export async function POST(req: Request) {
+  try {
+    if (!supabaseConfigured()) {
+      return NextResponse.json(
+        { erro: "Supabase não configurado." },
+        { status: 503 }
+      );
+    }
+
+    const rl = checarRateLimit(ipFrom(req));
+    if (!rl.ok) {
+      return NextResponse.json(
+        { erro: "Muitas tentativas. Aguarde alguns minutos." },
+        { status: 429 }
+      );
+    }
+
+    const body = (await req.json()) as { telefone?: unknown; senha?: unknown };
+    const telefone =
+      typeof body.telefone === "string"
+        ? normalizarTelefone(body.telefone)
+        : null;
+    const senha = typeof body.senha === "string" ? body.senha : "";
+
+    if (!telefone || !senha) {
+      return NextResponse.json(
+        { erro: "Informe telefone e senha." },
+        { status: 400 }
+      );
+    }
+
+    const supabase = getSupabase();
+    const { data: padrinho, error } = await supabase
+      .from("padrinhos")
+      .select("id, nome, telefone, ativo, senha_hash, totp_ativo")
+      .eq("telefone", telefone)
+      .maybeSingle();
+
+    if (error) {
+      console.error(error);
+      if (colunaSegurancaAusente(error)) {
+        return NextResponse.json(
+          {
+            erro: "Rode supabase/migrate-seguranca.sql no banco para usar senha no login.",
+          },
+          { status: 503 }
+        );
+      }
+      return NextResponse.json(
+        { erro: "Não foi possível entrar." },
+        { status: 500 }
+      );
+    }
+
+    if (!padrinho || !padrinho.ativo || !padrinho.senha_hash) {
+      return NextResponse.json(
+        { erro: "Telefone ou senha inválidos." },
+        { status: 401 }
+      );
+    }
+
+    const ok = await senhaConfere(senha, padrinho.senha_hash);
+    if (!ok) {
+      return NextResponse.json(
+        { erro: "Telefone ou senha inválidos." },
+        { status: 401 }
+      );
+    }
+
+    if (padrinho.totp_ativo) {
+      const desafio = await criarDesafioTotp(padrinho.id);
+      return NextResponse.json({ ok: true, precisa_totp: true, desafio });
+    }
+
+    return criarSessaoResposta(padrinho, { existe: true });
+  } catch (e) {
+    console.error(e);
+    return NextResponse.json(
+      { erro: "Erro interno ao entrar." },
+      { status: 500 }
+    );
+  }
+}

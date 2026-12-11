@@ -53,6 +53,27 @@ export async function verificarToken(
   }
 }
 
+export async function criarDesafioTotp(padrinhoId: string): Promise<string> {
+  return new SignJWT({ proposito: "totp" })
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(padrinhoId)
+    .setIssuedAt()
+    .setExpirationTime("5m")
+    .sign(getSecret());
+}
+
+export async function lerDesafioTotp(token: string): Promise<string | null> {
+  try {
+    const { payload } = await jwtVerify(token, getSecret());
+    if (payload.proposito !== "totp" || typeof payload.sub !== "string") {
+      return null;
+    }
+    return payload.sub;
+  } catch {
+    return null;
+  }
+}
+
 export async function getSession(): Promise<SessionPayload | null> {
   const jar = cookies();
   const token = jar.get(SESSION_COOKIE)?.value;

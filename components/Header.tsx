@@ -180,6 +180,14 @@ export function Header({ padrinho }: Props) {
             Editar perfil
           </Link>
           <Link
+            href="/seguranca"
+            role="menuitem"
+            onClick={() => setMenuConta(false)}
+            className="block rounded px-2 py-2 text-sm hover:bg-cmm-bg"
+          >
+            Segurança
+          </Link>
+          <Link
             href={perfilHref(padrinho.id)}
             role="menuitem"
             onClick={() => setMenuConta(false)}
@@ -299,6 +307,13 @@ export function Header({ padrinho }: Props) {
                       className="text-sm text-cmm-muted hover:text-cmm-red"
                     >
                       Editar perfil
+                    </Link>
+                    <Link
+                      href="/seguranca"
+                      onClick={() => setDrawerAberto(false)}
+                      className="text-sm text-cmm-muted hover:text-cmm-red"
+                    >
+                      Segurança
                     </Link>
                     <Link
                       href={perfilHref(padrinho.id)}

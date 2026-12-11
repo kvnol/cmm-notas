@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { codigoAcessoValido, exigeCodigoAcesso } from "@/lib/access-code";
 import { criarSessaoResposta, ipFrom } from "@/lib/auth-helpers";
 import { checarRateLimit } from "@/lib/rate-limit";
+import { colunaSegurancaAusente } from "@/lib/seguranca";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import { normalizarTelefone } from "@/lib/telefone";
 import { registerSchema } from "@/lib/validators";
@@ -58,11 +59,24 @@ export async function POST(req: Request) {
 
     const supabase = getSupabase();
 
-    const { data: existente } = await supabase
+    let existenteConsulta = await supabase
       .from("padrinhos")
-      .select("id, nome, telefone, ativo")
+      .select("id, nome, telefone, ativo, senha_hash")
       .eq("telefone", telefone)
       .maybeSingle();
+
+    if (
+      existenteConsulta.error &&
+      colunaSegurancaAusente(existenteConsulta.error)
+    ) {
+      existenteConsulta = await supabase
+        .from("padrinhos")
+        .select("id, nome, telefone, ativo")
+        .eq("telefone", telefone)
+        .maybeSingle();
+    }
+
+    const existente = existenteConsulta.data;
 
     if (existente) {
       if (!existente.ativo) {
@@ -71,7 +85,9 @@ export async function POST(req: Request) {
           { status: 403 }
         );
       }
-      // Já cadastrado: faz login
+      if ("senha_hash" in existente && existente.senha_hash) {
+        return NextResponse.json({ existe: true, precisa_senha: true });
+      }
       return criarSessaoResposta(existente, { existe: true });
     }
 

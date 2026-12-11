@@ -42,6 +42,7 @@ cp .env.example .env.local
    - perfil dos padrinhos → `supabase/migrate-padrinhos-perfil.sql`
    - notas no top de outros padrinhos → `supabase/migrate-top-notas.sql`
    - nickname do perfil → `supabase/migrate-padrinhos-nickname.sql`
+   - senha, e-mail e Google Authenticator → `supabase/migrate-seguranca.sql`
 6. Em **Project Settings → API**, copie:
    - **Project URL** → vai em `SUPABASE_URL`
    - **service_role** (`secret`) → vai em `SUPABASE_SERVICE_ROLE_KEY`  
@@ -59,6 +60,12 @@ ADMIN_SECRET=                             # senha do /admin
 CRON_SECRET=                              # openssl rand -hex 32 (mesmo valor na Vercel)
 ACCESS_CODE=                              # opcional: código do grupo no 1º cadastro
 DROPBOX_XLSX_URL=https://www.dropbox.com/scl/fi/...?dl=1
+RESEND_API_KEY=                           # opcional: envio do e-mail de recuperação
+EMAIL_FROM=                               # remetente dos e-mails de recuperação
+SMTP_HOST=                                # alternativa ao Resend
+SMTP_PORT=587
+SMTP_USER=
+SMTP_PASS=
 ```
 
 Gerar segredos:
@@ -76,6 +83,9 @@ openssl rand -hex 32
 | `CRON_SECRET` | Sim em produção | Header `Authorization: Bearer …` do cron |
 | `ACCESS_CODE` | Não | Exigido só no **primeiro** cadastro de cada padrinho |
 | `DROPBOX_XLSX_URL` | Não | Se vazio, usa `data/Notas_CMM.xlsx` local |
+| `RESEND_API_KEY` | Não | Envia o e-mail de recuperação de senha |
+| `EMAIL_FROM` | Não | Remetente dos e-mails de recuperação |
+| `SMTP_HOST` | Não | SMTP usado se `RESEND_API_KEY` não estiver definido |
 
 **Sobre `ACCESS_CODE`**
 
@@ -135,9 +145,12 @@ Não há lista pré-cadastrada. O padrinho se cadastra no modal **Entrar para vo
 2. Telefone → `POST /api/auth/check`.
    - Já existe e está ativo → entra na hora.
    - Não existe → nome (+ código) → `POST /api/auth/register`.
-3. Se havia um voto pendente, ele é enviado após o login.
+3. Se a conta já tiver senha, o login pede a senha e, se o Google Authenticator estiver ativo, o código de 6 dígitos.
+4. Se havia um voto pendente, ele é enviado após o login.
+5. Enquanto senha ou autenticador estiverem pendentes, o site mostra um aviso no topo para concluir a segurança.
+6. A senha só é cadastrada junto com um e-mail, usado em **Esqueci a senha**.
 
-**Limitação consciente:** sem SMS/OTP. Quem souber o telefone de outro padrinho entra como ele. Há rate limit por IP (10 tentativas / 15 min). Use `ACCESS_CODE` para frear cadastros aleatórios.
+**Limitação consciente:** sem SMS/OTP. Enquanto a conta não tiver senha, quem souber o telefone entra como ela. Depois da senha, o login exige a senha. Há rate limit por IP (10 tentativas / 15 min). Use `ACCESS_CODE` para frear cadastros aleatórios.
 
 ---
 

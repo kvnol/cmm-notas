@@ -2,14 +2,16 @@ import { NextResponse } from "next/server";
 import { exigeCodigoAcesso } from "@/lib/access-code";
 import { criarSessaoResposta, ipFrom } from "@/lib/auth-helpers";
 import { checarRateLimit } from "@/lib/rate-limit";
+import { colunaSegurancaAusente } from "@/lib/seguranca";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import { normalizarTelefone } from "@/lib/telefone";
 import { telefoneSchema } from "@/lib/validators";
 
 /**
  * Login/cadastro sem SMS/OTP — decisão consciente do projeto.
- * Quem souber o telefone de outro padrinho consegue entrar como ele.
- * Rate limit por IP mitiga varredura de telefones.
+ * Quem ainda não cadastrou senha entra pelo telefone.
+ * Quem já cadastrou senha precisa informá-la; se o autenticador estiver ativo,
+ * o código do Google Authenticator é pedido em seguida.
  */
 export async function POST(req: Request) {
   try {
@@ -49,19 +51,29 @@ export async function POST(req: Request) {
     }
 
     const supabase = getSupabase();
-    const { data: padrinho, error } = await supabase
+    let consulta = await supabase
       .from("padrinhos")
-      .select("id, nome, telefone, ativo")
+      .select("id, nome, telefone, ativo, senha_hash")
       .eq("telefone", telefone)
       .maybeSingle();
 
-    if (error) {
-      console.error(error);
+    if (consulta.error && colunaSegurancaAusente(consulta.error)) {
+      consulta = await supabase
+        .from("padrinhos")
+        .select("id, nome, telefone, ativo")
+        .eq("telefone", telefone)
+        .maybeSingle();
+    }
+
+    if (consulta.error) {
+      console.error(consulta.error);
       return NextResponse.json(
         { erro: "Erro ao verificar telefone." },
         { status: 500 }
       );
     }
+
+    const padrinho = consulta.data;
 
     if (padrinho && !padrinho.ativo) {
       return NextResponse.json(
@@ -71,6 +83,9 @@ export async function POST(req: Request) {
     }
 
     if (padrinho) {
+      if ("senha_hash" in padrinho && padrinho.senha_hash) {
+        return NextResponse.json({ existe: true, precisa_senha: true });
+      }
       return criarSessaoResposta(padrinho, { existe: true });
     }
 

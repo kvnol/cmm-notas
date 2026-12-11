@@ -224,12 +224,20 @@ export function PerfilEditor({ inicial }: Props) {
             Foto, redes e tops são opcionais e podem ser editados quando quiser.
           </p>
         </div>
-        <Link
-          href={perfilHref(inicial.id, nicknameSalvo || null)}
-          className="text-sm text-cmm-muted transition hover:text-cmm-red"
-        >
-          Ver perfil público →
-        </Link>
+        <div className="flex flex-wrap gap-3">
+          <Link
+            href="/seguranca"
+            className="text-sm text-cmm-muted transition hover:text-cmm-red"
+          >
+            Segurança
+          </Link>
+          <Link
+            href={perfilHref(inicial.id, nicknameSalvo || null)}
+            className="text-sm text-cmm-muted transition hover:text-cmm-red"
+          >
+            Ver perfil público →
+          </Link>
+        </div>
       </div>
 
       <section className="flex flex-wrap items-center gap-4 rounded-lg border border-cmm-border bg-cmm-card p-4">
