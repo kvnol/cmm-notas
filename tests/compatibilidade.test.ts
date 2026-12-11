@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   calcularCompatibilidade,
+  corCompatibilidade,
   nivelCompatibilidade,
   proximidadeNotas,
   type PerfilComparavel,
@@ -19,6 +20,15 @@ function perfil(
 }
 
 describe("compatibilidade entre padrinhos", () => {
+  it("pinta o anel do branco ao vermelho do site, passando por amarelo e laranja", () => {
+    expect(corCompatibilidade(0)).toBe("rgb(255, 255, 255)");
+    expect(corCompatibilidade(33)).toBe("rgb(250, 204, 21)");
+    expect(corCompatibilidade(66)).toBe("rgb(249, 115, 22)");
+    expect(corCompatibilidade(100)).toBe("rgb(200, 16, 46)");
+    expect(corCompatibilidade(-4)).toBe("rgb(255, 255, 255)");
+    expect(corCompatibilidade(140)).toBe("rgb(200, 16, 46)");
+  });
+
   it("classifica o percentual nos níveis do anel", () => {
     expect(nivelCompatibilidade(0)).toBe("muito baixa");
     expect(nivelCompatibilidade(19)).toBe("muito baixa");

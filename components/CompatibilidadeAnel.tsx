@@ -1,17 +1,8 @@
 import {
+  corCompatibilidade,
   rotuloNivel,
   type Compatibilidade,
-  type NivelCompatibilidade,
 } from "@/lib/compatibilidade";
-
-const COR: Record<NivelCompatibilidade, string> = {
-  "muito baixa": "#737373",
-  baixa: "#A3A3A3",
-  média: "#E5E5E5",
-  alta: "#C8102E",
-  "muito alta": "#E01B3A",
-  super: "#F43F5E",
-};
 
 export function CompatibilidadeAnel({
   compatibilidade,
@@ -22,7 +13,7 @@ export function CompatibilidadeAnel({
   const raio = 54;
   const circunferencia = 2 * Math.PI * raio;
   const progresso = circunferencia * (1 - compatibilidade.percentual / 100);
-  const cor = COR[compatibilidade.nivel];
+  const cor = corCompatibilidade(compatibilidade.percentual);
   const rotulo = rotuloNivel(compatibilidade.nivel);
 
   return (

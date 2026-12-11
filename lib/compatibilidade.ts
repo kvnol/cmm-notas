@@ -63,6 +63,25 @@ export function rotuloNivel(nivel: NivelCompatibilidade): string {
   return nivel.charAt(0).toUpperCase() + nivel.slice(1);
 }
 
+const COR_ANEL: { em: number; rgb: [number, number, number] }[] = [
+  { em: 0, rgb: [255, 255, 255] },
+  { em: 33, rgb: [250, 204, 21] },
+  { em: 66, rgb: [249, 115, 22] },
+  { em: 100, rgb: [200, 16, 46] },
+];
+
+/** Cor do anel: branco em 0%, amarelo, laranja e o vermelho do site em 100%. */
+export function corCompatibilidade(percentual: number): string {
+  const p = Math.min(100, Math.max(0, percentual));
+  let i = 0;
+  while (i < COR_ANEL.length - 2 && p > COR_ANEL[i + 1]!.em) i += 1;
+  const inicio = COR_ANEL[i]!;
+  const fim = COR_ANEL[i + 1]!;
+  const t = (p - inicio.em) / (fim.em - inicio.em);
+  const canal = (a: number, b: number) => Math.round(a + (b - a) * t);
+  return `rgb(${canal(inicio.rgb[0], fim.rgb[0])}, ${canal(inicio.rgb[1], fim.rgb[1])}, ${canal(inicio.rgb[2], fim.rgb[2])})`;
+}
+
 /**
  * Similaridade pelos itens em comum.
  * O quanto o menor conjunto está contido no outro pesa mais,
