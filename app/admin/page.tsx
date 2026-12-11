@@ -2,6 +2,10 @@
 
 import Link from "next/link";
 import { useCallback, useState } from "react";
+import {
+  AlbumAdminEditor,
+  type AlbumEditavel,
+} from "@/components/AlbumAdminEditor";
 import { useToast } from "@/components/Toast";
 
 type SyncLog = {
@@ -20,14 +24,7 @@ type SemCapa = {
   episodio: number | null;
 };
 
-type AlbumAdmin = {
-  slug: string;
-  banda: string;
-  album: string;
-  episodio: number | null;
-  capa_url: string | null;
-  capa_fonte: string | null;
-};
+type AlbumAdmin = AlbumEditavel;
 
 type PadrinhoAdmin = {
   id: string;
@@ -72,6 +69,7 @@ export default function AdminPage() {
   const [buscaCapa, setBuscaCapa] = useState("");
   const [buscaResultados, setBuscaResultados] = useState<AlbumAdmin[]>([]);
   const [buscandoCapa, setBuscandoCapa] = useState(false);
+  const [albumAberto, setAlbumAberto] = useState<AlbumAdmin | null>(null);
   const { toast } = useToast();
 
   const carregarStatus = useCallback(
@@ -213,18 +211,56 @@ export default function AdminPage() {
       }
       const albuns = (data.albuns ?? []) as AlbumAdmin[];
       setBuscaResultados(albuns);
-      setUrls((prev) => {
-        const next = { ...prev };
-        for (const a of albuns) {
-          if (a.capa_url) next[a.slug] = a.capa_url;
-        }
-        return next;
-      });
+      setAlbumAberto(null);
       if (albuns.length === 0) toast("Nenhum álbum encontrado.");
     } catch {
       toast("Erro de rede na busca.", "erro");
     } finally {
       setBuscandoCapa(false);
+    }
+  }
+
+  function albumSalvo(salvo: AlbumAdmin, slugAnterior: string) {
+    toast("Álbum atualizado.");
+    setBuscaResultados((prev) =>
+      prev.map((a) => (a.slug === slugAnterior ? salvo : a))
+    );
+    setAlbumAberto((atual) =>
+      atual && atual.slug === slugAnterior ? salvo : atual
+    );
+    if (salvo.capa_url) {
+      setSemCapa((prev) => prev.filter((a) => a.slug !== slugAnterior));
+    } else {
+      setSemCapa((prev) =>
+        prev.map((a) =>
+          a.slug === slugAnterior
+            ? {
+                ...a,
+                slug: salvo.slug,
+                banda: salvo.banda,
+                album: salvo.album,
+                episodio: salvo.episodio,
+              }
+            : a
+        )
+      );
+    }
+    void carregarStatus(senha).catch(() => undefined);
+  }
+
+  async function abrirAlbum(slug: string) {
+    try {
+      const res = await fetch(
+        `/api/admin/albuns/${encodeURIComponent(slug)}?senha=${encodeURIComponent(senha)}`
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        toast(data.erro ?? "Erro ao abrir álbum.", "erro");
+        return;
+      }
+      setAlbumAberto(data.album as AlbumAdmin);
+    } catch {
+      toast("Erro de rede ao abrir álbum.", "erro");
     }
   }
 
@@ -248,7 +284,7 @@ export default function AdminPage() {
         toast(data.erro ?? "Erro ao salvar capa.", "erro");
         return;
       }
-      toast(opts?.limpar ? "Capa removida. O próximo sync pode buscar de novo." : "Capa atualizada.");
+      toast(opts?.limpar ? "Capa removida." : "Capa atualizada.");
       setSemCapa((prev) => prev.filter((a) => a.slug !== slug));
       if (!opts?.limpar) {
         setSemCapaTotal((n) => Math.max(0, n - 1));
@@ -422,7 +458,7 @@ export default function AdminPage() {
 
   const abas: { id: Aba; label: string }[] = [
     { id: "sync", label: "Sincronização" },
-    { id: "capas", label: `Capas (${semCapaTotal})` },
+    { id: "capas", label: `Álbuns (${semCapaTotal} sem capa)` },
     { id: "padrinhos", label: `Padrinhos (${padrinhos.length})` },
     { id: "batalhas", label: `Batalhas (${batalhas.length})` },
   ];
@@ -560,11 +596,33 @@ export default function AdminPage() {
             <div className="space-y-8">
               <section className="rounded-lg border border-cmm-border bg-cmm-card p-4">
                 <h2 className="font-display text-xl tracking-wide">
-                  Corrigir / atualizar capa
+                  Cadastrar álbum
                 </h2>
                 <p className="mt-1 text-sm text-cmm-muted">
-                  Busque qualquer álbum (mesmo os que já têm capa) e cole a URL
-                  correta, ou remova a capa para o sync tentar de novo.
+                  Busque no Deezer para preencher banda, álbum, ano, gêneros,
+                  capa e ID. Depois corrija o que precisar e informe a nota do
+                  podcast.
+                </p>
+                <AlbumAdminEditor
+                  criar
+                  senha={senha}
+                  onCreated={(album) => {
+                    toast(`Álbum cadastrado: ${album.banda} — ${album.album}.`);
+                    setBuscaResultados((prev) => [album, ...prev]);
+                    void carregarStatus(senha).catch(() => undefined);
+                  }}
+                  onErro={(mensagem) => toast(mensagem, "erro")}
+                />
+              </section>
+
+              <section className="rounded-lg border border-cmm-border bg-cmm-card p-4">
+                <h2 className="font-display text-xl tracking-wide">
+                  Editar álbum
+                </h2>
+                <p className="mt-1 text-sm text-cmm-muted">
+                  Busque um álbum e edite banda, título, episódio, nota, capa,
+                  ano, gêneros, Deezer, slug e se ele está ativo. O que já está
+                  cadastrado não é sobrescrito pela planilha.
                 </p>
                 <form
                   onSubmit={(e) => void buscarAlbunsCapa(e)}
@@ -576,7 +634,7 @@ export default function AdminPage() {
                     onChange={(e) => setBuscaCapa(e.target.value)}
                     placeholder="Banda ou álbum"
                     className="flex-1 rounded border border-cmm-border bg-cmm-bg px-3 py-2 text-sm"
-                    aria-label="Buscar álbum para corrigir capa"
+                    aria-label="Buscar álbum para editar"
                   />
                   <button
                     type="submit"
@@ -587,6 +645,17 @@ export default function AdminPage() {
                   </button>
                 </form>
 
+                {albumAberto && (
+                  <div className="mt-4 rounded-lg border border-cmm-border bg-cmm-bg p-3">
+                    <AlbumAdminEditor
+                      album={albumAberto}
+                      senha={senha}
+                      onSaved={albumSalvo}
+                      onErro={(mensagem) => toast(mensagem, "erro")}
+                    />
+                  </div>
+                )}
+
                 {buscaResultados.length > 0 && (
                   <ul className="mt-4 space-y-3">
                     {buscaResultados.map((a) => (
@@ -594,68 +663,12 @@ export default function AdminPage() {
                         key={a.slug}
                         className="rounded-lg border border-cmm-border bg-cmm-bg p-3"
                       >
-                        <div className="flex gap-3">
-                          {a.capa_url ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={a.capa_url}
-                              alt=""
-                              className="h-16 w-16 shrink-0 rounded object-cover"
-                            />
-                          ) : (
-                            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded bg-cmm-card text-[10px] text-cmm-muted">
-                              sem capa
-                            </div>
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <p className="font-medium">
-                              {a.banda} — {a.album}
-                              {a.episodio != null && (
-                                <span className="ml-2 text-xs text-cmm-muted">
-                                  Ep. {a.episodio}
-                                </span>
-                              )}
-                            </p>
-                            {a.capa_fonte && (
-                              <p className="text-[11px] text-cmm-muted">
-                                Fonte atual: {a.capa_fonte}
-                              </p>
-                            )}
-                            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-                              <input
-                                type="url"
-                                placeholder="https://… URL da capa"
-                                value={urls[a.slug] ?? ""}
-                                onChange={(e) =>
-                                  setUrls((prev) => ({
-                                    ...prev,
-                                    [a.slug]: e.target.value,
-                                  }))
-                                }
-                                className="flex-1 rounded border border-cmm-border bg-cmm-card px-3 py-2 text-sm"
-                                aria-label={`URL da capa de ${a.album}`}
-                              />
-                              <button
-                                type="button"
-                                onClick={() => void salvarCapa(a.slug)}
-                                className="rounded bg-cmm-red px-3 py-2 text-sm text-white hover:bg-cmm-red-hover"
-                              >
-                                Salvar
-                              </button>
-                              {a.capa_url && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    void salvarCapa(a.slug, { limpar: true })
-                                  }
-                                  className="rounded border border-cmm-border px-3 py-2 text-sm text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
-                                >
-                                  Remover
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        </div>
+                        <AlbumAdminEditor
+                          album={a}
+                          senha={senha}
+                          onSaved={albumSalvo}
+                          onErro={(mensagem) => toast(mensagem, "erro")}
+                        />
                       </li>
                     ))}
                   </ul>
@@ -712,6 +725,13 @@ export default function AdminPage() {
                               className="rounded bg-cmm-red px-3 py-2 text-sm text-white hover:bg-cmm-red-hover"
                             >
                               Salvar capa
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void abrirAlbum(a.slug)}
+                              className="rounded border border-cmm-border px-3 py-2 text-sm text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
+                            >
+                              Editar álbum
                             </button>
                           </div>
                         </li>

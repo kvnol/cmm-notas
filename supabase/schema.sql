@@ -22,6 +22,11 @@ create table if not exists public.albuns (
   deezer_album_id bigint,
   metadata_tentada_em timestamptz,
   ativo boolean not null default true,
+  planilha_slug text,
+  planilha_episodio int,
+  planilha_banda text,
+  planilha_album text,
+  editado_admin boolean not null default false,
   criado_em timestamptz not null default now(),
   atualizado_em timestamptz not null default now()
 );
@@ -33,6 +38,7 @@ create index if not exists albuns_ano_idx on public.albuns (ano);
 create index if not exists albuns_genero_idx on public.albuns (genero);
 create index if not exists albuns_generos_gin_idx on public.albuns using gin (generos);
 create index if not exists albuns_banda_lower_idx on public.albuns (lower(banda));
+create index if not exists albuns_planilha_slug_idx on public.albuns (planilha_slug);
 
 -- Padrinhos (cadastro pelo próprio usuário no 1º acesso)
 create table if not exists public.padrinhos (

@@ -1,11 +1,23 @@
 import { createHash } from "crypto";
 import fs from "fs/promises";
 import path from "path";
+import {
+  colunaEdicaoAusente,
+  encontrarAlbumExistente,
+  slugDisponivel,
+  type AlbumPlanilhaRef,
+} from "./albuns-admin";
 import { buscarCapa } from "./capas";
 import { buscarMetadadosDeezer } from "./enrichment";
 import { parsePlanilha } from "./planilha";
 import { gerarSlug, slugComEpisodio } from "./slug";
 import { getSupabase } from "./supabase";
+
+type AlbumExistente = AlbumPlanilhaRef & {
+  id: string;
+  nota_podcast: number;
+  ativo: boolean;
+};
 
 export type SyncOrigem = "cron" | "manual";
 
@@ -124,6 +136,41 @@ function atribuirSlugs(
   return out;
 }
 
+async function carregarAlbunsExistentes(
+  supabase: ReturnType<typeof getSupabase>
+): Promise<{ albuns: AlbumExistente[]; temIdentidade: boolean }> {
+  const completas =
+    "id, slug, episodio, banda, album, nota_podcast, ativo, planilha_slug, planilha_episodio, planilha_banda, planilha_album";
+  const basicas = "id, slug, episodio, banda, album, nota_podcast, ativo";
+
+  async function ler(colunas: string): Promise<{
+    albuns: AlbumExistente[];
+    error: { message?: string } | null;
+  }> {
+    const albuns: AlbumExistente[] = [];
+    for (let inicio = 0; ; inicio += 1000) {
+      const { data, error } = await supabase
+        .from("albuns")
+        .select(colunas)
+        .range(inicio, inicio + 999);
+      if (error) return { albuns, error };
+      albuns.push(...((data ?? []) as unknown as AlbumExistente[]));
+      if (!data || data.length < 1000) break;
+    }
+    return { albuns, error: null };
+  }
+
+  const completo = await ler(completas);
+  if (!completo.error) {
+    return { albuns: completo.albuns, temIdentidade: true };
+  }
+  if (!colunaEdicaoAusente(completo.error)) throw completo.error;
+
+  const basico = await ler(basicas);
+  if (basico.error) throw basico.error;
+  return { albuns: basico.albuns, temIdentidade: false };
+}
+
 async function contarSemCapa(
   supabase: ReturnType<typeof getSupabase>
 ): Promise<number> {
@@ -145,10 +192,18 @@ async function processarCapasPendentes(
   const limite = new Date();
   limite.setDate(limite.getDate() - DIAS_RETRY_CAPA);
 
+  type CapaPendente = {
+    id: string;
+    banda: string;
+    album: string;
+    capa_tentada_em: string | null;
+    editado_admin?: boolean;
+  };
+
   // Só álbuns SEM capa (nunca rebaixa quem já tem capa_url)
-  const { data: pendentes, error } = await supabase
+  let consulta = await supabase
     .from("albuns")
-    .select("id, banda, album, capa_tentada_em")
+    .select("id, banda, album, capa_tentada_em, editado_admin")
     .eq("ativo", true)
     .is("capa_url", null)
     .or(
@@ -157,12 +212,29 @@ async function processarCapasPendentes(
     .order("episodio", { ascending: false, nullsFirst: false })
     .limit(MAX_CAPAS_POR_EXEC);
 
-  if (error) throw error;
+  if (consulta.error && colunaEdicaoAusente(consulta.error)) {
+    consulta = (await supabase
+      .from("albuns")
+      .select("id, banda, album, capa_tentada_em")
+      .eq("ativo", true)
+      .is("capa_url", null)
+      .or(
+        `capa_tentada_em.is.null,capa_tentada_em.lt.${limite.toISOString()}`
+      )
+      .order("episodio", { ascending: false, nullsFirst: false })
+      .limit(MAX_CAPAS_POR_EXEC)) as typeof consulta;
+  }
+
+  if (consulta.error) throw consulta.error;
 
   let buscadas = 0;
   let encontradas = 0;
 
-  for (const album of pendentes ?? []) {
+  const pendentes = ((consulta.data ?? []) as CapaPendente[]).filter(
+    (album) => !album.editado_admin
+  );
+
+  for (const album of pendentes) {
     buscadas += 1;
     const capa = await buscarCapa(album.banda, album.album);
     const update = capa
@@ -255,25 +327,48 @@ async function processarMetadataPendentes(
 
   for (let lote = 0; lote < maxLotes; lote += 1) {
     // Falta ano/gênero + (nunca tentou OU passou a janela de retry)
-    let query = supabase
-      .from("albuns")
-      .select("id, banda, album, ano, genero, generos, deezer_album_id")
-      .eq("ativo", true)
-      .or("ano.is.null,generos.eq.{},deezer_album_id.is.null")
-      .order("metadata_tentada_em", { ascending: true, nullsFirst: true })
-      .order("episodio", { ascending: false, nullsFirst: false })
-      .limit(MAX_METADATA_POR_LOTE + processados.size);
+    type MetadataPendente = {
+      id: string;
+      banda: string;
+      album: string;
+      ano: number | null;
+      genero: string | null;
+      generos: string[] | null;
+      deezer_album_id: number | null;
+      editado_admin?: boolean;
+    };
 
-    if (!opts?.ignorarRetry) {
-      query = query.or(
-        `metadata_tentada_em.is.null,metadata_tentada_em.lt.${limite.toISOString()}`
-      );
+    const montarConsulta = (comEdicao: boolean) => {
+      let query = supabase
+        .from("albuns")
+        .select(
+          comEdicao
+            ? "id, banda, album, ano, genero, generos, deezer_album_id, editado_admin"
+            : "id, banda, album, ano, genero, generos, deezer_album_id"
+        )
+        .eq("ativo", true)
+        .or("ano.is.null,generos.eq.{},deezer_album_id.is.null")
+        .order("metadata_tentada_em", { ascending: true, nullsFirst: true })
+        .order("episodio", { ascending: false, nullsFirst: false })
+        .limit(MAX_METADATA_POR_LOTE + processados.size);
+
+      if (!opts?.ignorarRetry) {
+        query = query.or(
+          `metadata_tentada_em.is.null,metadata_tentada_em.lt.${limite.toISOString()}`
+        );
+      }
+      return query;
+    };
+
+    let consulta = await montarConsulta(true);
+    if (consulta.error && colunaEdicaoAusente(consulta.error)) {
+      consulta = await montarConsulta(false);
     }
+    if (consulta.error) throw consulta.error;
 
-    const { data, error } = await query;
-    if (error) throw error;
-
-    const pendentes = (data ?? []).filter((a) => !processados.has(a.id));
+    const pendentes = (
+      (consulta.data ?? []) as unknown as MetadataPendente[]
+    ).filter((a) => !processados.has(a.id) && !a.editado_admin);
     if (!pendentes.length) break;
 
     lotesFeitos += 1;
@@ -282,24 +377,25 @@ async function processarMetadataPendentes(
       processados.add(album.id);
       buscadas += 1;
       const meta = await buscarMetadadosDeezer(album.banda, album.album);
-      const anoFinal = meta.ano ?? album.ano;
       const generosExistentes = Array.isArray(album.generos)
         ? (album.generos as string[])
         : album.genero
           ? [album.genero]
           : [];
-      const generosFinal =
-        meta.generos.length > 0 ? meta.generos : generosExistentes;
-      const generoFinal = generosFinal[0] ?? album.genero ?? null;
+      const preenchimento: Record<string, unknown> = {
+        metadata_tentada_em: new Date().toISOString(),
+      };
+      if (album.ano == null && meta.ano != null) preenchimento.ano = meta.ano;
+      if (generosExistentes.length === 0 && meta.generos.length > 0) {
+        preenchimento.generos = meta.generos;
+        preenchimento.genero = meta.generos[0] ?? null;
+      }
+      if (album.deezer_album_id == null && meta.deezer_album_id != null) {
+        preenchimento.deezer_album_id = meta.deezer_album_id;
+      }
       const { error: upErr } = await supabase
         .from("albuns")
-        .update({
-          ano: anoFinal,
-          genero: generoFinal,
-          generos: generosFinal,
-          deezer_album_id: meta.deezer_album_id ?? album.deezer_album_id,
-          metadata_tentada_em: new Date().toISOString(),
-        })
+        .update(preenchimento)
         .eq("id", album.id);
 
       if (upErr) {
@@ -307,10 +403,13 @@ async function processarMetadataPendentes(
         continue;
       }
 
+      const anoFinal = album.ano ?? meta.ano;
+      const generosFinal =
+        generosExistentes.length > 0 ? generosExistentes : meta.generos;
       if (anoFinal != null) com_ano += 1;
       if (generosFinal.length) com_genero += 1;
       if (album.ano == null && meta.ano != null) novos_ano += 1;
-      if (generosExistentes.length === 0 && generosFinal.length > 0) {
+      if (generosExistentes.length === 0 && meta.generos.length > 0) {
         novos_genero += 1;
       }
     }
@@ -393,62 +492,80 @@ export async function sincronizarPlanilha(opts: {
 
   const linhas = atribuirSlugs(parsePlanilha(buffer));
   let novos = 0;
-  let atualizados = 0;
+  const atualizados = 0;
   let sem_mudanca = 0;
   let erros = 0;
   const erroDetalhes: string[] = [];
-  const slugsAtivos = new Set<string>();
 
-  // Busca existentes
-  const { data: existentes, error: errExist } = await supabase
-    .from("albuns")
-    .select("id, slug, episodio, banda, album, nota_podcast, ativo");
-
-  if (errExist) throw errExist;
-
-  const porSlug = new Map((existentes ?? []).map((a) => [a.slug, a]));
+  const { albuns: existentes, temIdentidade } =
+    await carregarAlbunsExistentes(supabase);
+  const slugsUsados = new Set(existentes.map((a) => a.slug));
 
   for (const linha of linhas) {
-    slugsAtivos.add(linha.slug);
-    const atual = porSlug.get(linha.slug);
-
     try {
-      if (!atual) {
-        const { error } = await supabase.from("albuns").insert({
-          slug: linha.slug,
-          episodio: linha.episodio,
-          banda: linha.banda,
-          album: linha.album,
-          nota_podcast: linha.nota,
-          ativo: true,
-        });
-        if (error) throw error;
-        novos += 1;
-      } else {
-        const mudou =
-          Number(atual.nota_podcast) !== linha.nota ||
-          atual.episodio !== linha.episodio ||
-          atual.banda !== linha.banda ||
-          atual.album !== linha.album ||
-          atual.ativo !== true;
-
-        if (mudou) {
+      const atual = encontrarAlbumExistente(linha, existentes);
+      if (atual) {
+        sem_mudanca += 1;
+        if (temIdentidade && !atual.planilha_slug) {
           const { error } = await supabase
             .from("albuns")
             .update({
-              episodio: linha.episodio,
-              banda: linha.banda,
-              album: linha.album,
-              nota_podcast: linha.nota,
-              ativo: true,
+              planilha_slug: linha.slug,
+              planilha_episodio: linha.episodio,
+              planilha_banda: linha.banda,
+              planilha_album: linha.album,
             })
-            .eq("id", atual.id);
-          if (error) throw error;
-          atualizados += 1;
-        } else {
-          sem_mudanca += 1;
+            .eq("id", atual.id)
+            .is("planilha_slug", null);
+          if (!error) {
+            atual.planilha_slug = linha.slug;
+            atual.planilha_episodio = linha.episodio;
+            atual.planilha_banda = linha.banda;
+            atual.planilha_album = linha.album;
+          }
         }
+        continue;
       }
+
+      const slug = slugDisponivel(linha.slug, slugsUsados, linha.episodio);
+      const base = {
+        slug,
+        episodio: linha.episodio,
+        banda: linha.banda,
+        album: linha.album,
+        nota_podcast: linha.nota,
+        ativo: true,
+      };
+      let { error } = await supabase.from("albuns").insert(
+        temIdentidade
+          ? {
+              ...base,
+              planilha_slug: linha.slug,
+              planilha_episodio: linha.episodio,
+              planilha_banda: linha.banda,
+              planilha_album: linha.album,
+            }
+          : base
+      );
+      if (error && colunaEdicaoAusente(error)) {
+        ({ error } = await supabase.from("albuns").insert(base));
+      }
+      if (error) throw error;
+      slugsUsados.add(slug);
+      existentes.push({
+        id: slug,
+        slug,
+        episodio: linha.episodio,
+        banda: linha.banda,
+        album: linha.album,
+        nota_podcast: linha.nota,
+        ativo: true,
+        planilha_slug: linha.slug,
+        planilha_episodio: linha.episodio,
+        planilha_banda: linha.banda,
+        planilha_album: linha.album,
+      });
+      novos += 1;
     } catch (e) {
       erros += 1;
       erroDetalhes.push(
@@ -457,14 +574,7 @@ export async function sincronizarPlanilha(opts: {
     }
   }
 
-  // Desativa álbuns que sumiram da planilha (não apaga votos)
-  let desativados = 0;
-  for (const a of existentes ?? []) {
-    if (a.ativo && !slugsAtivos.has(a.slug)) {
-      await supabase.from("albuns").update({ ativo: false }).eq("id", a.id);
-      desativados += 1;
-    }
-  }
+  const desativados = 0;
 
   const capas = await processarCapasPendentes(supabase);
   const metadata = await processarMetadataPendentes(supabase, {

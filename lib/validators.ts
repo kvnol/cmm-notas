@@ -69,6 +69,94 @@ export const capaSchema = z.object({
     .transform((v) => (v === "" || v == null ? null : v)),
 });
 
+const textoOpcional = (max: number) =>
+  z
+    .union([z.string().max(max), z.number(), z.null()])
+    .optional()
+    .transform((v) => {
+      if (v == null) return null;
+      const t = String(v).trim();
+      return t ? t : null;
+    });
+
+export const albumAdminSchema = z.object({
+  slug: z.string().trim().min(1, "Informe o slug.").max(180, "Slug muito longo."),
+  episodio: z
+    .union([z.number(), z.string(), z.null()])
+    .optional()
+    .transform((v, ctx) => {
+      if (v == null || v === "") return null;
+      const n = typeof v === "number" ? v : Number(String(v).trim());
+      if (!Number.isInteger(n) || n < 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Episódio inválido.",
+        });
+        return z.NEVER;
+      }
+      return n;
+    }),
+  banda: z.string().trim().min(1, "Informe a banda.").max(200, "Banda muito longa."),
+  album: z.string().trim().min(1, "Informe o álbum.").max(200, "Álbum muito longo."),
+  nota_podcast: z
+    .union([z.number(), z.string()])
+    .transform((v) =>
+      typeof v === "number" ? v : Number(String(v).trim().replace(",", "."))
+    )
+    .refine((n) => Number.isFinite(n) && n >= 0 && n <= 10, {
+      message: "A nota do podcast deve estar entre 0 e 10.",
+    })
+    .refine((n) => Math.round(n * 10) / 10 === n, {
+      message: "A nota deve ter no máximo 1 casa decimal.",
+    }),
+  capa_url: z
+    .union([z.string().url("URL da capa inválida."), z.literal(""), z.null()])
+    .optional()
+    .transform((v) => (v === "" || v == null ? null : v)),
+  ano: z
+    .union([z.number(), z.string(), z.null()])
+    .optional()
+    .transform((v, ctx) => {
+      if (v == null || v === "") return null;
+      const n = typeof v === "number" ? v : Number(String(v).trim());
+      if (!Number.isInteger(n) || n < 1900 || n > 2100) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Ano inválido.",
+        });
+        return z.NEVER;
+      }
+      return n;
+    }),
+  generos: z.union([z.array(z.string()), z.string(), z.null()]).optional(),
+  deezer_album_id: z
+    .union([z.number(), z.string(), z.null()])
+    .optional()
+    .transform((v, ctx) => {
+      if (v == null || v === "") return null;
+      const n = typeof v === "number" ? v : Number(String(v).trim());
+      if (!Number.isInteger(n) || n <= 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "ID do Deezer inválido.",
+        });
+        return z.NEVER;
+      }
+      return n;
+    }),
+  ativo: z.boolean().optional(),
+  senha: textoOpcional(200),
+});
+
+export const albumAdminCreateSchema = albumAdminSchema.extend({
+  slug: z
+    .string()
+    .trim()
+    .max(180, "Slug muito longo.")
+    .optional()
+    .or(z.literal("")),
+});
+
 export const adminPadrinhoPatchSchema = z
   .object({
     nome: z

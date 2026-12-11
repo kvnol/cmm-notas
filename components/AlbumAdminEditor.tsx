@@ -1,0 +1,560 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useId, useRef, useState } from "react";
+import { gerarSlug } from "@/lib/slug";
+import type {
+  DadosAlbumDeezer,
+  SugestaoAlbumDeezer,
+} from "@/lib/deezer-album-admin";
+
+export type AlbumEditavel = {
+  slug: string;
+  banda: string;
+  album: string;
+  episodio: number | null;
+  nota_podcast: number | string;
+  capa_url: string | null;
+  capa_fonte: string | null;
+  ano: number | null;
+  genero?: string | null;
+  generos: string[] | null;
+  deezer_album_id: number | string | null;
+  ativo: boolean;
+};
+
+type Rascunho = {
+  slug: string;
+  episodio: string;
+  banda: string;
+  album: string;
+  nota_podcast: string;
+  capa_url: string;
+  ano: string;
+  generos: string;
+  deezer_album_id: string;
+  ativo: boolean;
+};
+
+const ALBUM_VAZIO: AlbumEditavel = {
+  slug: "",
+  banda: "",
+  album: "",
+  episodio: null,
+  nota_podcast: "",
+  capa_url: null,
+  capa_fonte: null,
+  ano: null,
+  generos: [],
+  deezer_album_id: null,
+  ativo: true,
+};
+
+function paraRascunho(album: AlbumEditavel): Rascunho {
+  const generos = Array.isArray(album.generos)
+    ? album.generos
+    : album.genero
+      ? [album.genero]
+      : [];
+  return {
+    slug: album.slug,
+    episodio: album.episodio == null ? "" : String(album.episodio),
+    banda: album.banda ?? "",
+    album: album.album ?? "",
+    nota_podcast:
+      album.nota_podcast == null || album.nota_podcast === ""
+        ? ""
+        : String(Number(album.nota_podcast)),
+    capa_url: album.capa_url ?? "",
+    ano: album.ano == null ? "" : String(album.ano),
+    generos: generos.join(", "),
+    deezer_album_id:
+      album.deezer_album_id == null ? "" : String(album.deezer_album_id),
+    ativo: album.ativo !== false,
+  };
+}
+
+export function AlbumAdminEditor({
+  album,
+  senha,
+  criar = false,
+  onSaved,
+  onCreated,
+  onErro,
+}: {
+  album?: AlbumEditavel;
+  senha: string;
+  criar?: boolean;
+  onSaved?: (album: AlbumEditavel, slugAnterior: string) => void;
+  onCreated?: (album: AlbumEditavel) => void;
+  onErro: (mensagem: string) => void;
+}) {
+  const atual = album ?? ALBUM_VAZIO;
+  const [rascunho, setRascunho] = useState<Rascunho>(() => paraRascunho(atual));
+  const [salvando, setSalvando] = useState(false);
+  const [buscaDeezer, setBuscaDeezer] = useState("");
+  const [sugestoes, setSugestoes] = useState<SugestaoAlbumDeezer[]>([]);
+  const [buscandoDeezer, setBuscandoDeezer] = useState(false);
+  const [avisoDeezer, setAvisoDeezer] = useState<string | null>(null);
+  const listaId = useId();
+  const caixaDeezer = useRef<HTMLDivElement>(null);
+  const slugManual = useRef(false);
+
+  useEffect(() => {
+    setRascunho(paraRascunho(atual));
+    slugManual.current = false;
+    setBuscaDeezer("");
+    setSugestoes([]);
+    setAvisoDeezer(null);
+  }, [atual]);
+
+  useEffect(() => {
+    function fora(e: MouseEvent) {
+      if (!caixaDeezer.current?.contains(e.target as Node)) setSugestoes([]);
+    }
+    window.addEventListener("mousedown", fora);
+    return () => window.removeEventListener("mousedown", fora);
+  }, []);
+
+  useEffect(() => {
+    const termo = buscaDeezer.trim();
+    if (termo.length < 2) {
+      setSugestoes([]);
+      return;
+    }
+    const pareceLink = /deezer\.com\/|^\d+$/.test(termo);
+    if (pareceLink) {
+      setSugestoes([]);
+      return;
+    }
+
+    const ctrl = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setBuscandoDeezer(true);
+      setAvisoDeezer(null);
+      try {
+        const res = await fetch(
+          `/api/admin/deezer?senha=${encodeURIComponent(senha)}&q=${encodeURIComponent(termo)}`,
+          { signal: ctrl.signal }
+        );
+        const data = await res.json();
+        if (!res.ok) {
+          setSugestoes([]);
+          setAvisoDeezer(data.erro ?? "Não foi possível buscar no Deezer.");
+          return;
+        }
+        const itens = (data.itens ?? []) as SugestaoAlbumDeezer[];
+        setSugestoes(itens);
+        if (itens.length === 0) setAvisoDeezer("Nenhum álbum encontrado no Deezer.");
+      } catch (err) {
+        if ((err as { name?: string }).name === "AbortError") return;
+        setSugestoes([]);
+        setAvisoDeezer("Não foi possível buscar no Deezer.");
+      } finally {
+        setBuscandoDeezer(false);
+      }
+    }, 280);
+
+    return () => {
+      window.clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [buscaDeezer, senha]);
+
+  function campo<K extends keyof Rascunho>(chave: K, valor: Rascunho[K]) {
+    setRascunho((prev) => {
+      const next = { ...prev, [chave]: valor };
+      if (chave === "slug") slugManual.current = true;
+      if (
+        criar &&
+        !slugManual.current &&
+        (chave === "banda" || chave === "album")
+      ) {
+        next.slug = gerarSlug(
+          chave === "banda" ? String(valor) : next.banda,
+          chave === "album" ? String(valor) : next.album
+        );
+      }
+      return next;
+    });
+  }
+
+  function aplicarDeezer(dados: DadosAlbumDeezer) {
+    setRascunho((prev) => {
+      const next: Rascunho = {
+        ...prev,
+        banda: dados.banda,
+        album: dados.album,
+        ano: dados.ano == null ? prev.ano : String(dados.ano),
+        generos: dados.generos.length ? dados.generos.join(", ") : prev.generos,
+        capa_url: dados.capa_url ?? prev.capa_url,
+        deezer_album_id: String(dados.deezer_album_id),
+      };
+      if (criar && !slugManual.current) {
+        next.slug = gerarSlug(dados.banda, dados.album);
+      }
+      return next;
+    });
+    setSugestoes([]);
+    setAvisoDeezer("Dados do Deezer preenchidos. Corrija o que precisar antes de salvar.");
+  }
+
+  async function trazerDeezer(ref: string) {
+    const valor = ref.trim();
+    if (!valor) {
+      setAvisoDeezer("Informe a busca, o link ou o ID do Deezer.");
+      return;
+    }
+    setBuscandoDeezer(true);
+    setAvisoDeezer(null);
+    try {
+      const pareceRef = /deezer\.com\/|^\d+$/.test(valor);
+      if (pareceRef) {
+        const res = await fetch(
+          `/api/admin/deezer?senha=${encodeURIComponent(senha)}&ref=${encodeURIComponent(valor)}`
+        );
+        const data = await res.json();
+        if (!res.ok) {
+          setAvisoDeezer(data.erro ?? "Álbum não encontrado no Deezer.");
+          return;
+        }
+        aplicarDeezer(data.album as DadosAlbumDeezer);
+        return;
+      }
+
+      if (sugestoes[0]) {
+        await escolherSugestao(sugestoes[0]);
+        return;
+      }
+
+      const res = await fetch(
+        `/api/admin/deezer?senha=${encodeURIComponent(senha)}&q=${encodeURIComponent(valor)}`
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        setAvisoDeezer(data.erro ?? "Não foi possível buscar no Deezer.");
+        return;
+      }
+      const itens = (data.itens ?? []) as SugestaoAlbumDeezer[];
+      setSugestoes(itens);
+      if (itens.length === 0) {
+        setAvisoDeezer("Nenhum álbum encontrado no Deezer.");
+        return;
+      }
+      await escolherSugestao(itens[0]!);
+    } catch {
+      setAvisoDeezer("Não foi possível buscar no Deezer.");
+    } finally {
+      setBuscandoDeezer(false);
+    }
+  }
+
+  async function escolherSugestao(item: SugestaoAlbumDeezer) {
+    setBuscandoDeezer(true);
+    setAvisoDeezer(null);
+    try {
+      const res = await fetch(
+        `/api/admin/deezer?senha=${encodeURIComponent(senha)}&id=${item.id}`
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        setAvisoDeezer(data.erro ?? "Álbum não encontrado no Deezer.");
+        return;
+      }
+      aplicarDeezer(data.album as DadosAlbumDeezer);
+      setBuscaDeezer(`${item.artista} — ${item.titulo}`);
+    } catch {
+      setAvisoDeezer("Não foi possível buscar no Deezer.");
+    } finally {
+      setBuscandoDeezer(false);
+    }
+  }
+
+  async function salvar(e: React.FormEvent) {
+    e.preventDefault();
+    setSalvando(true);
+    try {
+      const res = await fetch(
+        criar
+          ? "/api/admin/albuns"
+          : `/api/admin/albuns/${encodeURIComponent(atual.slug)}`,
+        {
+          method: criar ? "POST" : "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            "x-admin-secret": senha,
+          },
+          body: JSON.stringify({
+            ...rascunho,
+            senha,
+          }),
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        onErro(data.erro ?? (criar ? "Erro ao cadastrar álbum." : "Erro ao salvar álbum."));
+        return;
+      }
+      if (criar) {
+        onCreated?.(data.album as AlbumEditavel);
+        setRascunho(paraRascunho(ALBUM_VAZIO));
+        setBuscaDeezer("");
+        setSugestoes([]);
+        setAvisoDeezer(null);
+        slugManual.current = false;
+      } else {
+        onSaved?.(data.album as AlbumEditavel, atual.slug);
+      }
+    } catch {
+      onErro(criar ? "Erro de rede ao cadastrar álbum." : "Erro de rede ao salvar álbum.");
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  const inputClass =
+    "mt-1 w-full rounded border border-cmm-border bg-cmm-card px-3 py-2 text-sm";
+
+  return (
+    <form onSubmit={(e) => void salvar(e)} className="mt-3 space-y-3">
+      {!criar && (
+        <div className="flex gap-3">
+          {rascunho.capa_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={rascunho.capa_url}
+              alt=""
+              className="h-16 w-16 shrink-0 rounded object-cover"
+            />
+          ) : (
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded bg-cmm-card text-[10px] text-cmm-muted">
+              sem capa
+            </div>
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">
+              {atual.banda} — {atual.album}
+              {atual.episodio != null && (
+                <span className="ml-2 text-xs text-cmm-muted">
+                  Ep. {atual.episodio}
+                </span>
+              )}
+              {!atual.ativo && (
+                <span className="ml-2 text-xs text-red-300">inativo</span>
+              )}
+            </p>
+            {atual.capa_fonte && (
+              <p className="text-[11px] text-cmm-muted">
+                Fonte da capa: {atual.capa_fonte}
+              </p>
+            )}
+            <Link
+              href={`/album/${atual.slug}`}
+              className="text-xs text-cmm-red hover:underline"
+            >
+              Abrir página
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {criar && rascunho.capa_url && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={rascunho.capa_url}
+          alt=""
+          className="h-16 w-16 rounded object-cover"
+        />
+      )}
+
+      <div ref={caixaDeezer} className="relative">
+        <label className="block text-xs text-cmm-muted">
+          Deezer
+          <div className="mt-1 flex flex-col gap-2 sm:flex-row">
+            <input
+              value={buscaDeezer}
+              onChange={(e) => setBuscaDeezer(e.target.value)}
+              placeholder="Busque artista e álbum, ou cole o link / ID"
+              className="w-full rounded border border-cmm-border bg-cmm-card px-3 py-2 text-sm"
+              aria-label="Buscar álbum no Deezer"
+              aria-controls={listaId}
+              autoComplete="off"
+            />
+            <button
+              type="button"
+              disabled={buscandoDeezer}
+              onClick={() =>
+                void trazerDeezer(
+                  buscaDeezer.trim() || rascunho.deezer_album_id
+                )
+              }
+              className="rounded border border-cmm-border px-3 py-2 text-sm text-cmm-muted hover:border-cmm-red hover:text-cmm-text disabled:opacity-50"
+            >
+              {buscandoDeezer ? "Buscando…" : "Trazer do Deezer"}
+            </button>
+          </div>
+        </label>
+        {avisoDeezer && (
+          <p className="mt-1 text-xs text-cmm-muted">{avisoDeezer}</p>
+        )}
+        {sugestoes.length > 0 && (
+          <ul
+            id={listaId}
+            role="listbox"
+            className="absolute left-0 right-0 z-30 mt-1 max-h-64 overflow-y-auto rounded-lg border border-cmm-border bg-cmm-card shadow-red-glow"
+          >
+            {sugestoes.map((item) => (
+              <li key={item.id} role="option" aria-selected={false}>
+                <button
+                  type="button"
+                  className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-sm text-cmm-text hover:bg-cmm-bg"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => void escolherSugestao(item)}
+                >
+                  {item.capa ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={item.capa}
+                      alt=""
+                      className="h-8 w-8 shrink-0 rounded object-cover"
+                    />
+                  ) : (
+                    <span className="h-8 w-8 shrink-0 rounded bg-cmm-bg" />
+                  )}
+                  <span className="min-w-0 truncate">
+                    {item.artista} — {item.titulo}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block text-xs text-cmm-muted">
+          Banda
+          <input
+            value={rascunho.banda}
+            onChange={(e) => campo("banda", e.target.value)}
+            className={inputClass}
+            required
+          />
+        </label>
+        <label className="block text-xs text-cmm-muted">
+          Álbum
+          <input
+            value={rascunho.album}
+            onChange={(e) => campo("album", e.target.value)}
+            className={inputClass}
+            required
+          />
+        </label>
+        <label className="block text-xs text-cmm-muted sm:col-span-2">
+          Slug
+          <input
+            value={rascunho.slug}
+            onChange={(e) => campo("slug", e.target.value)}
+            className={inputClass}
+            required={!criar}
+            placeholder={criar ? "Gerado a partir da banda e do álbum" : undefined}
+          />
+        </label>
+        <label className="block text-xs text-cmm-muted">
+          Episódio
+          <input
+            type="number"
+            min={0}
+            step={1}
+            value={rascunho.episodio}
+            onChange={(e) => campo("episodio", e.target.value)}
+            className={inputClass}
+          />
+        </label>
+        <label className="block text-xs text-cmm-muted">
+          Nota do podcast
+          <input
+            type="number"
+            min={0}
+            max={10}
+            step={0.1}
+            value={rascunho.nota_podcast}
+            onChange={(e) => campo("nota_podcast", e.target.value)}
+            className={inputClass}
+            required
+          />
+        </label>
+        <label className="block text-xs text-cmm-muted">
+          Ano
+          <input
+            type="number"
+            min={1900}
+            max={2100}
+            step={1}
+            value={rascunho.ano}
+            onChange={(e) => campo("ano", e.target.value)}
+            className={inputClass}
+          />
+        </label>
+        <label className="block text-xs text-cmm-muted">
+          ID do álbum no Deezer
+          <input
+            type="number"
+            min={1}
+            step={1}
+            value={rascunho.deezer_album_id}
+            onChange={(e) => campo("deezer_album_id", e.target.value)}
+            className={inputClass}
+          />
+        </label>
+        <label className="block text-xs text-cmm-muted sm:col-span-2">
+          Gêneros
+          <input
+            value={rascunho.generos}
+            onChange={(e) => campo("generos", e.target.value)}
+            placeholder="Separados por vírgula"
+            className={inputClass}
+          />
+        </label>
+        <label className="block text-xs text-cmm-muted sm:col-span-2">
+          URL da capa
+          <input
+            type="url"
+            value={rascunho.capa_url}
+            onChange={(e) => campo("capa_url", e.target.value)}
+            placeholder="https://…"
+            className={inputClass}
+          />
+        </label>
+      </div>
+
+      <label className="flex items-center gap-2 text-sm text-cmm-muted">
+        <input
+          type="checkbox"
+          checked={rascunho.ativo}
+          onChange={(e) => campo("ativo", e.target.checked)}
+        />
+        Álbum ativo no catálogo
+      </label>
+
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="submit"
+          disabled={salvando}
+          className="rounded bg-cmm-red px-3 py-2 text-sm text-white hover:bg-cmm-red-hover disabled:opacity-50"
+        >
+          {salvando ? "Salvando…" : criar ? "Cadastrar álbum" : "Salvar álbum"}
+        </button>
+        {rascunho.capa_url && (
+          <button
+            type="button"
+            onClick={() => campo("capa_url", "")}
+            className="rounded border border-cmm-border px-3 py-2 text-sm text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
+          >
+            Limpar capa
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}

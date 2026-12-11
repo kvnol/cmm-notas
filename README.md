@@ -43,6 +43,7 @@ cp .env.example .env.local
    - notas no top de outros padrinhos → `supabase/migrate-top-notas.sql`
    - nickname do perfil → `supabase/migrate-padrinhos-nickname.sql`
    - senha, e-mail e Google Authenticator → `supabase/migrate-seguranca.sql`
+   - edição de álbuns no admin → `supabase/migrate-albuns-edicao.sql`
 6. Em **Project Settings → API**, copie:
    - **Project URL** → vai em `SUPABASE_URL`
    - **service_role** (`secret`) → vai em `SUPABASE_SERVICE_ROLE_KEY`  
@@ -106,7 +107,7 @@ Com o `.env.local` preenchido:
 npm run sync
 ```
 
-Isso baixa a planilha (ou lê o arquivo local), faz upsert dos álbuns e busca capas (até ~40 por execução). Rode de novo se ainda faltarem capas:
+Isso baixa a planilha (ou lê o arquivo local), insere só os álbuns novos e busca capas (até ~40 por execução). Álbuns já cadastrados não são alterados. Rode de novo se ainda faltarem capas:
 
 ```bash
 npm run sync -- --forcar
@@ -128,7 +129,7 @@ Checklist rápido:
 2. Clique em um álbum → **Dar minha nota** → modal de telefone.
 3. Primeiro acesso: nome (+ `ACCESS_CODE` se configurado) → conta criada e voto salvo.
 4. Header → **Perfil** (foto, redes, tops) / nome → **Sair**.
-5. `/admin` com `ADMIN_SECRET` → abas Sync, Capas e Padrinhos.
+5. `/admin` com `ADMIN_SECRET` → abas Sync, Álbuns e Padrinhos.
 
 Testes e build:
 
@@ -240,7 +241,7 @@ O cron mantém álbuns/capas atualizados e ajuda a evitar a pausa do **Supabase 
 2. Se estiver vazio: `/admin` → sincronizar (ou o `curl` do cron com `?forcar=1`).
 3. Cadastre-se como padrinho no modal e vote em um álbum.
 4. Em `/admin` → **Padrinhos**: ver cadastro, desativar/reativar, editar nome, exportar CSV.
-5. Capas faltando: aba **Capas** (colar URL) ou rode o sync de novo.
+5. Álbuns: aba **Álbuns** para cadastrar e editar qualquer campo. A busca no Deezer preenche a maior parte dos dados. Capas faltando também podem receber URL ali, ou rode o sync de novo.
 
 ### 7. Domínio customizado (opcional)
 
@@ -257,7 +258,7 @@ URL: `/admin` · senha = `ADMIN_SECRET`
 | Aba | Função |
 |-----|--------|
 | Sincronização | Sync manual / forçar; status do último `sync_log` |
-| Capas | Álbuns sem capa + URL manual |
+| Álbuns | Cadastro e edição de todos os campos, com busca no Deezer para preencher os dados |
 | Padrinhos | Lista, desativar/reativar, editar nome, remover (apaga votos), exportar CSV |
 
 ---
@@ -267,6 +268,7 @@ URL: `/admin` · senha = `ADMIN_SECRET`
 - Visitantes veem tudo; só padrinhos logados votam.
 - 1 voto por padrinho por álbum (upsert; pode atualizar/remover).
 - Capas: Deezer → iTunes → manual no admin. Aliases em `lib/aliases.ts`.
+- A sincronização da planilha só adiciona álbuns novos. Dados já existentes, inclusive edições feitas no admin, permanecem como estão.
 - Comentários na página do álbum: threads, **negrito** / *itálico* / links, like/dislike, ordenação. Edição só na **mesma sessão** que criou o comentário (após logout, não edita mais).
 - Plano gratuito Supabase pausa por inatividade; o cron diário ajuda a manter vivo.
 

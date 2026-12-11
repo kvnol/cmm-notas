@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { verificarAdmin } from "@/lib/auth";
+import { colunaEdicaoAusente } from "@/lib/albuns-admin";
 import { getSupabase } from "@/lib/supabase";
 import { capaSchema } from "@/lib/validators";
 
@@ -31,17 +32,29 @@ export async function PATCH(
 
     const capaUrl = parsed.data.capa_url;
     const supabase = getSupabase();
-    const { data, error } = await supabase
+    const alteracao = {
+      capa_url: capaUrl,
+      capa_fonte: capaUrl ? "manual" : null,
+      // Capa editada no admin fica preservada; o sync não preenche de novo.
+      capa_tentada_em: capaUrl ? new Date().toISOString() : null,
+      editado_admin: true,
+    };
+    let { data, error } = await supabase
       .from("albuns")
-      .update({
-        capa_url: capaUrl,
-        capa_fonte: capaUrl ? "manual" : null,
-        // null em capa_tentada_em libera retry imediato no próximo sync
-        capa_tentada_em: capaUrl ? new Date().toISOString() : null,
-      })
+      .update(alteracao)
       .eq("slug", params.slug)
       .select("slug, capa_url, capa_fonte")
       .maybeSingle();
+
+    if (error && colunaEdicaoAusente(error)) {
+      const { editado_admin: _editado, ...semMarca } = alteracao;
+      ({ data, error } = await supabase
+        .from("albuns")
+        .update(semMarca)
+        .eq("slug", params.slug)
+        .select("slug, capa_url, capa_fonte")
+        .maybeSingle());
+    }
 
     if (error) {
       console.error(error);
