@@ -7,9 +7,12 @@ import {
 } from "@/lib/auth";
 import {
   carregarPerfilEditavel,
+  colunaNicknameAusente,
   colunaPerfilAusente,
   fotoValida,
   limparTopLista,
+  nicknameValido,
+  normalizarNickname,
   prepararRedes,
 } from "@/lib/padrinhos-perfil";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
@@ -86,6 +89,52 @@ export async function PATCH(req: Request) {
     if (parsed.data.top_musicas) {
       update.top_musicas = limparTopLista(parsed.data.top_musicas);
     }
+    if (parsed.data.nickname !== undefined) {
+      const bruto = parsed.data.nickname?.trim() ?? "";
+      if (!bruto) {
+        update.nickname = null;
+      } else {
+        const nickname = normalizarNickname(bruto);
+        if (!nicknameValido(nickname)) {
+          return NextResponse.json(
+            {
+              erro: "Use de 3 a 30 caracteres: letras, números, hífen ou underline.",
+            },
+            { status: 400 }
+          );
+        }
+        const supabaseNick = getSupabase();
+        const { data: ocupado, error: erroNick } = await supabaseNick
+          .from("padrinhos")
+          .select("id")
+          .eq("nickname", nickname)
+          .neq("id", session.sub)
+          .maybeSingle();
+        if (erroNick) {
+          console.error(erroNick);
+          if (colunaNicknameAusente(erroNick)) {
+            return NextResponse.json(
+              {
+                erro: "Rode supabase/migrate-padrinhos-nickname.sql no banco para salvar o nickname.",
+              },
+              { status: 503 }
+            );
+          }
+          return NextResponse.json(
+            { erro: "Não foi possível validar o nickname." },
+            { status: 500 }
+          );
+        }
+        if (ocupado) {
+          return NextResponse.json(
+            { erro: "Este nickname já está em uso." },
+            { status: 409 }
+          );
+        }
+        update.nickname = nickname;
+      }
+    }
+
     if (parsed.data.foto !== undefined) {
       const foto = fotoValida(parsed.data.foto);
       if (foto === false) {
@@ -98,7 +147,7 @@ export async function PATCH(req: Request) {
     }
 
     const supabase = getSupabase();
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from("padrinhos")
       .update(update)
       .eq("id", session.sub)
@@ -106,8 +155,39 @@ export async function PATCH(req: Request) {
       .select("id, nome, telefone")
       .maybeSingle();
 
+    if (
+      error &&
+      colunaNicknameAusente(error) &&
+      (update.nickname === null || update.nickname === undefined)
+    ) {
+      delete update.nickname;
+      const retry = await supabase
+        .from("padrinhos")
+        .update(update)
+        .eq("id", session.sub)
+        .eq("ativo", true)
+        .select("id, nome, telefone")
+        .maybeSingle();
+      data = retry.data;
+      error = retry.error;
+    }
+
     if (error) {
       console.error(error);
+      if (colunaNicknameAusente(error)) {
+        return NextResponse.json(
+          {
+            erro: "Rode supabase/migrate-padrinhos-nickname.sql no banco para salvar o nickname.",
+          },
+          { status: 503 }
+        );
+      }
+      if (error.code === "23505") {
+        return NextResponse.json(
+          { erro: "Este nickname já está em uso." },
+          { status: 409 }
+        );
+      }
       if (colunaPerfilAusente(error)) {
         return NextResponse.json(
           {
@@ -142,6 +222,7 @@ export async function PATCH(req: Request) {
     revalidatePath(`/padrinho/${data.id}`);
 
     const perfil = await carregarPerfilEditavel(data.id);
+    if (perfil?.nickname) revalidatePath(`/padrinho/${perfil.nickname}`);
     const res = NextResponse.json({ ok: true, perfil });
     setSessionCookie(res, token);
     return res;

@@ -7,7 +7,9 @@ import {
   MAX_LINKS_REDE,
   MAX_TITULO_REDE,
   MAX_URL_REDE,
+  NICKNAME_MAX,
   TOP_LIMITE,
+  normalizarNickname,
   perfilHref,
   type LinkRede,
   type PadrinhoPerfilEditavel,
@@ -140,6 +142,8 @@ export function PerfilEditor({ inicial }: Props) {
   const { toast } = useToast();
   const router = useRouter();
   const [nome, setNome] = useState(inicial.nome);
+  const [nickname, setNickname] = useState(inicial.nickname ?? "");
+  const [nicknameSalvo, setNicknameSalvo] = useState(inicial.nickname ?? "");
   const [foto, setFoto] = useState<string | null>(inicial.foto_url);
   const [fotoAlterada, setFotoAlterada] = useState(false);
   const [redes, setRedes] = useState<LinhaRede[]>(() =>
@@ -172,6 +176,7 @@ export function PerfilEditor({ inicial }: Props) {
     try {
       const body: Record<string, unknown> = {
         nome,
+        nickname,
         redes: redes.map(({ titulo, url }) => ({ titulo, url })),
         top_bandas: topBandas,
         top_albuns: topAlbuns,
@@ -193,6 +198,10 @@ export function PerfilEditor({ inicial }: Props) {
       if (Array.isArray(data.perfil?.redes)) {
         setRedes(linhasDe(data.perfil.redes as LinkRede[]));
       }
+      const salvo =
+        typeof data.perfil?.nickname === "string" ? data.perfil.nickname : "";
+      setNickname(salvo);
+      setNicknameSalvo(salvo);
       router.refresh();
     } catch {
       toast("Falha de rede ao salvar perfil.", "erro");
@@ -216,7 +225,7 @@ export function PerfilEditor({ inicial }: Props) {
           </p>
         </div>
         <Link
-          href={perfilHref(inicial.id)}
+          href={perfilHref(inicial.id, nicknameSalvo || null)}
           className="text-sm text-cmm-muted transition hover:text-cmm-red"
         >
           Ver perfil público →
@@ -260,6 +269,24 @@ export function PerfilEditor({ inicial }: Props) {
           required
           className="mt-1 w-full rounded border border-cmm-border bg-cmm-card px-3 py-2 text-sm text-cmm-text"
         />
+      </label>
+
+      <label className="block text-xs text-cmm-muted">
+        Nickname
+        <input
+          value={nickname}
+          onChange={(e) => setNickname(e.target.value)}
+          maxLength={NICKNAME_MAX}
+          autoComplete="username"
+          placeholder="seu-nickname"
+          className="mt-1 w-full rounded border border-cmm-border bg-cmm-card px-3 py-2 text-sm text-cmm-text"
+        />
+        <span className="mt-1 block text-xs text-cmm-muted">
+          Endereço do perfil: /padrinho/
+          {nickname.trim()
+            ? normalizarNickname(nickname) || "…"
+            : inicial.id}
+        </span>
       </label>
 
       <fieldset className="space-y-3">

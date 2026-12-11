@@ -1,5 +1,7 @@
 export const TOP_LIMITE = 5;
 export const TOP_ITEM_MAX = 160;
+export const NICKNAME_MIN = 3;
+export const NICKNAME_MAX = 30;
 
 export const MAX_LINKS_REDE = 20;
 export const MAX_TITULO_REDE = 60;
@@ -28,6 +30,7 @@ export type PadrinhoResumo = {
   id: string;
   nome: string;
   foto_url: string | null;
+  nickname?: string | null;
   qtd_notas?: number;
 };
 
@@ -49,6 +52,7 @@ export type AlbumCatalogoRef = {
 export type PadrinhoPerfilPublico = {
   id: string;
   nome: string;
+  nickname: string | null;
   foto_url: string | null;
   redes: RedesSociais;
   top_bandas: string[];
@@ -69,6 +73,7 @@ export type PadrinhoPerfilPublico = {
 export type PadrinhoPerfilEditavel = {
   id: string;
   nome: string;
+  nickname: string | null;
   foto_url: string | null;
   redes: RedesSociais;
   top_bandas: string[];
@@ -83,8 +88,40 @@ export function ehUuid(id: string): boolean {
   return UUID_RE.test(id);
 }
 
-export function perfilHref(id: string): string {
-  return `/padrinho/${id}`;
+export function decodificarChavePerfil(chave: string): string {
+  try {
+    return decodeURIComponent(chave).trim();
+  } catch {
+    return chave.trim();
+  }
+}
+
+export function perfilHref(id: string, nickname?: string | null): string {
+  const nick = nickname?.trim();
+  return `/padrinho/${nick || id}`;
+}
+
+export function normalizarNickname(valor: string): string {
+  return valor
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/[-_]{2,}/g, "-")
+    .replace(/^[-_]+|[-_]+$/g, "");
+}
+
+export function nicknameValido(valor: string): boolean {
+  if (valor.length < NICKNAME_MIN || valor.length > NICKNAME_MAX) return false;
+  if (ehUuid(valor)) return false;
+  return /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/.test(valor);
+}
+
+export function colunaNicknameAusente(
+  err: { message?: string } | null
+): boolean {
+  return /nickname/i.test(err?.message ?? "");
 }
 
 export function colunaPerfilAusente(err: { message?: string } | null): boolean {

@@ -46,8 +46,13 @@ create table if not exists public.padrinhos (
   redes jsonb not null default '{}'::jsonb,
   top_bandas text[] not null default '{}',
   top_albuns text[] not null default '{}',
-  top_musicas text[] not null default '{}'
+  top_musicas text[] not null default '{}',
+  nickname text
 );
+
+create unique index if not exists padrinhos_nickname_unique
+  on public.padrinhos (lower(nickname))
+  where nickname is not null;
 
 create index if not exists padrinhos_telefone_idx on public.padrinhos (telefone);
 create index if not exists padrinhos_ativo_idx on public.padrinhos (ativo);

@@ -1,7 +1,10 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
-import { carregarPerfilPublico, ehUuid } from "@/lib/padrinhos-perfil";
+import {
+  carregarPerfilPublico,
+  resolverIdPadrinho,
+} from "@/lib/padrinhos-perfil";
 import {
   ehTipoTop,
   listaDoTipo,
@@ -34,7 +37,8 @@ export async function GET(
         { status: 503 }
       );
     }
-    if (!ehUuid(params.id)) {
+    const alvoId = await resolverIdPadrinho(params.id);
+    if (!alvoId) {
       return NextResponse.json(
         { erro: "Padrinho não encontrado." },
         { status: 404 }
@@ -44,14 +48,14 @@ export async function GET(
     if (!ehTipoTop(tipo)) {
       return NextResponse.json({ erro: "Top inválido." }, { status: 400 });
     }
-    const alvo = await carregarPerfilPublico(params.id);
+    const alvo = await carregarPerfilPublico(alvoId);
     if (!alvo) {
       return NextResponse.json(
         { erro: "Padrinho não encontrado." },
         { status: 404 }
       );
     }
-    const detalhe = await listarNotasDoTop(params.id, tipo);
+    const detalhe = await listarNotasDoTop(alvoId, tipo);
     if (!detalhe) {
       return NextResponse.json(
         { erro: "Não foi possível carregar as notas deste top." },
@@ -86,13 +90,14 @@ export async function PUT(
         { status: 503 }
       );
     }
-    if (!ehUuid(params.id)) {
+    const alvoId = await resolverIdPadrinho(params.id);
+    if (!alvoId) {
       return NextResponse.json(
         { erro: "Padrinho não encontrado." },
         { status: 404 }
       );
     }
-    if (session.sub === params.id) {
+    if (session.sub === alvoId) {
       return NextResponse.json(
         { erro: "Você não pode dar nota ao próprio top." },
         { status: 400 }
@@ -112,7 +117,7 @@ export async function PUT(
       );
     }
 
-    const alvo = await carregarPerfilPublico(params.id);
+    const alvo = await carregarPerfilPublico(alvoId);
     if (!alvo) {
       return NextResponse.json(
         { erro: "Padrinho não encontrado." },
@@ -131,7 +136,7 @@ export async function PUT(
       .from("top_notas")
       .upsert(
         {
-          alvo_id: params.id,
+          alvo_id: alvoId,
           autor_id: session.sub,
           tipo,
           nota: parsed.data.nota,
@@ -158,7 +163,8 @@ export async function PUT(
       );
     }
 
-    revalidatePath(`/padrinho/${params.id}`);
+    revalidatePath(`/padrinho/${alvoId}`);
+    if (alvo.nickname) revalidatePath(`/padrinho/${alvo.nickname}`);
     return NextResponse.json({ ok: true, nota: Number(data.nota) });
   } catch (e) {
     console.error(e);
@@ -181,7 +187,8 @@ export async function DELETE(
         { status: 401 }
       );
     }
-    if (!ehUuid(params.id)) {
+    const alvoId = await resolverIdPadrinho(params.id);
+    if (!alvoId) {
       return NextResponse.json(
         { erro: "Padrinho não encontrado." },
         { status: 404 }
@@ -206,7 +213,7 @@ export async function DELETE(
     const { error } = await supabase
       .from("top_notas")
       .delete()
-      .eq("alvo_id", params.id)
+      .eq("alvo_id", alvoId)
       .eq("autor_id", session.sub)
       .eq("tipo", tipo);
 
@@ -226,7 +233,7 @@ export async function DELETE(
       );
     }
 
-    revalidatePath(`/padrinho/${params.id}`);
+    revalidatePath(`/padrinho/${alvoId}`);
     return NextResponse.json({ ok: true });
   } catch (e) {
     console.error(e);

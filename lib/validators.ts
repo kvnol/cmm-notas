@@ -29,6 +29,11 @@ const topListaSchema = z
 
 export const perfilCompletoSchema = z.object({
   nome: perfilSchema.shape.nome,
+  nickname: z
+    .string()
+    .max(80, "Nickname muito longo.")
+    .optional()
+    .nullable(),
   redes: z
     .array(
       z.object({

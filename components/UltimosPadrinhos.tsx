@@ -56,7 +56,7 @@ export function UltimosPadrinhos({ itens }: Props) {
           {itens.map((p) => (
             <Link
               key={p.id}
-              href={perfilHref(p.id)}
+              href={perfilHref(p.id, p.nickname)}
               className="flex w-[5.5rem] shrink-0 snap-start flex-col items-center gap-1.5 rounded-lg px-1 py-1 text-center transition hover:bg-cmm-bg"
             >
               <PadrinhoAvatar nome={p.nome} src={p.foto_url} size={56} />

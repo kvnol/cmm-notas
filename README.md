@@ -41,6 +41,7 @@ cp .env.example .env.local
      (se já rodou a versão antiga: também `supabase/migrate-batalhas-final-tripla.sql`)
    - perfil dos padrinhos → `supabase/migrate-padrinhos-perfil.sql`
    - notas no top de outros padrinhos → `supabase/migrate-top-notas.sql`
+   - nickname do perfil → `supabase/migrate-padrinhos-nickname.sql`
 6. Em **Project Settings → API**, copie:
    - **Project URL** → vai em `SUPABASE_URL`
    - **service_role** (`secret`) → vai em `SUPABASE_SERVICE_ROLE_KEY`  

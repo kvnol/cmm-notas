@@ -1,10 +1,13 @@
 import { getSupabase } from "./supabase";
 import {
   acharAlbumCatalogo,
+  colunaNicknameAusente,
   colunaPerfilAusente,
+  decodificarChavePerfil,
   ehUuid,
   lerRedes,
   mediaDasNotas,
+  normalizarNickname,
   TOP_LIMITE,
   type AlbumCatalogoRef,
   type AlbumNotaPadrinho,
@@ -15,14 +18,17 @@ import {
 } from "./padrinhos-perfil-shared";
 
 export {
+  colunaNicknameAusente,
   colunaPerfilAusente,
   ehUuid,
   fotoValida,
   iniciaisNome,
   lerRedes,
   limparTopLista,
+  nicknameValido,
   TOP_LIMITE,
   normalizarLink,
+  normalizarNickname,
   perfilHref,
   prepararRedes,
 } from "./padrinhos-perfil-shared";
@@ -118,13 +124,26 @@ async function contarVotosPorPadrinho(): Promise<Map<string, number>> {
 
 export async function listarPadrinhosPublicos(): Promise<PadrinhoResumo[]> {
   const supabase = getSupabase();
-  let rows: Array<{ id: string; nome: string; foto_url?: string | null }> = [];
+  let rows: Array<{
+    id: string;
+    nome: string;
+    foto_url?: string | null;
+    nickname?: string | null;
+  }> = [];
 
-  const comFoto = await supabase
+  let comFoto = await supabase
     .from("padrinhos")
-    .select("id, nome, foto_url")
+    .select("id, nome, foto_url, nickname")
     .eq("ativo", true)
     .order("nome", { ascending: true });
+
+  if (comFoto.error && colunaNicknameAusente(comFoto.error)) {
+    comFoto = (await supabase
+      .from("padrinhos")
+      .select("id, nome, foto_url")
+      .eq("ativo", true)
+      .order("nome", { ascending: true })) as typeof comFoto;
+  }
 
   if (comFoto.error && colunaPerfilAusente(comFoto.error)) {
     const basico = await supabase
@@ -145,6 +164,10 @@ export async function listarPadrinhosPublicos(): Promise<PadrinhoResumo[]> {
     id: p.id,
     nome: p.nome,
     foto_url: p.foto_url ?? null,
+    nickname:
+      typeof p.nickname === "string" && p.nickname.trim()
+        ? p.nickname.trim()
+        : null,
     qtd_notas: contagem.get(p.id) ?? 0,
   }));
 }
@@ -153,6 +176,8 @@ export async function listarUltimosPadrinhosNota(
   limite = 16
 ): Promise<PadrinhoResumo[]> {
   const supabase = getSupabase();
+  const selectComNick =
+    "padrinho_id, atualizado_em, padrinhos!inner(id, nome, foto_url, nickname, ativo)";
   const selectComFoto =
     "padrinho_id, atualizado_em, padrinhos!inner(id, nome, foto_url, ativo)";
   const selectBasico =
@@ -161,18 +186,39 @@ export async function listarUltimosPadrinhosNota(
   type VotoRecente = {
     padrinho_id: string;
     padrinhos:
-      | { id: string; nome: string; foto_url?: string | null; ativo: boolean }
-      | { id: string; nome: string; foto_url?: string | null; ativo: boolean }[]
+      | {
+          id: string;
+          nome: string;
+          foto_url?: string | null;
+          nickname?: string | null;
+          ativo: boolean;
+        }
+      | {
+          id: string;
+          nome: string;
+          foto_url?: string | null;
+          nickname?: string | null;
+          ativo: boolean;
+        }[]
       | null;
   };
   let data: VotoRecente[] = [];
 
-  const comFoto = await supabase
+  let comFoto = await supabase
     .from("votos")
-    .select(selectComFoto)
+    .select(selectComNick)
     .eq("padrinhos.ativo", true)
     .order("atualizado_em", { ascending: false })
     .limit(80);
+
+  if (comFoto.error && colunaNicknameAusente(comFoto.error)) {
+    comFoto = (await supabase
+      .from("votos")
+      .select(selectComFoto)
+      .eq("padrinhos.ativo", true)
+      .order("atualizado_em", { ascending: false })
+      .limit(80)) as typeof comFoto;
+  }
 
   if (comFoto.error && colunaPerfilAusente(comFoto.error)) {
     const basico = await supabase
@@ -203,25 +249,64 @@ export async function listarUltimosPadrinhosNota(
       id: p.id,
       nome: p.nome,
       foto_url: p.foto_url ?? null,
+      nickname:
+        typeof p.nickname === "string" && p.nickname.trim()
+          ? p.nickname.trim()
+          : null,
     });
     if (out.length >= limite) break;
   }
   return out;
 }
 
+export async function resolverIdPadrinho(chave: string): Promise<string | null> {
+  const valor = decodificarChavePerfil(chave);
+  if (!valor) return null;
+  if (ehUuid(valor)) return valor;
+
+  const nickname = normalizarNickname(valor);
+  if (!nickname) return null;
+
+  const supabase = getSupabase();
+  const { data, error } = await supabase
+    .from("padrinhos")
+    .select("id")
+    .eq("nickname", nickname)
+    .eq("ativo", true)
+    .maybeSingle();
+
+  if (error) {
+    if (!colunaNicknameAusente(error)) console.error(error);
+    return null;
+  }
+  return data?.id ?? null;
+}
+
+const SELECT_PERFIL =
+  "id, nome, ativo, criado_em, foto_url, redes, top_bandas, top_albuns, top_musicas, nickname";
+const SELECT_PERFIL_SEM_NICK =
+  "id, nome, ativo, criado_em, foto_url, redes, top_bandas, top_albuns, top_musicas";
+
 export async function carregarPerfilPublico(
-  id: string
+  chave: string
 ): Promise<PadrinhoPerfilPublico | null> {
-  if (!ehUuid(id)) return null;
+  const id = await resolverIdPadrinho(chave);
+  if (!id) return null;
   const supabase = getSupabase();
 
-  const comPerfil = await supabase
+  let comPerfil = await supabase
     .from("padrinhos")
-    .select(
-      "id, nome, ativo, criado_em, foto_url, redes, top_bandas, top_albuns, top_musicas"
-    )
+    .select(SELECT_PERFIL)
     .eq("id", id)
     .maybeSingle();
+
+  if (comPerfil.error && colunaNicknameAusente(comPerfil.error)) {
+    comPerfil = await supabase
+      .from("padrinhos")
+      .select(SELECT_PERFIL_SEM_NICK)
+      .eq("id", id)
+      .maybeSingle();
+  }
 
   let padrinho: {
     id: string;
@@ -229,6 +314,7 @@ export async function carregarPerfilPublico(
     ativo: boolean;
     criado_em: string;
     foto_url?: string | null;
+    nickname?: string | null;
     redes?: unknown;
     top_bandas?: unknown;
     top_albuns?: unknown;
@@ -285,6 +371,10 @@ export async function carregarPerfilPublico(
   return {
     id: padrinho.id,
     nome: padrinho.nome,
+    nickname:
+      typeof padrinho.nickname === "string" && padrinho.nickname.trim()
+        ? padrinho.nickname.trim()
+        : null,
     foto_url: padrinho.foto_url ?? null,
     redes: asRedes(padrinho.redes),
     top_bandas: asTopLista(padrinho.top_bandas),
@@ -308,13 +398,25 @@ export async function carregarPerfilEditavel(
   id: string
 ): Promise<PadrinhoPerfilEditavel | null> {
   const supabase = getSupabase();
-  const { data, error } = await supabase
+  let consulta = await supabase
     .from("padrinhos")
     .select(
-      "id, nome, ativo, foto_url, redes, top_bandas, top_albuns, top_musicas"
+      "id, nome, ativo, foto_url, redes, top_bandas, top_albuns, top_musicas, nickname"
     )
     .eq("id", id)
     .maybeSingle();
+
+  if (consulta.error && colunaNicknameAusente(consulta.error)) {
+    consulta = await supabase
+      .from("padrinhos")
+      .select(
+        "id, nome, ativo, foto_url, redes, top_bandas, top_albuns, top_musicas"
+      )
+      .eq("id", id)
+      .maybeSingle();
+  }
+
+  const { data, error } = consulta;
 
   if (error && colunaPerfilAusente(error)) {
     const basico = await supabase
@@ -326,6 +428,7 @@ export async function carregarPerfilEditavel(
     return {
       id: basico.data.id,
       nome: basico.data.nome,
+      nickname: null,
       foto_url: null,
       redes: [],
       top_bandas: [],
@@ -335,9 +438,14 @@ export async function carregarPerfilEditavel(
   }
 
   if (error || !data?.ativo) return null;
+  const nickname =
+    "nickname" in data && typeof data.nickname === "string" && data.nickname.trim()
+      ? data.nickname.trim()
+      : null;
   return {
     id: data.id,
     nome: data.nome,
+    nickname,
     foto_url: data.foto_url ?? null,
     redes: asRedes(data.redes),
     top_bandas: asTopLista(data.top_bandas),

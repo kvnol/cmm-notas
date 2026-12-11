@@ -6,7 +6,10 @@ import {
   lerRedes,
   limparTopLista,
   mediaDasNotas,
+  nicknameValido,
+  normalizarNickname,
   normalizarLink,
+  perfilHref,
   partirRotuloMusical,
   prepararRedes,
 } from "@/lib/padrinhos-perfil-shared";
@@ -159,6 +162,19 @@ describe("perfil dos padrinhos", () => {
     expect(
       acharAlbumCatalogo("Iron Maiden — The Number of the Beast", catalogo)
     ).toBeNull();
+  });
+
+  it("normaliza nickname e monta a URL pública", () => {
+    expect(normalizarNickname("  Kevin Oliveira ")).toBe("kevin-oliveira");
+    expect(normalizarNickname("João_CMM")).toBe("joao_cmm");
+    expect(nicknameValido("kevin-oliveira")).toBe(true);
+    expect(nicknameValido("ab")).toBe(false);
+    expect(nicknameValido("kevin oliveira")).toBe(false);
+    expect(
+      nicknameValido("5d68b9bf-7fe5-4173-9dac-d608cb1c9fba")
+    ).toBe(false);
+    expect(perfilHref("abc", "kevin")).toBe("/padrinho/kevin");
+    expect(perfilHref("abc", null)).toBe("/padrinho/abc");
   });
 
   it("valida payload do perfil", () => {

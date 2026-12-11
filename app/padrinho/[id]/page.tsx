@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { AlbumCover } from "@/components/AlbumCover";
 import { CompatibilidadeAnel } from "@/components/CompatibilidadeAnel";
 import { CompatibilidadeLogin } from "@/components/CompatibilidadeLogin";
@@ -14,7 +14,10 @@ import {
   type AlbumNotaPadrinho,
 } from "@/lib/padrinhos-perfil";
 import { catalogHref } from "@/lib/catalog-url";
-import { partirRotuloMusical } from "@/lib/padrinhos-perfil-shared";
+import {
+  decodificarChavePerfil,
+  partirRotuloMusical,
+} from "@/lib/padrinhos-perfil-shared";
 import { pageTitle } from "@/lib/page-title";
 import { supabaseConfigured } from "@/lib/supabase";
 import {
@@ -150,6 +153,10 @@ export default async function PadrinhoPerfilPage({ params }: PageProps) {
   const perfil = await carregarPerfilPublico(params.id);
   if (!perfil) notFound();
 
+  const chave = decodificarChavePerfil(params.id);
+  const canonico = perfil.nickname || perfil.id;
+  if (chave !== canonico) redirect(`/padrinho/${canonico}`);
+
   const tab = pageTitle(perfil.nome);
   const ehDono = session?.sub === perfil.id;
   const [notasTops, compatibilidade, mediaPerfil] = await Promise.all([
@@ -192,6 +199,9 @@ export default async function PadrinhoPerfilPage({ params }: PageProps) {
             <h1 className="font-display text-4xl tracking-wide sm:text-5xl">
               {perfil.nome}
             </h1>
+            {perfil.nickname && (
+              <p className="mt-1 text-sm text-cmm-muted">@{perfil.nickname}</p>
+            )}
             <p className="mt-1 text-sm text-cmm-muted">
               {perfil.qtd_notas}{" "}
               {perfil.qtd_notas === 1 ? "álbum avaliado" : "álbuns avaliados"}
