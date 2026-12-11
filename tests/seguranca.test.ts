@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { enderecoRemetente, formatarRemetente } from "@/lib/email";
 import { hashSenha, normalizarEmail, senhaConfere, senhaValida } from "@/lib/senha";
 import {
   base32Decode,
@@ -7,6 +8,30 @@ import {
   totpValido,
   uriTotp,
 } from "@/lib/totp";
+
+describe("remetente do e-mail", () => {
+  it("aceita e normaliza os formatos usados no envio", () => {
+    expect(formatarRemetente("noreply@seudominio.com")).toBe(
+      "noreply@seudominio.com"
+    );
+    expect(
+      formatarRemetente("Padrinhos CMM <noreply@seudominio.com>")
+    ).toBe("Padrinhos CMM <noreply@seudominio.com>");
+    expect(
+      formatarRemetente('"Padrinhos CMM <noreply@seudominio.com>"')
+    ).toBe("Padrinhos CMM <noreply@seudominio.com>");
+    expect(
+      formatarRemetente('"Padrinhos CMM" <noreply@seudominio.com>')
+    ).toBe("Padrinhos CMM <noreply@seudominio.com>");
+    expect(
+      formatarRemetente("Padrinhos CMM noreply@seudominio.com")
+    ).toBe("Padrinhos CMM <noreply@seudominio.com>");
+    expect(formatarRemetente("Padrinhos CMM")).toBeNull();
+    expect(
+      enderecoRemetente("Padrinhos CMM <noreply@seudominio.com>")
+    ).toBe("noreply@seudominio.com");
+  });
+});
 
 describe("senha e e-mail", () => {
   it("valida tamanho da senha e formato do e-mail", () => {

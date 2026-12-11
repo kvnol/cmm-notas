@@ -62,7 +62,7 @@ CRON_SECRET=                              # openssl rand -hex 32 (mesmo valor na
 ACCESS_CODE=                              # opcional: código do grupo no 1º cadastro
 DROPBOX_XLSX_URL=https://www.dropbox.com/scl/fi/...?dl=1
 RESEND_API_KEY=                           # opcional: envio do e-mail de recuperação
-EMAIL_FROM=                               # remetente dos e-mails de recuperação
+EMAIL_FROM=Padrinhos CMM <noreply@seudominio.com>  # remetente dos e-mails de recuperação
 SMTP_HOST=                                # alternativa ao Resend
 SMTP_PORT=587
 SMTP_USER=
@@ -85,7 +85,7 @@ openssl rand -hex 32
 | `ACCESS_CODE` | Não | Exigido só no **primeiro** cadastro de cada padrinho |
 | `DROPBOX_XLSX_URL` | Não | Se vazio, usa `data/Notas_CMM.xlsx` local |
 | `RESEND_API_KEY` | Não | Envia o e-mail de recuperação de senha |
-| `EMAIL_FROM` | Não | Remetente dos e-mails de recuperação |
+| `EMAIL_FROM` | Não | Remetente no formato `email@dominio.com` ou `Nome <email@dominio.com>` |
 | `SMTP_HOST` | Não | SMTP usado se `RESEND_API_KEY` não estiver definido |
 
 **Sobre `ACCESS_CODE`**
