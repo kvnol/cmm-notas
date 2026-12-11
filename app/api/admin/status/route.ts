@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { verificarAdmin } from "@/lib/auth";
+import { adminConteudoAutorizado } from "@/lib/admin-auth";
 import { getSupabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -8,13 +8,7 @@ export const revalidate = 0;
 export async function GET(req: Request) {
   try {
     const senha = new URL(req.url).searchParams.get("senha");
-    const okHeader = verificarAdmin(req);
-    const okSenha =
-      !!senha &&
-      !!process.env.ADMIN_SECRET &&
-      senha === process.env.ADMIN_SECRET;
-
-    if (!okHeader && !okSenha) {
+    if (!(await adminConteudoAutorizado(req, senha))) {
       return NextResponse.json(
         { erro: "Não autorizado." },
         {

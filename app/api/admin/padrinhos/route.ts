@@ -29,12 +29,38 @@ export async function GET(req: Request) {
     }
 
     const supabase = getSupabase();
-    const { data: padrinhos, error, count } = await supabase
+    const consulta = await supabase
       .from("padrinhos")
-      .select("id, nome, telefone, ativo, criado_em, ultimo_acesso_em", {
+      .select("id, nome, telefone, ativo, criado_em, ultimo_acesso_em, admin", {
         count: "exact",
       })
       .order("criado_em", { ascending: false });
+
+    let padrinhos = consulta.data as
+      | Array<{
+          id: string;
+          nome: string;
+          telefone: string;
+          ativo: boolean;
+          criado_em: string;
+          ultimo_acesso_em: string | null;
+          admin?: boolean;
+        }>
+      | null;
+    let error = consulta.error;
+    let count = consulta.count;
+
+    if (error && /admin/i.test(error.message ?? "")) {
+      const fallback = await supabase
+        .from("padrinhos")
+        .select("id, nome, telefone, ativo, criado_em, ultimo_acesso_em", {
+          count: "exact",
+        })
+        .order("criado_em", { ascending: false });
+      padrinhos = fallback.data;
+      error = fallback.error;
+      count = fallback.count;
+    }
 
     if (error) {
       console.error("[admin/padrinhos]", error);
@@ -85,6 +111,7 @@ export async function GET(req: Request) {
         ativo: p.ativo,
         criado_em: p.criado_em,
         ultimo_acesso_em: p.ultimo_acesso_em,
+        admin: Boolean(p.admin),
         qtd_votos: contagem.get(p.id) ?? 0,
       };
     });

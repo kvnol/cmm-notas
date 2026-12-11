@@ -1,6 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
-import { verificarAdmin } from "@/lib/auth";
+import { adminConteudoAutorizado } from "@/lib/admin-auth";
 import { colunaEdicaoAusente } from "@/lib/albuns-admin";
 import { getSupabase } from "@/lib/supabase";
 import { capaSchema } from "@/lib/validators";
@@ -12,14 +12,8 @@ export async function PATCH(
   try {
     const body = await req.json();
 
-    if (!verificarAdmin(req)) {
-      if (
-        !body?.senha ||
-        !process.env.ADMIN_SECRET ||
-        body.senha !== process.env.ADMIN_SECRET
-      ) {
-        return NextResponse.json({ erro: "Não autorizado." }, { status: 401 });
-      }
+    if (!(await adminConteudoAutorizado(req, body?.senha))) {
+      return NextResponse.json({ erro: "Não autorizado." }, { status: 401 });
     }
 
     const parsed = capaSchema.safeParse(body);

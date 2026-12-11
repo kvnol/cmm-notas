@@ -44,6 +44,7 @@ cp .env.example .env.local
    - nickname do perfil → `supabase/migrate-padrinhos-nickname.sql`
    - senha, e-mail e Google Authenticator → `supabase/migrate-seguranca.sql`
    - edição de álbuns no admin → `supabase/migrate-albuns-edicao.sql`
+   - padrinhos administradores → `supabase/migrate-padrinhos-admin.sql`
 6. Em **Project Settings → API**, copie:
    - **Project URL** → vai em `SUPABASE_URL`
    - **service_role** (`secret`) → vai em `SUPABASE_SERVICE_ROLE_KEY`  
@@ -259,7 +260,8 @@ URL: `/admin` · senha = `ADMIN_SECRET`
 |-----|--------|
 | Sincronização | Sync manual / forçar; status do último `sync_log` |
 | Álbuns | Cadastro e edição de todos os campos, com busca no Deezer para preencher os dados |
-| Padrinhos | Lista, desativar/reativar, editar nome, remover (apaga votos), exportar CSV |
+| Padrinhos | Lista, desativar/reativar, editar nome, remover (apaga votos), exportar CSV, tornar admin |
+| Admin de padrinho | Entra pelo menu, abaixo de Editar perfil. Edita álbuns e edita ou exclui batalhas. Não altera o admin de outros padrinhos. |
 
 ---
 

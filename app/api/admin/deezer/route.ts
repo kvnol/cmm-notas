@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { adminAutorizado } from "@/lib/admin-auth";
+import { adminConteudoAutorizado } from "@/lib/admin-auth";
 import {
   dadosAlbumDeezer,
   extrairIdDeezer,
@@ -21,7 +21,7 @@ export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const senha = searchParams.get("senha");
-    if (!adminAutorizado(req, senha)) {
+    if (!(await adminConteudoAutorizado(req, senha))) {
       return NextResponse.json({ erro: "Não autorizado." }, { status: 401 });
     }
 

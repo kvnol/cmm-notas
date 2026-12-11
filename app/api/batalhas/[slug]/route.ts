@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { adminAutorizado } from "@/lib/admin-auth";
+import { adminConteudoAutorizado } from "@/lib/admin-auth";
 import { getSession } from "@/lib/auth";
 import { nomeRodada } from "@/lib/batalhas";
 import {
@@ -63,7 +63,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
     }
 
     const session = await getSession();
-    const ehAdmin = adminAutorizado(req, parsed.data.senha);
+    const ehAdmin = await adminConteudoAutorizado(req, parsed.data.senha);
     if (!session && !ehAdmin) {
       return NextResponse.json({ erro: "Não autorizado." }, { status: 401 });
     }
@@ -136,7 +136,7 @@ export async function DELETE(req: Request, { params }: Ctx) {
     }
 
     const session = await getSession();
-    const ehAdmin = adminAutorizado(req, senha);
+    const ehAdmin = await adminConteudoAutorizado(req, senha);
     if (!session && !ehAdmin) {
       return NextResponse.json({ erro: "Não autorizado." }, { status: 401 });
     }

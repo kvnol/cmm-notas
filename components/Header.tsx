@@ -56,10 +56,30 @@ export function Header({ padrinho }: Props) {
   const [menuConta, setMenuConta] = useState(false);
   const [drawerAberto, setDrawerAberto] = useState(false);
   const [montado, setMontado] = useState(false);
+  const [ehAdmin, setEhAdmin] = useState(false);
 
   useEffect(() => {
     setMontado(true);
   }, []);
+
+  useEffect(() => {
+    if (!padrinho?.id) {
+      setEhAdmin(false);
+      return;
+    }
+    let ativo = true;
+    void fetch("/api/admin/sessao", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (ativo) setEhAdmin(Boolean(data?.admin));
+      })
+      .catch(() => {
+        if (ativo) setEhAdmin(false);
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [padrinho?.id, pathname]);
   const contaRef = useRef<HTMLDivElement>(null);
   const gesto = useRef<{
     x: number;
@@ -179,6 +199,16 @@ export function Header({ padrinho }: Props) {
           >
             Editar perfil
           </Link>
+          {ehAdmin && (
+            <Link
+              href="/admin"
+              role="menuitem"
+              onClick={() => setMenuConta(false)}
+              className="block rounded px-2 py-2 text-sm hover:bg-cmm-bg"
+            >
+              Admin
+            </Link>
+          )}
           <Link
             href="/seguranca"
             role="menuitem"
@@ -308,6 +338,15 @@ export function Header({ padrinho }: Props) {
                     >
                       Editar perfil
                     </Link>
+                    {ehAdmin && (
+                      <Link
+                        href="/admin"
+                        onClick={() => setDrawerAberto(false)}
+                        className="text-sm text-cmm-muted hover:text-cmm-red"
+                      >
+                        Admin
+                      </Link>
+                    )}
                     <Link
                       href="/seguranca"
                       onClick={() => setDrawerAberto(false)}

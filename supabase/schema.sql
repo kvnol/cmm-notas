@@ -58,7 +58,8 @@ create table if not exists public.padrinhos (
   senha_hash text,
   totp_secret text,
   totp_pendente text,
-  totp_ativo boolean not null default false
+  totp_ativo boolean not null default false,
+  admin boolean not null default false
 );
 
 create unique index if not exists padrinhos_nickname_unique

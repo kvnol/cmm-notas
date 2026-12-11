@@ -1,6 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
-import { adminAutorizado } from "@/lib/admin-auth";
+import { adminConteudoAutorizado } from "@/lib/admin-auth";
 import {
   colunaEdicaoAusente,
   lerGeneros,
@@ -35,7 +35,7 @@ export async function GET(
     }
 
     const senha = new URL(req.url).searchParams.get("senha");
-    if (!adminAutorizado(req, senha)) {
+    if (!(await adminConteudoAutorizado(req, senha))) {
       return NextResponse.json({ erro: "Não autorizado." }, { status: 401 });
     }
 
@@ -83,7 +83,7 @@ export async function PATCH(
     }
 
     const body = await req.json();
-    if (!adminAutorizado(req, body?.senha)) {
+    if (!(await adminConteudoAutorizado(req, body?.senha))) {
       return NextResponse.json({ erro: "Não autorizado." }, { status: 401 });
     }
 

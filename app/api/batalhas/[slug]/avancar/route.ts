@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { adminAutorizado } from "@/lib/admin-auth";
+import { adminConteudoAutorizado } from "@/lib/admin-auth";
 import { getSession } from "@/lib/auth";
 import { nomeRodada } from "@/lib/batalhas";
 import {
@@ -31,7 +31,7 @@ export async function POST(req: Request, { params }: Ctx) {
     }
 
     const session = await getSession();
-    const ehAdmin = adminAutorizado(req, senha);
+    const ehAdmin = await adminConteudoAutorizado(req, senha);
     if (!session && !ehAdmin) {
       return NextResponse.json({ erro: "Não autorizado." }, { status: 401 });
     }

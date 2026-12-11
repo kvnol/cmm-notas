@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   AlbumAdminEditor,
   type AlbumEditavel,
@@ -34,6 +34,7 @@ type PadrinhoAdmin = {
   criado_em: string;
   ultimo_acesso_em: string | null;
   qtd_votos: number;
+  admin?: boolean;
 };
 
 type BatalhaAdmin = {
@@ -48,10 +49,13 @@ type BatalhaAdmin = {
 };
 
 type Aba = "sync" | "capas" | "padrinhos" | "batalhas";
+type NivelAdmin = "dono" | "padrinho";
 
 export default function AdminPage() {
   const [senha, setSenha] = useState("");
   const [autenticado, setAutenticado] = useState(false);
+  const [nivel, setNivel] = useState<NivelAdmin>("dono");
+  const [checandoSessao, setChecandoSessao] = useState(true);
   const [aba, setAba] = useState<Aba>("sync");
   const [ultimo, setUltimo] = useState<SyncLog | null>(null);
   const [semCapa, setSemCapa] = useState<SemCapa[]>([]);
@@ -117,12 +121,14 @@ export default function AdminPage() {
   }, []);
 
   const carregar = useCallback(
-    async (secret: string) => {
+    async (secret: string, acesso: NivelAdmin = "dono") => {
       setCarregando(true);
       try {
         await carregarStatus(secret);
-        await carregarPadrinhos(secret);
+        if (acesso === "dono") await carregarPadrinhos(secret);
         await carregarBatalhas(secret);
+        setNivel(acesso);
+        setAba(acesso === "dono" ? "sync" : "capas");
         setAutenticado(true);
       } catch (e) {
         toast(e instanceof Error ? e.message : "Erro ao carregar admin.", "erro");
@@ -133,6 +139,23 @@ export default function AdminPage() {
     },
     [carregarStatus, carregarPadrinhos, carregarBatalhas, toast]
   );
+
+  useEffect(() => {
+    let ativo = true;
+    void fetch("/api/admin/sessao", { cache: "no-store" })
+      .then((res) => res.json())
+      .then(async (data) => {
+        if (!ativo) return;
+        if (data?.admin) await carregar("", "padrinho");
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (ativo) setChecandoSessao(false);
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [carregar]);
 
   async function entrar(e: React.FormEvent) {
     e.preventDefault();
@@ -335,6 +358,28 @@ export default function AdminPage() {
     }
   }
 
+  async function definirAdmin(p: PadrinhoAdmin) {
+    try {
+      const res = await fetch(`/api/admin/padrinhos/${p.id}/admin`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-secret": senha,
+        },
+        body: JSON.stringify({ admin: !p.admin, senha }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast(data.erro ?? "Erro ao atualizar o admin.", "erro");
+        return;
+      }
+      toast(p.admin ? "Admin removido." : "Padrinho agora é admin.");
+      await carregarPadrinhos(senha);
+    } catch {
+      toast("Erro de rede ao atualizar o admin.", "erro");
+    }
+  }
+
   async function removerPadrinho(p: PadrinhoAdmin) {
     if (
       !confirm(
@@ -457,9 +502,13 @@ export default function AdminPage() {
   }
 
   const abas: { id: Aba; label: string }[] = [
-    { id: "sync", label: "Sincronização" },
+    ...(nivel === "dono"
+      ? [{ id: "sync" as const, label: "Sincronização" }]
+      : []),
     { id: "capas", label: `Álbuns (${semCapaTotal} sem capa)` },
-    { id: "padrinhos", label: `Padrinhos (${padrinhos.length})` },
+    ...(nivel === "dono"
+      ? [{ id: "padrinhos" as const, label: `Padrinhos (${padrinhos.length})` }]
+      : []),
     { id: "batalhas", label: `Batalhas (${batalhas.length})` },
   ];
 
@@ -470,7 +519,9 @@ export default function AdminPage() {
       </Link>
       <h1 className="mt-4 font-display text-4xl tracking-wide">Admin</h1>
 
-      {!autenticado ? (
+      {checandoSessao && !autenticado ? (
+        <p className="mt-6 text-sm text-cmm-muted">Carregando…</p>
+      ) : !autenticado ? (
         <form
           onSubmit={entrar}
           className="mt-6 max-w-sm space-y-3 rounded-lg border border-cmm-border bg-cmm-card p-4"
@@ -792,6 +843,9 @@ export default function AdminPage() {
                         <div>
                           <p className="font-medium">
                             {p.nome}{" "}
+                            {p.admin && (
+                              <span className="text-xs text-cmm-red">admin</span>
+                            )}{" "}
                             {!p.ativo && (
                               <span className="text-xs text-red-300">
                                 (desativado)
@@ -814,6 +868,13 @@ export default function AdminPage() {
                           </p>
                         </div>
                         <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => void definirAdmin(p)}
+                            className="rounded border border-cmm-border px-2 py-1 text-xs text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
+                          >
+                            {p.admin ? "Remover admin" : "Tornar admin"}
+                          </button>
                           <button
                             type="button"
                             onClick={() =>
