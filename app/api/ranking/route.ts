@@ -5,6 +5,7 @@ import {
   type VotoPadrinho,
 } from "@/lib/ranking";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
+import { carregarRankingMediasTops } from "@/lib/top-notas";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 120;
@@ -183,19 +184,25 @@ export async function GET() {
           maiores_medias: [],
           menores_medias: [],
         },
+        medias_tops: {
+          maiores: [],
+          menores: [],
+        },
         aviso: "Supabase não configurado.",
       });
     }
 
-    const [albuns, votos] = await Promise.all([
+    const [albuns, votos, mediasTops] = await Promise.all([
       carregarAlbuns(),
       carregarVotosPadrinhos(),
+      carregarRankingMediasTops(),
     ]);
 
     return NextResponse.json(
       {
         albuns,
         padrinhos: montarRankingPadrinhos(votos),
+        medias_tops: mediasTops,
       },
       {
         headers: {

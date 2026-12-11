@@ -19,6 +19,7 @@ import { pageTitle } from "@/lib/page-title";
 import { supabaseConfigured } from "@/lib/supabase";
 import {
   carregarCompatibilidade,
+  carregarMediaRecebidaTops,
   carregarNotasDosTops,
   type NotaTopResumo,
   type TipoTop,
@@ -151,11 +152,12 @@ export default async function PadrinhoPerfilPage({ params }: PageProps) {
 
   const tab = pageTitle(perfil.nome);
   const ehDono = session?.sub === perfil.id;
-  const [notasTops, compatibilidade] = await Promise.all([
+  const [notasTops, compatibilidade, mediaPerfil] = await Promise.all([
     carregarNotasDosTops(perfil.id, session?.sub ?? null),
     session && !ehDono
       ? carregarCompatibilidade(perfil, session.sub)
       : Promise.resolve(null),
+    carregarMediaRecebidaTops(perfil.id),
   ]);
   const notasDe = (tipo: TipoTop, resumo: NotaTopResumo) => ({
     alvoId: perfil.id,
@@ -232,7 +234,20 @@ export default async function PadrinhoPerfilPage({ params }: PageProps) {
           </p>
         )}
 
-        <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
+          <div className="rounded-lg border border-cmm-border bg-cmm-card p-4">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-cmm-muted">
+              Média do perfil
+            </p>
+            <p className="mt-1 font-display text-3xl text-cmm-red">
+              {mediaPerfil.media != null ? mediaPerfil.media.toFixed(1) : "—"}
+            </p>
+            <p className="mt-1 text-xs text-cmm-muted">
+              {mediaPerfil.qtd === 0
+                ? "Notas recebidas nos tops"
+                : `${mediaPerfil.qtd} ${mediaPerfil.qtd === 1 ? "nota recebida" : "notas recebidas"} nos tops`}
+            </p>
+          </div>
           <div className="rounded-lg border border-cmm-border bg-cmm-card p-4">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-cmm-muted">
               Notas dadas
