@@ -59,7 +59,7 @@ create table if not exists public.padrinhos (
   totp_secret text,
   totp_pendente text,
   totp_ativo boolean not null default false,
-  admin boolean not null default false
+  papel text check (papel is null or papel in ('admin', 'editor'))
 );
 
 create unique index if not exists padrinhos_nickname_unique

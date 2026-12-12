@@ -56,7 +56,9 @@ export function Header({ padrinho }: Props) {
   const [menuConta, setMenuConta] = useState(false);
   const [drawerAberto, setDrawerAberto] = useState(false);
   const [montado, setMontado] = useState(false);
-  const [ehAdmin, setEhAdmin] = useState(false);
+  const [papelStaff, setPapelStaff] = useState<"admin" | "editor" | null>(
+    null
+  );
 
   useEffect(() => {
     setMontado(true);
@@ -64,17 +66,24 @@ export function Header({ padrinho }: Props) {
 
   useEffect(() => {
     if (!padrinho?.id) {
-      setEhAdmin(false);
+      setPapelStaff(null);
       return;
     }
     let ativo = true;
     void fetch("/api/admin/sessao", { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
-        if (ativo) setEhAdmin(Boolean(data?.admin));
+        if (!ativo) return;
+        const papel =
+          data?.papel === "admin" || data?.papel === "editor"
+            ? data.papel
+            : data?.admin
+              ? "editor"
+              : null;
+        setPapelStaff(papel);
       })
       .catch(() => {
-        if (ativo) setEhAdmin(false);
+        if (ativo) setPapelStaff(null);
       });
     return () => {
       ativo = false;
@@ -199,14 +208,14 @@ export function Header({ padrinho }: Props) {
           >
             Editar perfil
           </Link>
-          {ehAdmin && (
+          {papelStaff && (
             <Link
               href="/admin"
               role="menuitem"
               onClick={() => setMenuConta(false)}
               className="block rounded px-2 py-2 text-sm hover:bg-cmm-bg"
             >
-              Admin
+              {papelStaff === "admin" ? "Admin" : "Editor"}
             </Link>
           )}
           <Link
@@ -338,13 +347,13 @@ export function Header({ padrinho }: Props) {
                     >
                       Editar perfil
                     </Link>
-                    {ehAdmin && (
+                    {papelStaff && (
                       <Link
                         href="/admin"
                         onClick={() => setDrawerAberto(false)}
                         className="text-sm text-cmm-muted hover:text-cmm-red"
                       >
-                        Admin
+                        {papelStaff === "admin" ? "Admin" : "Editor"}
                       </Link>
                     )}
                     <Link

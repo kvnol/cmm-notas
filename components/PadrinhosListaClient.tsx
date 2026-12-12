@@ -47,7 +47,12 @@ export function PadrinhosListaClient({ padrinhos }: Props) {
                 href={perfilHref(p.id, p.nickname)}
                 className="flex h-full flex-col items-center gap-2 rounded-lg border border-cmm-border bg-cmm-card px-3 py-4 text-center transition hover:border-cmm-red hover:shadow-red-glow"
               >
-                <PadrinhoAvatar nome={p.nome} src={p.foto_url} size={72} />
+                <PadrinhoAvatar
+                  nome={p.nome}
+                  src={p.foto_url}
+                  size={72}
+                  papel={p.papel}
+                />
                 <span className="line-clamp-2 text-sm text-cmm-text">
                   {p.nome}
                 </span>

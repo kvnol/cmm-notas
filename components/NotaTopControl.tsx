@@ -213,6 +213,7 @@ export function NotaTopControl({
                           nome={autor.nome}
                           src={autor.foto_url}
                           size={36}
+                          papel={autor.papel}
                         />
                         <span className="min-w-0 flex-1 truncate text-sm">
                           {autor.nome}

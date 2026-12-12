@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
-import { adminConteudoAutorizado } from "@/lib/admin-auth";
+import {
+  nivelAcesso,
+  podeAvancarBatalhas,
+  podeEditarBatalhas,
+  podeExcluirBatalhas,
+} from "@/lib/admin-auth";
 import { getSession } from "@/lib/auth";
 import { nomeRodada } from "@/lib/batalhas";
 import {
@@ -13,7 +18,7 @@ export const dynamic = "force-dynamic";
 
 type Ctx = { params: { slug: string } };
 
-export async function GET(_req: Request, { params }: Ctx) {
+export async function GET(req: Request, { params }: Ctx) {
   try {
     if (!supabaseConfigured()) {
       return NextResponse.json(
@@ -31,11 +36,16 @@ export async function GET(_req: Request, { params }: Ctx) {
       );
     }
 
+    const nivel = session ? await nivelAcesso(req) : null;
+    const souCriador = session?.sub === batalha.criador_id;
     const detalhe = await montarDetalhe(batalha, session?.sub);
     return NextResponse.json({
       ...detalhe,
       rodada_nome: nomeRodada(batalha.rodada_atual),
-      sou_criador: session?.sub === batalha.criador_id,
+      sou_criador: souCriador,
+      pode_editar: souCriador || podeEditarBatalhas(nivel),
+      pode_avancar: souCriador || podeAvancarBatalhas(nivel),
+      pode_excluir: souCriador || podeExcluirBatalhas(nivel),
       autenticado: Boolean(session),
     });
   } catch (e) {
@@ -63,8 +73,9 @@ export async function PATCH(req: Request, { params }: Ctx) {
     }
 
     const session = await getSession();
-    const ehAdmin = await adminConteudoAutorizado(req, parsed.data.senha);
-    if (!session && !ehAdmin) {
+    const nivel = await nivelAcesso(req, parsed.data.senha);
+    const podeStaff = podeEditarBatalhas(nivel);
+    if (!session && !podeStaff) {
       return NextResponse.json({ erro: "Não autorizado." }, { status: 401 });
     }
 
@@ -76,9 +87,9 @@ export async function PATCH(req: Request, { params }: Ctx) {
       );
     }
 
-    if (!ehAdmin && session?.sub !== batalha.criador_id) {
+    if (!podeStaff && session?.sub !== batalha.criador_id) {
       return NextResponse.json(
-        { erro: "Só o criador ou o admin podem editar." },
+        { erro: "Só o criador, admin ou editor podem editar." },
         { status: 403 }
       );
     }
@@ -136,8 +147,9 @@ export async function DELETE(req: Request, { params }: Ctx) {
     }
 
     const session = await getSession();
-    const ehAdmin = await adminConteudoAutorizado(req, senha);
-    if (!session && !ehAdmin) {
+    const nivel = await nivelAcesso(req, senha);
+    const podeStaff = podeExcluirBatalhas(nivel);
+    if (!session && !podeStaff) {
       return NextResponse.json({ erro: "Não autorizado." }, { status: 401 });
     }
 
@@ -155,7 +167,7 @@ export async function DELETE(req: Request, { params }: Ctx) {
       );
     }
 
-    if (!ehAdmin && session?.sub !== batalha.criador_id) {
+    if (!podeStaff && session?.sub !== batalha.criador_id) {
       return NextResponse.json(
         { erro: "Só o criador ou o admin podem excluir." },
         { status: 403 }

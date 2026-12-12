@@ -44,7 +44,8 @@ cp .env.example .env.local
    - nickname do perfil → `supabase/migrate-padrinhos-nickname.sql`
    - senha, e-mail e Google Authenticator → `supabase/migrate-seguranca.sql`
    - edição de álbuns no admin → `supabase/migrate-albuns-edicao.sql`
-   - padrinhos administradores → `supabase/migrate-padrinhos-admin.sql`
+   - papéis admin/editor → `supabase/migrate-padrinhos-papel.sql`
+     (se ainda tiver só o boolean antigo: rode antes `supabase/migrate-padrinhos-admin.sql`)
 6. Em **Project Settings → API**, copie:
    - **Project URL** → vai em `SUPABASE_URL`
    - **service_role** (`secret`) → vai em `SUPABASE_SERVICE_ROLE_KEY`  
@@ -256,12 +257,21 @@ Cookies de sessão usam `Secure` em produção (`SameSite=Lax`), então o site p
 
 URL: `/admin` · senha = `ADMIN_SECRET`
 
+Dois papéis de padrinho (além da senha `ADMIN_SECRET`):
+
+| Papel | Acesso |
+|-------|--------|
+| `editor` | Edita álbuns; edita e avança batalhas. Entra pelo menu sem senha. |
+| `admin` | Cadastra/edita álbuns, sync da planilha, gerencia padrinhos e cria/edita/avança/exclui batalhas. Entra pelo menu sem senha. |
+
 | Aba | Função |
 |-----|--------|
-| Sincronização | Sync manual / forçar; status do último `sync_log` |
-| Álbuns | Cadastro e edição de todos os campos, com busca no Deezer para preencher os dados |
-| Padrinhos | Lista, desativar/reativar, editar nome, remover (apaga votos), exportar CSV, tornar admin |
-| Admin de padrinho | Entra pelo menu, abaixo de Editar perfil. Edita álbuns e edita ou exclui batalhas. Não altera o admin de outros padrinhos. |
+| Sincronização | Sync manual / forçar; status do último `sync_log` (admin/dono) |
+| Álbuns | Edição para editor e admin; cadastro só para admin/dono |
+| Padrinhos | Lista, desativar/reativar, editar nome, remover, exportar CSV, definir papel admin/editor |
+| Batalhas | Editar/avançar para editor e admin; excluir só admin/dono |
+
+Quem for admin ou editor mostra a tag do papel abaixo do avatar.
 
 ---
 

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { adminConteudoAutorizado } from "@/lib/admin-auth";
+import { nivelAcesso, podeAvancarBatalhas } from "@/lib/admin-auth";
 import { getSession } from "@/lib/auth";
 import { nomeRodada } from "@/lib/batalhas";
 import {
@@ -31,8 +31,9 @@ export async function POST(req: Request, { params }: Ctx) {
     }
 
     const session = await getSession();
-    const ehAdmin = await adminConteudoAutorizado(req, senha);
-    if (!session && !ehAdmin) {
+    const nivel = await nivelAcesso(req, senha);
+    const podeStaff = podeAvancarBatalhas(nivel);
+    if (!session && !podeStaff) {
       return NextResponse.json({ erro: "Não autorizado." }, { status: 401 });
     }
 
@@ -44,9 +45,9 @@ export async function POST(req: Request, { params }: Ctx) {
       );
     }
 
-    if (!ehAdmin && session?.sub !== batalha.criador_id) {
+    if (!podeStaff && session?.sub !== batalha.criador_id) {
       return NextResponse.json(
-        { erro: "Só o criador ou o admin podem adiantar a rodada." },
+        { erro: "Só o criador, admin ou editor podem adiantar a rodada." },
         { status: 403 }
       );
     }

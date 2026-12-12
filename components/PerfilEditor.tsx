@@ -241,7 +241,12 @@ export function PerfilEditor({ inicial }: Props) {
       </div>
 
       <section className="flex flex-wrap items-center gap-4 rounded-lg border border-cmm-border bg-cmm-card p-4">
-        <PadrinhoAvatar nome={nome || inicial.nome} src={foto} size={96} />
+        <PadrinhoAvatar
+          nome={nome || inicial.nome}
+          src={foto}
+          size={96}
+          papel={inicial.papel}
+        />
         <div className="space-y-2">
           <label className="block text-xs text-cmm-muted">
             Foto

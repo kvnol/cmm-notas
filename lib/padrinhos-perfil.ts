@@ -8,6 +8,7 @@ import {
   lerRedes,
   mediaDasNotas,
   normalizarNickname,
+  normalizarPapel,
   TOP_LIMITE,
   type AlbumCatalogoRef,
   type AlbumNotaPadrinho,
@@ -129,34 +130,59 @@ export async function listarPadrinhosPublicos(): Promise<PadrinhoResumo[]> {
     nome: string;
     foto_url?: string | null;
     nickname?: string | null;
+    papel?: string | null;
   }> = [];
 
   let comFoto = await supabase
     .from("padrinhos")
-    .select("id, nome, foto_url, nickname")
+    .select("id, nome, foto_url, nickname, papel")
     .eq("ativo", true)
     .order("nome", { ascending: true });
 
-  if (comFoto.error && colunaNicknameAusente(comFoto.error)) {
-    comFoto = (await supabase
+  let legadoAdmin = false;
+  if (comFoto.error && /papel/i.test(comFoto.error.message ?? "")) {
+    const comAdmin = await supabase
       .from("padrinhos")
-      .select("id, nome, foto_url")
-      .eq("ativo", true)
-      .order("nome", { ascending: true })) as typeof comFoto;
-  }
-
-  if (comFoto.error && colunaPerfilAusente(comFoto.error)) {
-    const basico = await supabase
-      .from("padrinhos")
-      .select("id, nome")
+      .select("id, nome, foto_url, nickname, admin")
       .eq("ativo", true)
       .order("nome", { ascending: true });
-    if (basico.error) throw basico.error;
-    rows = basico.data ?? [];
-  } else if (comFoto.error) {
-    throw comFoto.error;
-  } else {
-    rows = comFoto.data ?? [];
+    if (!comAdmin.error) {
+      rows = (comAdmin.data ?? []).map((p) => ({
+        ...p,
+        papel: p.admin ? "editor" : null,
+      }));
+      legadoAdmin = true;
+    } else {
+      comFoto = (await supabase
+        .from("padrinhos")
+        .select("id, nome, foto_url, nickname")
+        .eq("ativo", true)
+        .order("nome", { ascending: true })) as typeof comFoto;
+    }
+  }
+
+  if (!legadoAdmin) {
+    if (comFoto.error && colunaNicknameAusente(comFoto.error)) {
+      comFoto = (await supabase
+        .from("padrinhos")
+        .select("id, nome, foto_url")
+        .eq("ativo", true)
+        .order("nome", { ascending: true })) as typeof comFoto;
+    }
+
+    if (comFoto.error && colunaPerfilAusente(comFoto.error)) {
+      const basico = await supabase
+        .from("padrinhos")
+        .select("id, nome")
+        .eq("ativo", true)
+        .order("nome", { ascending: true });
+      if (basico.error) throw basico.error;
+      rows = basico.data ?? [];
+    } else if (comFoto.error) {
+      throw comFoto.error;
+    } else {
+      rows = comFoto.data ?? [];
+    }
   }
 
   const contagem = await contarVotosPorPadrinho();
@@ -168,6 +194,7 @@ export async function listarPadrinhosPublicos(): Promise<PadrinhoResumo[]> {
       typeof p.nickname === "string" && p.nickname.trim()
         ? p.nickname.trim()
         : null,
+    papel: normalizarPapel(p.papel),
     qtd_notas: contagem.get(p.id) ?? 0,
   }));
 }
@@ -176,6 +203,8 @@ export async function listarUltimosPadrinhosNota(
   limite = 16
 ): Promise<PadrinhoResumo[]> {
   const supabase = getSupabase();
+  const selectComPapel =
+    "padrinho_id, atualizado_em, padrinhos!inner(id, nome, foto_url, nickname, papel, ativo)";
   const selectComNick =
     "padrinho_id, atualizado_em, padrinhos!inner(id, nome, foto_url, nickname, ativo)";
   const selectComFoto =
@@ -191,6 +220,7 @@ export async function listarUltimosPadrinhosNota(
           nome: string;
           foto_url?: string | null;
           nickname?: string | null;
+          papel?: string | null;
           ativo: boolean;
         }
       | {
@@ -198,6 +228,7 @@ export async function listarUltimosPadrinhosNota(
           nome: string;
           foto_url?: string | null;
           nickname?: string | null;
+          papel?: string | null;
           ativo: boolean;
         }[]
       | null;
@@ -206,10 +237,19 @@ export async function listarUltimosPadrinhosNota(
 
   let comFoto = await supabase
     .from("votos")
-    .select(selectComNick)
+    .select(selectComPapel)
     .eq("padrinhos.ativo", true)
     .order("atualizado_em", { ascending: false })
     .limit(80);
+
+  if (comFoto.error && /papel/i.test(comFoto.error.message ?? "")) {
+    comFoto = (await supabase
+      .from("votos")
+      .select(selectComNick)
+      .eq("padrinhos.ativo", true)
+      .order("atualizado_em", { ascending: false })
+      .limit(80)) as typeof comFoto;
+  }
 
   if (comFoto.error && colunaNicknameAusente(comFoto.error)) {
     comFoto = (await supabase
@@ -253,6 +293,7 @@ export async function listarUltimosPadrinhosNota(
         typeof p.nickname === "string" && p.nickname.trim()
           ? p.nickname.trim()
           : null,
+      papel: normalizarPapel(p.papel),
     });
     if (out.length >= limite) break;
   }
@@ -283,6 +324,8 @@ export async function resolverIdPadrinho(chave: string): Promise<string | null> 
 }
 
 const SELECT_PERFIL =
+  "id, nome, ativo, criado_em, foto_url, redes, top_bandas, top_albuns, top_musicas, nickname, papel";
+const SELECT_PERFIL_SEM_PAPEL =
   "id, nome, ativo, criado_em, foto_url, redes, top_bandas, top_albuns, top_musicas, nickname";
 const SELECT_PERFIL_SEM_NICK =
   "id, nome, ativo, criado_em, foto_url, redes, top_bandas, top_albuns, top_musicas";
@@ -294,20 +337,6 @@ export async function carregarPerfilPublico(
   if (!id) return null;
   const supabase = getSupabase();
 
-  let comPerfil = await supabase
-    .from("padrinhos")
-    .select(SELECT_PERFIL)
-    .eq("id", id)
-    .maybeSingle();
-
-  if (comPerfil.error && colunaNicknameAusente(comPerfil.error)) {
-    comPerfil = await supabase
-      .from("padrinhos")
-      .select(SELECT_PERFIL_SEM_NICK)
-      .eq("id", id)
-      .maybeSingle();
-  }
-
   let padrinho: {
     id: string;
     nome: string;
@@ -315,13 +344,74 @@ export async function carregarPerfilPublico(
     criado_em: string;
     foto_url?: string | null;
     nickname?: string | null;
+    papel?: string | null;
     redes?: unknown;
     top_bandas?: unknown;
     top_albuns?: unknown;
     top_musicas?: unknown;
   } | null = null;
 
-  if (comPerfil.error && colunaPerfilAusente(comPerfil.error)) {
+  const comPerfil = await supabase
+    .from("padrinhos")
+    .select(SELECT_PERFIL)
+    .eq("id", id)
+    .maybeSingle();
+
+  if (!comPerfil.error && comPerfil.data) {
+    padrinho = comPerfil.data;
+  } else if (comPerfil.error && /papel/i.test(comPerfil.error.message ?? "")) {
+    const comAdmin = await supabase
+      .from("padrinhos")
+      .select(
+        "id, nome, ativo, criado_em, foto_url, redes, top_bandas, top_albuns, top_musicas, nickname, admin"
+      )
+      .eq("id", id)
+      .maybeSingle();
+    if (!comAdmin.error && comAdmin.data) {
+      padrinho = {
+        ...comAdmin.data,
+        papel: comAdmin.data.admin ? "editor" : null,
+      };
+    } else {
+      const semPapel = await supabase
+        .from("padrinhos")
+        .select(SELECT_PERFIL_SEM_PAPEL)
+        .eq("id", id)
+        .maybeSingle();
+      if (semPapel.error && colunaNicknameAusente(semPapel.error)) {
+        const semNick = await supabase
+          .from("padrinhos")
+          .select(SELECT_PERFIL_SEM_NICK)
+          .eq("id", id)
+          .maybeSingle();
+        if (semNick.error && colunaPerfilAusente(semNick.error)) {
+          const basico = await supabase
+            .from("padrinhos")
+            .select("id, nome, ativo, criado_em")
+            .eq("id", id)
+            .maybeSingle();
+          if (basico.error || !basico.data) return null;
+          padrinho = basico.data;
+        } else if (semNick.error || !semNick.data) {
+          return null;
+        } else {
+          padrinho = semNick.data;
+        }
+      } else if (semPapel.error || !semPapel.data) {
+        return null;
+      } else {
+        padrinho = semPapel.data;
+      }
+    }
+  } else if (comPerfil.error && colunaNicknameAusente(comPerfil.error)) {
+    const semNick = await supabase
+      .from("padrinhos")
+      .select(SELECT_PERFIL_SEM_NICK)
+      .eq("id", id)
+      .maybeSingle();
+    if (semNick.error || !semNick.data) return null;
+    padrinho = semNick.data;
+  } else if (comPerfil.error && colunaPerfilAusente(comPerfil.error)) {
     const basico = await supabase
       .from("padrinhos")
       .select("id, nome, ativo, criado_em")
@@ -329,10 +419,8 @@ export async function carregarPerfilPublico(
       .maybeSingle();
     if (basico.error || !basico.data) return null;
     padrinho = basico.data;
-  } else if (comPerfil.error || !comPerfil.data) {
-    return null;
   } else {
-    padrinho = comPerfil.data;
+    return null;
   }
 
   if (!padrinho.ativo) return null;
@@ -376,6 +464,7 @@ export async function carregarPerfilPublico(
         ? padrinho.nickname.trim()
         : null,
     foto_url: padrinho.foto_url ?? null,
+    papel: normalizarPapel(padrinho.papel),
     redes: asRedes(padrinho.redes),
     top_bandas: asTopLista(padrinho.top_bandas),
     top_albuns,
@@ -401,10 +490,20 @@ export async function carregarPerfilEditavel(
   let consulta = await supabase
     .from("padrinhos")
     .select(
-      "id, nome, ativo, foto_url, redes, top_bandas, top_albuns, top_musicas, nickname"
+      "id, nome, ativo, foto_url, redes, top_bandas, top_albuns, top_musicas, nickname, papel"
     )
     .eq("id", id)
     .maybeSingle();
+
+  if (consulta.error && /papel/i.test(consulta.error.message ?? "")) {
+    consulta = await supabase
+      .from("padrinhos")
+      .select(
+        "id, nome, ativo, foto_url, redes, top_bandas, top_albuns, top_musicas, nickname"
+      )
+      .eq("id", id)
+      .maybeSingle();
+  }
 
   if (consulta.error && colunaNicknameAusente(consulta.error)) {
     consulta = await supabase
@@ -430,6 +529,7 @@ export async function carregarPerfilEditavel(
       nome: basico.data.nome,
       nickname: null,
       foto_url: null,
+      papel: null,
       redes: [],
       top_bandas: [],
       top_albuns: [],
@@ -447,6 +547,7 @@ export async function carregarPerfilEditavel(
     nome: data.nome,
     nickname,
     foto_url: data.foto_url ?? null,
+    papel: normalizarPapel("papel" in data ? data.papel : null),
     redes: asRedes(data.redes),
     top_bandas: asTopLista(data.top_bandas),
     top_albuns: asTopLista(data.top_albuns),

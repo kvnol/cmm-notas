@@ -49,6 +49,9 @@ type Detalhe = {
   }>;
   rodada_nome: string;
   sou_criador: boolean;
+  pode_editar?: boolean;
+  pode_avancar?: boolean;
+  pode_excluir?: boolean;
   autenticado: boolean;
 };
 
@@ -513,9 +516,12 @@ export function BatalhaDetalheClient({ slug, autenticado }: Props) {
             )}
           </p>
         </div>
-        {data.sou_criador && (
+        {(data.pode_editar ||
+          data.pode_avancar ||
+          data.pode_excluir ||
+          data.sou_criador) && (
           <div className="flex flex-wrap gap-2">
-            {rodadaAberta && (
+            {rodadaAberta && (data.pode_avancar ?? data.sou_criador) && (
               <button
                 type="button"
                 onClick={() => void adiantar()}
@@ -526,20 +532,24 @@ export function BatalhaDetalheClient({ slug, autenticado }: Props) {
                   : "Adiantar próxima rodada"}
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => setEditando(true)}
-              className="rounded border border-cmm-border px-3 py-1.5 text-sm text-cmm-muted hover:text-cmm-text"
-            >
-              Editar
-            </button>
-            <button
-              type="button"
-              onClick={excluir}
-              className="rounded border border-cmm-border px-3 py-1.5 text-sm text-red-400 hover:border-red-400"
-            >
-              Excluir
-            </button>
+            {(data.pode_editar ?? data.sou_criador) && (
+              <button
+                type="button"
+                onClick={() => setEditando(true)}
+                className="rounded border border-cmm-border px-3 py-1.5 text-sm text-cmm-muted hover:text-cmm-text"
+              >
+                Editar
+              </button>
+            )}
+            {(data.pode_excluir ?? data.sou_criador) && (
+              <button
+                type="button"
+                onClick={excluir}
+                className="rounded border border-cmm-border px-3 py-1.5 text-sm text-red-400 hover:border-red-400"
+              >
+                Excluir
+              </button>
+            )}
           </div>
         )}
       </div>

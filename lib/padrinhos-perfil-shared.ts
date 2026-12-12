@@ -26,12 +26,20 @@ const REDES_LEGADO = [
 
 type RedeLegadoKey = (typeof REDES_LEGADO)[number]["key"];
 
+export type PapelPadrinho = "admin" | "editor";
+
+export function normalizarPapel(valor: unknown): PapelPadrinho | null {
+  if (valor === "admin" || valor === "editor") return valor;
+  return null;
+}
+
 export type PadrinhoResumo = {
   id: string;
   nome: string;
   foto_url: string | null;
   nickname?: string | null;
   qtd_notas?: number;
+  papel?: PapelPadrinho | null;
 };
 
 export type AlbumNotaPadrinho = {
@@ -54,6 +62,7 @@ export type PadrinhoPerfilPublico = {
   nome: string;
   nickname: string | null;
   foto_url: string | null;
+  papel: PapelPadrinho | null;
   redes: RedesSociais;
   top_bandas: string[];
   top_albuns: string[];
@@ -75,6 +84,7 @@ export type PadrinhoPerfilEditavel = {
   nome: string;
   nickname: string | null;
   foto_url: string | null;
+  papel?: PapelPadrinho | null;
   redes: RedesSociais;
   top_bandas: string[];
   top_albuns: string[];

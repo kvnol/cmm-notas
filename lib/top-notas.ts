@@ -13,7 +13,11 @@ import {
   carregarPerfilPublico,
   type PadrinhoPerfilPublico,
 } from "./padrinhos-perfil";
-import type { AlbumCatalogoRef } from "./padrinhos-perfil-shared";
+import {
+  normalizarPapel,
+  type AlbumCatalogoRef,
+  type PapelPadrinho,
+} from "./padrinhos-perfil-shared";
 
 export const TIPOS_TOP = ["bandas", "albuns", "musicas"] as const;
 export type TipoTop = (typeof TIPOS_TOP)[number];
@@ -22,6 +26,7 @@ export type NotaTopAutor = {
   id: string;
   nome: string;
   foto_url: string | null;
+  papel?: PapelPadrinho | null;
   nota: number;
 };
 
@@ -189,36 +194,58 @@ export async function listarNotasDoTop(
   if (!linhas.length) return { media: null, qtd: 0, autores: [] };
 
   const ids = [...new Set(linhas.map((linha) => linha.autor_id))];
-  const { data: padrinhos, error: erroPadrinhos } = await supabase
+  let autoresRows: Array<{
+    id: string;
+    nome: string;
+    foto_url: string | null;
+    papel?: string | null;
+  }> = [];
+
+  const comPapel = await supabase
     .from("padrinhos")
-    .select("id, nome, foto_url")
+    .select("id, nome, foto_url, papel")
     .in("id", ids);
 
-  if (erroPadrinhos) {
-    console.error(erroPadrinhos);
+  if (comPapel.error && /papel/i.test(comPapel.error.message ?? "")) {
+    const semPapel = await supabase
+      .from("padrinhos")
+      .select("id, nome, foto_url")
+      .in("id", ids);
+    if (semPapel.error) {
+      console.error(semPapel.error);
+      return null;
+    }
+    autoresRows = semPapel.data ?? [];
+  } else if (comPapel.error) {
+    console.error(comPapel.error);
     return null;
+  } else {
+    autoresRows = comPapel.data ?? [];
   }
 
   const porId = new Map(
-    (padrinhos ?? []).map((p) => [
-      p.id as string,
+    autoresRows.map((p) => [
+      p.id,
       {
         nome: String(p.nome ?? "Padrinho"),
-        foto_url: (p.foto_url as string | null) ?? null,
+        foto_url: p.foto_url ?? null,
+        papel: normalizarPapel(p.papel),
       },
     ])
   );
 
-  const autores: NotaTopAutor[] = linhas
+  const autores = linhas
     .map((linha) => {
       const autor = porId.get(linha.autor_id);
       if (!autor) return null;
-      return {
+      const item: NotaTopAutor = {
         id: linha.autor_id as string,
         nome: autor.nome,
         foto_url: autor.foto_url,
+        papel: autor.papel,
         nota: Number(linha.nota),
       };
+      return item;
     })
     .filter((item): item is NotaTopAutor => item != null)
     .sort(

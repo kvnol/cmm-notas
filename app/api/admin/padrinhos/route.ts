@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { adminAutorizado } from "@/lib/admin-auth";
+import {
+  adminGestaoAutorizado,
+  colunaPapelAusente,
+  normalizarPapel,
+} from "@/lib/admin-auth";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import { mascararTelefoneExibicao } from "@/lib/telefone";
 
@@ -21,7 +25,7 @@ export async function GET(req: Request) {
     }
 
     const senha = new URL(req.url).searchParams.get("senha");
-    if (!adminAutorizado(req, senha)) {
+    if (!(await adminGestaoAutorizado(req, senha))) {
       return NextResponse.json(
         { erro: "Não autorizado." },
         { status: 401, headers: NO_STORE }
@@ -31,7 +35,7 @@ export async function GET(req: Request) {
     const supabase = getSupabase();
     const consulta = await supabase
       .from("padrinhos")
-      .select("id, nome, telefone, ativo, criado_em, ultimo_acesso_em, admin", {
+      .select("id, nome, telefone, ativo, criado_em, ultimo_acesso_em, papel", {
         count: "exact",
       })
       .order("criado_em", { ascending: false });
@@ -44,22 +48,40 @@ export async function GET(req: Request) {
           ativo: boolean;
           criado_em: string;
           ultimo_acesso_em: string | null;
+          papel?: string | null;
           admin?: boolean;
         }>
       | null;
     let error = consulta.error;
     let count = consulta.count;
 
-    if (error && /admin/i.test(error.message ?? "")) {
-      const fallback = await supabase
+    if (error && colunaPapelAusente(error)) {
+      const legado = await supabase
         .from("padrinhos")
-        .select("id, nome, telefone, ativo, criado_em, ultimo_acesso_em", {
+        .select("id, nome, telefone, ativo, criado_em, ultimo_acesso_em, admin", {
           count: "exact",
         })
         .order("criado_em", { ascending: false });
-      padrinhos = fallback.data;
-      error = fallback.error;
-      count = fallback.count;
+      if (!legado.error) {
+        padrinhos = (legado.data ?? []).map((p) => ({
+          ...p,
+          papel: p.admin ? "editor" : null,
+        }));
+        error = null;
+        count = legado.count;
+      } else if (/admin/i.test(legado.error.message ?? "")) {
+        const fallback = await supabase
+          .from("padrinhos")
+          .select("id, nome, telefone, ativo, criado_em, ultimo_acesso_em", {
+            count: "exact",
+          })
+          .order("criado_em", { ascending: false });
+        padrinhos = fallback.data;
+        error = fallback.error;
+        count = fallback.count;
+      } else {
+        error = legado.error;
+      }
     }
 
     if (error) {
@@ -111,7 +133,9 @@ export async function GET(req: Request) {
         ativo: p.ativo,
         criado_em: p.criado_em,
         ultimo_acesso_em: p.ultimo_acesso_em,
-        admin: Boolean(p.admin),
+        papel:
+          normalizarPapel(p.papel) ??
+          (p.admin ? "editor" : null),
         qtd_votos: contagem.get(p.id) ?? 0,
       };
     });

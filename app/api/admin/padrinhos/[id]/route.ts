@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { adminAutorizado } from "@/lib/admin-auth";
+import { adminGestaoAutorizado } from "@/lib/admin-auth";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import { adminPadrinhoPatchSchema } from "@/lib/validators";
 
@@ -16,7 +16,7 @@ export async function PATCH(
     }
 
     const body = await req.json();
-    if (!adminAutorizado(req, body?.senha)) {
+    if (!(await adminGestaoAutorizado(req, body?.senha))) {
       return NextResponse.json({ erro: "Não autorizado." }, { status: 401 });
     }
 
@@ -85,7 +85,7 @@ export async function DELETE(
       senha = new URL(req.url).searchParams.get("senha") ?? undefined;
     }
 
-    if (!adminAutorizado(req, senha)) {
+    if (!(await adminGestaoAutorizado(req, senha))) {
       return NextResponse.json({ erro: "Não autorizado." }, { status: 401 });
     }
 

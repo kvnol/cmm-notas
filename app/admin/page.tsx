@@ -26,6 +26,8 @@ type SemCapa = {
 
 type AlbumAdmin = AlbumEditavel;
 
+type PapelPadrinho = "admin" | "editor";
+
 type PadrinhoAdmin = {
   id: string;
   nome: string;
@@ -34,7 +36,7 @@ type PadrinhoAdmin = {
   criado_em: string;
   ultimo_acesso_em: string | null;
   qtd_votos: number;
-  admin?: boolean;
+  papel?: PapelPadrinho | null;
 };
 
 type BatalhaAdmin = {
@@ -49,7 +51,11 @@ type BatalhaAdmin = {
 };
 
 type Aba = "sync" | "capas" | "padrinhos" | "batalhas";
-type NivelAdmin = "dono" | "padrinho";
+type NivelAdmin = "dono" | "admin" | "editor";
+
+function ehGestao(nivel: NivelAdmin) {
+  return nivel === "dono" || nivel === "admin";
+}
 
 function comSenha(secret: string, params: Record<string, string> = {}) {
   const q = new URLSearchParams(params);
@@ -141,16 +147,16 @@ export default function AdminPage() {
       setCarregando(true);
       try {
         await carregarStatus(secret);
-        if (acesso === "dono") await carregarPadrinhos(secret);
+        if (ehGestao(acesso)) await carregarPadrinhos(secret);
         await carregarBatalhas(secret);
         setNivel(acesso);
-        setAba(acesso === "dono" ? "sync" : "capas");
+        setAba(ehGestao(acesso) ? "sync" : "capas");
         setAutenticado(true);
         setMostrarSenhaDono(false);
         return true;
       } catch (e) {
         toast(e instanceof Error ? e.message : "Erro ao carregar admin.", "erro");
-        if (acesso !== "padrinho") setAutenticado(false);
+        if (acesso === "dono") setAutenticado(false);
         return false;
       } finally {
         setCarregando(false);
@@ -165,11 +171,15 @@ export default function AdminPage() {
       .then((res) => res.json())
       .then(async (data) => {
         if (!ativo || !data?.admin) return;
-        // Padrinho admin já autenticado pela sessão — sem senha.
-        setNivel("padrinho");
-        setAba("capas");
+        const papel: NivelAdmin =
+          data.papel === "admin" || data.papel === "editor"
+            ? data.papel
+            : "editor";
+        // Sessão do padrinho — sem senha.
+        setNivel(papel);
+        setAba(ehGestao(papel) ? "sync" : "capas");
         setAutenticado(true);
-        await carregar("", "padrinho");
+        await carregar("", papel);
       })
       .catch(() => undefined)
       .finally(() => {
@@ -375,22 +385,28 @@ export default function AdminPage() {
     }
   }
 
-  async function definirAdmin(p: PadrinhoAdmin) {
+  async function definirPapel(p: PadrinhoAdmin, papel: PapelPadrinho | null) {
     try {
       const res = await fetch(`/api/admin/padrinhos/${p.id}/admin`, {
         method: "PATCH",
         headers: headersAdmin(senha, true),
-        body: JSON.stringify({ admin: !p.admin, ...(senha ? { senha } : {}) }),
+        body: JSON.stringify({ papel, ...(senha ? { senha } : {}) }),
       });
       const data = await res.json();
       if (!res.ok) {
-        toast(data.erro ?? "Erro ao atualizar o admin.", "erro");
+        toast(data.erro ?? "Erro ao atualizar o papel.", "erro");
         return;
       }
-      toast(p.admin ? "Admin removido." : "Padrinho agora é admin.");
+      toast(
+        papel == null
+          ? "Papel removido."
+          : papel === "admin"
+            ? "Padrinho agora é admin."
+            : "Padrinho agora é editor."
+      );
       await carregarPadrinhos(senha);
     } catch {
-      toast("Erro de rede ao atualizar o admin.", "erro");
+      toast("Erro de rede ao atualizar o papel.", "erro");
     }
   }
 
@@ -504,15 +520,17 @@ export default function AdminPage() {
   }
 
   const abas: { id: Aba; label: string }[] = [
-    ...(nivel === "dono"
+    ...(ehGestao(nivel)
       ? [{ id: "sync" as const, label: "Sincronização" }]
       : []),
     { id: "capas", label: `Álbuns (${semCapaTotal} sem capa)` },
-    ...(nivel === "dono"
+    ...(ehGestao(nivel)
       ? [{ id: "padrinhos" as const, label: `Padrinhos (${padrinhos.length})` }]
       : []),
     { id: "batalhas", label: `Batalhas (${batalhas.length})` },
   ];
+  const podeCriarAlbum = ehGestao(nivel);
+  const podeExcluirBatalha = ehGestao(nivel);
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
@@ -549,11 +567,14 @@ export default function AdminPage() {
         </form>
       ) : (
         <div className="mt-6 space-y-6">
-          {nivel === "padrinho" && (
+          {nivel !== "dono" && (
             <div className="rounded-lg border border-cmm-border bg-cmm-card p-3 text-sm text-cmm-muted">
               <p>
-                Entrada pela sessão do padrinho — sem senha. Álbuns e batalhas
-                liberados.
+                Entrada pela sessão — sem senha. Você está como{" "}
+                <span className="text-cmm-red">{nivel}</span>
+                {nivel === "editor"
+                  ? ": edita álbuns e edita/avança batalhas."
+                  : ": álbuns, planilha, padrinhos e batalhas."}
               </p>
               {!mostrarSenhaDono ? (
                 <button
@@ -688,26 +709,30 @@ export default function AdminPage() {
 
           {aba === "capas" && (
             <div className="space-y-8">
-              <section className="rounded-lg border border-cmm-border bg-cmm-card p-4">
-                <h2 className="font-display text-xl tracking-wide">
-                  Cadastrar álbum
-                </h2>
-                <p className="mt-1 text-sm text-cmm-muted">
-                  Busque no Deezer para preencher banda, álbum, ano, gêneros,
-                  capa e ID. Depois corrija o que precisar e informe a nota do
-                  podcast.
-                </p>
-                <AlbumAdminEditor
-                  criar
-                  senha={senha}
-                  onCreated={(album) => {
-                    toast(`Álbum cadastrado: ${album.banda} — ${album.album}.`);
-                    setBuscaResultados((prev) => [album, ...prev]);
-                    void carregarStatus(senha).catch(() => undefined);
-                  }}
-                  onErro={(mensagem) => toast(mensagem, "erro")}
-                />
-              </section>
+              {podeCriarAlbum && (
+                <section className="rounded-lg border border-cmm-border bg-cmm-card p-4">
+                  <h2 className="font-display text-xl tracking-wide">
+                    Cadastrar álbum
+                  </h2>
+                  <p className="mt-1 text-sm text-cmm-muted">
+                    Busque no Deezer para preencher banda, álbum, ano, gêneros,
+                    capa e ID. Depois corrija o que precisar e informe a nota do
+                    podcast.
+                  </p>
+                  <AlbumAdminEditor
+                    criar
+                    senha={senha}
+                    onCreated={(album) => {
+                      toast(
+                        `Álbum cadastrado: ${album.banda} — ${album.album}.`
+                      );
+                      setBuscaResultados((prev) => [album, ...prev]);
+                      void carregarStatus(senha).catch(() => undefined);
+                    }}
+                    onErro={(mensagem) => toast(mensagem, "erro")}
+                  />
+                </section>
+              )}
 
               <section className="rounded-lg border border-cmm-border bg-cmm-card p-4">
                 <h2 className="font-display text-xl tracking-wide">
@@ -886,8 +911,10 @@ export default function AdminPage() {
                         <div>
                           <p className="font-medium">
                             {p.nome}{" "}
-                            {p.admin && (
-                              <span className="text-xs text-cmm-red">admin</span>
+                            {p.papel && (
+                              <span className="text-xs text-cmm-red">
+                                {p.papel}
+                              </span>
                             )}{" "}
                             {!p.ativo && (
                               <span className="text-xs text-red-300">
@@ -911,13 +938,25 @@ export default function AdminPage() {
                           </p>
                         </div>
                         <div className="flex flex-wrap gap-2">
-                          <button
-                            type="button"
-                            onClick={() => void definirAdmin(p)}
-                            className="rounded border border-cmm-border px-2 py-1 text-xs text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
+                          <label className="sr-only" htmlFor={`papel-${p.id}`}>
+                            Papel de {p.nome}
+                          </label>
+                          <select
+                            id={`papel-${p.id}`}
+                            value={p.papel ?? ""}
+                            onChange={(e) => {
+                              const v = e.target.value;
+                              void definirPapel(
+                                p,
+                                v === "admin" || v === "editor" ? v : null
+                              );
+                            }}
+                            className="rounded border border-cmm-border bg-cmm-bg px-2 py-1 text-xs text-cmm-muted"
                           >
-                            {p.admin ? "Remover admin" : "Tornar admin"}
-                          </button>
+                            <option value="">Sem papel</option>
+                            <option value="editor">Editor</option>
+                            <option value="admin">Admin</option>
+                          </select>
                           <button
                             type="button"
                             onClick={() =>
@@ -1029,13 +1068,15 @@ export default function AdminPage() {
                                 : "Adiantar rodada"}
                             </button>
                           )}
-                          <button
-                            type="button"
-                            onClick={() => void removerBatalha(b)}
-                            className="rounded border border-cmm-border px-2 py-1 text-xs text-red-400 hover:border-red-400"
-                          >
-                            Excluir
-                          </button>
+                          {podeExcluirBatalha && (
+                            <button
+                              type="button"
+                              onClick={() => void removerBatalha(b)}
+                              className="rounded border border-cmm-border px-2 py-1 text-xs text-red-400 hover:border-red-400"
+                            >
+                              Excluir
+                            </button>
+                          )}
                         </div>
                       </div>
                       <div className="mt-2 flex flex-col gap-2 sm:flex-row">

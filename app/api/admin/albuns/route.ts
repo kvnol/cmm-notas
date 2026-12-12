@@ -1,6 +1,10 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
-import { adminConteudoAutorizado } from "@/lib/admin-auth";
+import {
+  adminConteudoAutorizado,
+  nivelAcesso,
+  podeCriarAlbuns,
+} from "@/lib/admin-auth";
 import {
   colunaEdicaoAusente,
   lerGeneros,
@@ -103,7 +107,8 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
-    if (!(await adminConteudoAutorizado(req, body?.senha))) {
+    const nivel = await nivelAcesso(req, body?.senha);
+    if (!podeCriarAlbuns(nivel)) {
       return NextResponse.json({ erro: "Não autorizado." }, { status: 401 });
     }
 
