@@ -133,10 +133,11 @@ export function AlbumAdminEditor({
       setBuscandoDeezer(true);
       setAvisoDeezer(null);
       try {
-        const res = await fetch(
-          `/api/admin/deezer?senha=${encodeURIComponent(senha)}&q=${encodeURIComponent(termo)}`,
-          { signal: ctrl.signal }
-        );
+        const q = new URLSearchParams({ q: termo });
+        if (senha) q.set("senha", senha);
+        const res = await fetch(`/api/admin/deezer?${q}`, {
+          signal: ctrl.signal,
+        });
         const data = await res.json();
         if (!res.ok) {
           setSugestoes([]);
@@ -210,9 +211,9 @@ export function AlbumAdminEditor({
     try {
       const pareceRef = /deezer\.com\/|^\d+$/.test(valor);
       if (pareceRef) {
-        const res = await fetch(
-          `/api/admin/deezer?senha=${encodeURIComponent(senha)}&ref=${encodeURIComponent(valor)}`
-        );
+        const q = new URLSearchParams({ ref: valor });
+        if (senha) q.set("senha", senha);
+        const res = await fetch(`/api/admin/deezer?${q}`);
         const data = await res.json();
         if (!res.ok) {
           setAvisoDeezer(data.erro ?? "Álbum não encontrado no Deezer.");
@@ -227,9 +228,9 @@ export function AlbumAdminEditor({
         return;
       }
 
-      const res = await fetch(
-        `/api/admin/deezer?senha=${encodeURIComponent(senha)}&q=${encodeURIComponent(valor)}`
-      );
+      const q = new URLSearchParams({ q: valor });
+      if (senha) q.set("senha", senha);
+      const res = await fetch(`/api/admin/deezer?${q}`);
       const data = await res.json();
       if (!res.ok) {
         setAvisoDeezer(data.erro ?? "Não foi possível buscar no Deezer.");
@@ -253,9 +254,9 @@ export function AlbumAdminEditor({
     setBuscandoDeezer(true);
     setAvisoDeezer(null);
     try {
-      const res = await fetch(
-        `/api/admin/deezer?senha=${encodeURIComponent(senha)}&id=${item.id}`
-      );
+      const q = new URLSearchParams({ id: String(item.id) });
+      if (senha) q.set("senha", senha);
+      const res = await fetch(`/api/admin/deezer?${q}`);
       const data = await res.json();
       if (!res.ok) {
         setAvisoDeezer(data.erro ?? "Álbum não encontrado no Deezer.");
@@ -274,19 +275,20 @@ export function AlbumAdminEditor({
     e.preventDefault();
     setSalvando(true);
     try {
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      if (senha) headers["x-admin-secret"] = senha;
       const res = await fetch(
         criar
           ? "/api/admin/albuns"
           : `/api/admin/albuns/${encodeURIComponent(atual.slug)}`,
         {
           method: criar ? "POST" : "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            "x-admin-secret": senha,
-          },
+          headers,
           body: JSON.stringify({
             ...rascunho,
-            senha,
+            ...(senha ? { senha } : {}),
           }),
         }
       );

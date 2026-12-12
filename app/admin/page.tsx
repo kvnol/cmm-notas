@@ -51,11 +51,26 @@ type BatalhaAdmin = {
 type Aba = "sync" | "capas" | "padrinhos" | "batalhas";
 type NivelAdmin = "dono" | "padrinho";
 
+function comSenha(secret: string, params: Record<string, string> = {}) {
+  const q = new URLSearchParams(params);
+  if (secret) q.set("senha", secret);
+  const texto = q.toString();
+  return texto ? `?${texto}` : "";
+}
+
+function headersAdmin(secret: string, json = false): HeadersInit {
+  const headers: Record<string, string> = {};
+  if (json) headers["Content-Type"] = "application/json";
+  if (secret) headers["x-admin-secret"] = secret;
+  return headers;
+}
+
 export default function AdminPage() {
   const [senha, setSenha] = useState("");
   const [autenticado, setAutenticado] = useState(false);
   const [nivel, setNivel] = useState<NivelAdmin>("dono");
   const [checandoSessao, setChecandoSessao] = useState(true);
+  const [mostrarSenhaDono, setMostrarSenhaDono] = useState(false);
   const [aba, setAba] = useState<Aba>("sync");
   const [ultimo, setUltimo] = useState<SyncLog | null>(null);
   const [semCapa, setSemCapa] = useState<SemCapa[]>([]);
@@ -79,24 +94,25 @@ export default function AdminPage() {
   const carregarStatus = useCallback(
     async (secret: string) => {
       const res = await fetch(
-        `/api/admin/status?senha=${encodeURIComponent(secret)}`
+        `/api/admin/status${comSenha(secret, { _: String(Date.now()) })}`,
+        { cache: "no-store" }
       );
       const data = await res.json();
       if (!res.ok) throw new Error(data.erro ?? "Senha inválida.");
-        setUltimo(data.ultimo_sync);
-        setSemCapa(data.sem_capa ?? []);
-        setSemCapaTotal(
-          typeof data.sem_capa_total === "number"
-            ? data.sem_capa_total
-            : (data.sem_capa ?? []).length
-        );
+      setUltimo(data.ultimo_sync);
+      setSemCapa(data.sem_capa ?? []);
+      setSemCapaTotal(
+        typeof data.sem_capa_total === "number"
+          ? data.sem_capa_total
+          : (data.sem_capa ?? []).length
+      );
     },
     []
   );
 
   const carregarPadrinhos = useCallback(async (secret: string) => {
     const res = await fetch(
-      `/api/admin/padrinhos?senha=${encodeURIComponent(secret)}&_=${Date.now()}`,
+      `/api/admin/padrinhos${comSenha(secret, { _: String(Date.now()) })}`,
       { cache: "no-store", headers: { Pragma: "no-cache" } }
     );
     const data = await res.json();
@@ -109,7 +125,7 @@ export default function AdminPage() {
 
   const carregarBatalhas = useCallback(async (secret: string) => {
     const res = await fetch(
-      `/api/admin/batalhas?senha=${encodeURIComponent(secret)}&_=${Date.now()}`,
+      `/api/admin/batalhas${comSenha(secret, { _: String(Date.now()) })}`,
       { cache: "no-store", headers: { Pragma: "no-cache" } }
     );
     const data = await res.json();
@@ -130,9 +146,12 @@ export default function AdminPage() {
         setNivel(acesso);
         setAba(acesso === "dono" ? "sync" : "capas");
         setAutenticado(true);
+        setMostrarSenhaDono(false);
+        return true;
       } catch (e) {
         toast(e instanceof Error ? e.message : "Erro ao carregar admin.", "erro");
-        setAutenticado(false);
+        if (acesso !== "padrinho") setAutenticado(false);
+        return false;
       } finally {
         setCarregando(false);
       }
@@ -145,8 +164,12 @@ export default function AdminPage() {
     void fetch("/api/admin/sessao", { cache: "no-store" })
       .then((res) => res.json())
       .then(async (data) => {
-        if (!ativo) return;
-        if (data?.admin) await carregar("", "padrinho");
+        if (!ativo || !data?.admin) return;
+        // Padrinho admin já autenticado pela sessão — sem senha.
+        setNivel("padrinho");
+        setAba("capas");
+        setAutenticado(true);
+        await carregar("", "padrinho");
       })
       .catch(() => undefined)
       .finally(() => {
@@ -159,7 +182,7 @@ export default function AdminPage() {
 
   async function entrar(e: React.FormEvent) {
     e.preventDefault();
-    await carregar(senha);
+    await carregar(senha, "dono");
   }
 
   async function sincronizar(forcar = false) {
@@ -170,11 +193,8 @@ export default function AdminPage() {
         `/api/admin/sync${forcar ? "?forcar=1" : ""}`,
         {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-admin-secret": senha,
-          },
-          body: JSON.stringify({ senha }),
+          headers: headersAdmin(senha, true),
+          body: JSON.stringify(senha ? { senha } : {}),
         }
       );
       const data = await res.json();
@@ -225,7 +245,7 @@ export default function AdminPage() {
     setBuscandoCapa(true);
     try {
       const res = await fetch(
-        `/api/admin/albuns?senha=${encodeURIComponent(senha)}&busca=${encodeURIComponent(buscaCapa.trim())}`
+        `/api/admin/albuns${comSenha(senha, { busca: buscaCapa.trim() })}`
       );
       const data = await res.json();
       if (!res.ok) {
@@ -274,7 +294,7 @@ export default function AdminPage() {
   async function abrirAlbum(slug: string) {
     try {
       const res = await fetch(
-        `/api/admin/albuns/${encodeURIComponent(slug)}?senha=${encodeURIComponent(senha)}`
+        `/api/admin/albuns/${encodeURIComponent(slug)}${comSenha(senha)}`
       );
       const data = await res.json();
       if (!res.ok) {
@@ -296,11 +316,11 @@ export default function AdminPage() {
     try {
       const res = await fetch(`/api/admin/albuns/${encodeURIComponent(slug)}/capa`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          "x-admin-secret": senha,
-        },
-        body: JSON.stringify({ capa_url: capa_url || "", senha }),
+        headers: headersAdmin(senha, true),
+        body: JSON.stringify({
+          capa_url: capa_url || "",
+          ...(senha ? { senha } : {}),
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -340,11 +360,8 @@ export default function AdminPage() {
     try {
       const res = await fetch(`/api/admin/padrinhos/${id}`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          "x-admin-secret": senha,
-        },
-        body: JSON.stringify({ ...patch, senha }),
+        headers: headersAdmin(senha, true),
+        body: JSON.stringify({ ...patch, ...(senha ? { senha } : {}) }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -362,11 +379,8 @@ export default function AdminPage() {
     try {
       const res = await fetch(`/api/admin/padrinhos/${p.id}/admin`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          "x-admin-secret": senha,
-        },
-        body: JSON.stringify({ admin: !p.admin, senha }),
+        headers: headersAdmin(senha, true),
+        body: JSON.stringify({ admin: !p.admin, ...(senha ? { senha } : {}) }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -391,11 +405,8 @@ export default function AdminPage() {
     try {
       const res = await fetch(`/api/admin/padrinhos/${p.id}`, {
         method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-          "x-admin-secret": senha,
-        },
-        body: JSON.stringify({ senha }),
+        headers: headersAdmin(senha, true),
+        body: JSON.stringify(senha ? { senha } : {}),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -411,7 +422,7 @@ export default function AdminPage() {
 
   function exportarCsv() {
     window.open(
-      `/api/admin/padrinhos/export?senha=${encodeURIComponent(senha)}`,
+      `/api/admin/padrinhos/export${comSenha(senha)}`,
       "_blank"
     );
   }
@@ -425,11 +436,8 @@ export default function AdminPage() {
     try {
       const res = await fetch(`/api/batalhas/${encodeURIComponent(slug)}`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          "x-admin-secret": senha,
-        },
-        body: JSON.stringify({ titulo, senha }),
+        headers: headersAdmin(senha, true),
+        body: JSON.stringify({ titulo, ...(senha ? { senha } : {}) }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -448,11 +456,8 @@ export default function AdminPage() {
     try {
       const res = await fetch(`/api/batalhas/${encodeURIComponent(b.slug)}`, {
         method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-          "x-admin-secret": senha,
-        },
-        body: JSON.stringify({ senha }),
+        headers: headersAdmin(senha, true),
+        body: JSON.stringify(senha ? { senha } : {}),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -482,11 +487,8 @@ export default function AdminPage() {
         `/api/batalhas/${encodeURIComponent(b.slug)}/avancar`,
         {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-admin-secret": senha,
-          },
-          body: JSON.stringify({ senha }),
+          headers: headersAdmin(senha, true),
+          body: JSON.stringify(senha ? { senha } : {}),
         }
       );
       const data = await res.json();
@@ -547,6 +549,47 @@ export default function AdminPage() {
         </form>
       ) : (
         <div className="mt-6 space-y-6">
+          {nivel === "padrinho" && (
+            <div className="rounded-lg border border-cmm-border bg-cmm-card p-3 text-sm text-cmm-muted">
+              <p>
+                Entrada pela sessão do padrinho — sem senha. Álbuns e batalhas
+                liberados.
+              </p>
+              {!mostrarSenhaDono ? (
+                <button
+                  type="button"
+                  onClick={() => setMostrarSenhaDono(true)}
+                  className="mt-2 text-xs text-cmm-red hover:underline"
+                >
+                  Acesso completo com senha do admin
+                </button>
+              ) : (
+                <form
+                  onSubmit={entrar}
+                  className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end"
+                >
+                  <label className="block flex-1 text-xs text-cmm-muted">
+                    Senha admin
+                    <input
+                      type="password"
+                      value={senha}
+                      onChange={(e) => setSenha(e.target.value)}
+                      className="mt-1 w-full rounded border border-cmm-border bg-cmm-bg px-3 py-2 text-sm text-cmm-text"
+                      required
+                      autoComplete="current-password"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    disabled={carregando}
+                    className="rounded bg-cmm-red px-4 py-2 text-sm text-white hover:bg-cmm-red-hover disabled:opacity-50"
+                  >
+                    {carregando ? "…" : "Desbloquear"}
+                  </button>
+                </form>
+              )}
+            </div>
+          )}
           <div
             className="flex flex-wrap gap-2 border-b border-cmm-border pb-3"
             role="tablist"
