@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { logAcao } from "@/lib/acao-log";
 import { getSession } from "@/lib/auth";
+import { criarNotificacao, textoNovoSeguidor } from "@/lib/notificacoes";
 import { resolverIdPadrinho } from "@/lib/padrinhos-perfil";
+import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import {
   colunaSeguindoAusente,
   parsePrefsSeguir,
@@ -119,7 +121,15 @@ export async function PUT(
       );
     }
 
-    const { error } = await getSupabase().from("seguindo").upsert(
+    const supabase = getSupabase();
+    const { data: jaSeguia } = await supabase
+      .from("seguindo")
+      .select("seguidor_id")
+      .eq("seguidor_id", session.sub)
+      .eq("seguido_id", alvo.id)
+      .maybeSingle();
+
+    const { error } = await supabase.from("seguindo").upsert(
       {
         seguidor_id: session.sub,
         seguido_id: alvo.id,
@@ -142,11 +152,23 @@ export async function PUT(
       categoria: "perfil",
       acao: "perfil.seguir",
       resultado: "sucesso",
-      detalhe: "Seguiu padrinho",
+      detalhe: jaSeguia ? "Atualizou preferências de seguir" : "Seguiu padrinho",
       ator: { tipo: "padrinho", id: session.sub, nome: session.nome },
       alvo: { tipo: "padrinho", id: alvo.id },
       meta: prefs,
     });
+
+    if (!jaSeguia) {
+      await criarNotificacao({
+        destinatarioId: alvo.id,
+        atorId: session.sub,
+        atorNome: session.nome,
+        tipo: "novo_seguidor",
+        texto: textoNovoSeguidor(session.nome),
+        href: perfilHref(session.sub),
+        recursoId: session.sub,
+      });
+    }
 
     return NextResponse.json({ ok: true, seguindo: true, prefs });
   } catch (e) {

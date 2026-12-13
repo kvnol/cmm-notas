@@ -18,6 +18,7 @@ export const TIPOS_NOTIFICACAO = [
   "ranking_movimento",
   "batalha_recado",
   "seguindo",
+  "novo_seguidor",
 ] as const;
 
 export type TipoNotificacao = (typeof TIPOS_NOTIFICACAO)[number];
@@ -133,6 +134,10 @@ export function textoCurtidaBatalha(atorNome: string, titulo: string): string {
 
 export function textoNovoPadrinho(nome: string): string {
   return `${nome} se cadastrou no Padrinhos CMM`;
+}
+
+export function textoNovoSeguidor(nome: string): string {
+  return `${nome} passou a te seguir`;
 }
 
 export function textoNovoAlbum(banda: string, album: string): string {

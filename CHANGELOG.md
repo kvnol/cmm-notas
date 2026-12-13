@@ -8,6 +8,13 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.17.0] — 2026-12-13
+
+### Adicionado
+
+- Notificação para o padrinho quando alguém o segue
+- Migração `supabase/migrate-notificacoes-novo-seguidor.sql`
+
 ## [1.16.1] — 2026-12-13
 
 ### Corrigido
