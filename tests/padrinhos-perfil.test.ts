@@ -6,6 +6,7 @@ import {
   lerRedes,
   limparTopLista,
   mediaDasNotas,
+  ordenarAlbunsNota,
   nicknameValido,
   normalizarNickname,
   normalizarLink,
@@ -131,6 +132,50 @@ describe("perfil dos padrinhos", () => {
         "iron maiden"
       ).map((item) => item.rotulo)
     ).toEqual(["Iron Maiden"]);
+  });
+
+  it("ordena álbuns do perfil por nota ou recência", () => {
+    const albuns = [
+      {
+        slug: "a",
+        banda: "A",
+        album: "Um",
+        capa_url: null,
+        nota: 7,
+        atualizado_em: "2026-01-02T00:00:00Z",
+      },
+      {
+        slug: "b",
+        banda: "B",
+        album: "Dois",
+        capa_url: null,
+        nota: 9.5,
+        atualizado_em: "2026-01-01T00:00:00Z",
+      },
+      {
+        slug: "c",
+        banda: "C",
+        album: "Tres",
+        capa_url: null,
+        nota: 9.5,
+        atualizado_em: "2026-01-03T00:00:00Z",
+      },
+    ];
+    expect(ordenarAlbunsNota(albuns, "recentes").map((a) => a.slug)).toEqual([
+      "c",
+      "a",
+      "b",
+    ]);
+    expect(ordenarAlbunsNota(albuns, "nota_desc").map((a) => a.slug)).toEqual([
+      "c",
+      "b",
+      "a",
+    ]);
+    expect(ordenarAlbunsNota(albuns, "nota_asc").map((a) => a.slug)).toEqual([
+      "a",
+      "c",
+      "b",
+    ]);
   });
 
   it("calcula a média das notas com uma casa decimal", () => {

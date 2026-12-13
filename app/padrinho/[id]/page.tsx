@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { AlbumCover } from "@/components/AlbumCover";
 import { CompatibilidadeAnel } from "@/components/CompatibilidadeAnel";
 import { CompatibilidadeLogin } from "@/components/CompatibilidadeLogin";
 import { DocumentTitle } from "@/components/DocumentTitle";
 import { Header } from "@/components/Header";
 import { NotaTopControl } from "@/components/NotaTopControl";
 import { PadrinhoAvatar } from "@/components/PadrinhoAvatar";
+import { PerfilAlbunsNotas } from "@/components/PerfilAlbunsNotas";
 import { getSession } from "@/lib/auth";
 import {
   carregarPerfilPublico,
@@ -346,48 +346,18 @@ export default async function PadrinhoPerfilPage({ params }: PageProps) {
           </div>
         )}
 
-        <section className="mt-10">
-          <h2 className="font-display text-2xl tracking-wide">
-            Álbuns com nota
-          </h2>
-          {perfil.albuns.length === 0 ? (
+        {perfil.albuns.length === 0 ? (
+          <section className="mt-10">
+            <h2 className="font-display text-2xl tracking-wide">
+              Álbuns com nota
+            </h2>
             <p className="mt-3 text-sm text-cmm-muted">
               Ainda não deu nota a nenhum álbum.
             </p>
-          ) : (
-            <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-              {perfil.albuns.map((a) => (
-                <li key={`${a.slug}-${a.atualizado_em}`}>
-                  <div className="flex h-full flex-col overflow-hidden rounded-lg border border-cmm-border bg-cmm-card transition hover:border-cmm-red/70">
-                    <Link href={`/album/${a.slug}`}>
-                      <AlbumCover
-                        src={a.capa_url}
-                        alt={`Capa de ${a.album} — ${a.banda}`}
-                      />
-                    </Link>
-                    <div className="flex flex-1 flex-col p-3">
-                      <Link
-                        href={catalogHref({ banda: a.banda })}
-                        className="truncate font-display text-base tracking-wide transition hover:text-cmm-red"
-                      >
-                        {a.banda}
-                      </Link>
-                      <Link
-                        href={`/album/${a.slug}`}
-                        className="truncate text-xs text-cmm-muted transition hover:text-cmm-text"
-                      >
-                        {a.album}
-                      </Link>
-                      <p className="mt-auto pt-2 font-display text-xl text-cmm-red">
-                        {a.nota.toFixed(1)}
-                      </p>
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+          </section>
+        ) : (
+          <PerfilAlbunsNotas albuns={perfil.albuns} />
+        )}
       </main>
     </>
   );

@@ -8,6 +8,29 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.6.0] — 2026-12-13
+
+Ordenação das notas no perfil público.
+
+### Adicionado
+
+- No perfil de um padrinho, ordenar “Álbuns com nota” por mais recentes, maior nota ou menor nota
+
+## [1.5.0] — 2026-12-13
+
+Log de ações no admin e proteção de administradores.
+
+### Adicionado
+
+- Log de ações (audit) no painel: login, perfil, segurança, notas, comentários, exclusão de conta, sync e gestão
+- Resultado sucesso/erro em cada registro; em erro, detalhe sanitizado (sem senhas, tokens ou e-mails completos)
+- Aba visível e API acessível **somente ao master** (`ADMIN_SECRET` em `/admin`)
+- Migração `supabase/migrate-acoes-log.sql`
+
+### Alterado
+
+- Só o master pode rebaixar, desativar ou remover outro padrinho com papel `admin`
+
 ## [1.4.0] — 2026-12-13
 
 App instalável, podcast no site, ordenações novas e direitos do padrinho.
@@ -86,6 +109,8 @@ MVP em produção: catálogo dos padrinhos.
 
 - Refetch, scroll de loading, match de capas, cores do card, cache-control, títulos
 
+[1.6.0]: https://padrinhoscmm.com.br/
+[1.5.0]: https://padrinhoscmm.com.br/
 [1.4.0]: https://padrinhoscmm.com.br/
 [1.3.0]: https://padrinhoscmm.com.br/
 [1.2.0]: https://padrinhoscmm.com.br/

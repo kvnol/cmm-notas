@@ -205,6 +205,25 @@ export function acharAlbumCatalogo(
   return null;
 }
 
+export type OrdemAlbunsNota = "recentes" | "nota_desc" | "nota_asc";
+
+export function ordenarAlbunsNota(
+  albuns: AlbumNotaPadrinho[],
+  ordem: OrdemAlbunsNota
+): AlbumNotaPadrinho[] {
+  const copia = [...albuns];
+  copia.sort((a, b) => {
+    if (ordem === "nota_desc" || ordem === "nota_asc") {
+      const delta = ordem === "nota_desc" ? b.nota - a.nota : a.nota - b.nota;
+      if (delta !== 0) return delta;
+    }
+    const tempo = b.atualizado_em.localeCompare(a.atualizado_em);
+    if (tempo !== 0) return tempo;
+    return a.slug.localeCompare(b.slug);
+  });
+  return copia;
+}
+
 export function mediaDasNotas(notas: number[]): number | null {
   if (!notas.length) return null;
   const soma = notas.reduce((acc, nota) => acc + nota, 0);
