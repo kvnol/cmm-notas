@@ -1,5 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
+import { logAcao } from "@/lib/acao-log";
 import {
   criarToken,
   getSession,
@@ -223,6 +224,24 @@ export async function PATCH(req: Request) {
 
     const perfil = await carregarPerfilEditavel(data.id);
     if (perfil?.nickname) revalidatePath(`/padrinho/${perfil.nickname}`);
+
+    logAcao({
+      categoria: "perfil",
+      acao: "perfil.atualizar",
+      resultado: "sucesso",
+      detalhe: "Perfil atualizado",
+      ator: { tipo: "padrinho", id: session.sub, nome: session.nome },
+      meta: {
+        nickname: !!update.nickname,
+        foto: update.foto_url !== undefined,
+        tops: !!(
+          update.top_bandas ||
+          update.top_albuns ||
+          update.top_musicas
+        ),
+      },
+    });
+
     const res = NextResponse.json({ ok: true, perfil });
     setSessionCookie(res, token);
     return res;

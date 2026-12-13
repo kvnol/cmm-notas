@@ -1,0 +1,93 @@
+# Changelog
+
+Todas as mudanças notáveis deste projeto são documentadas neste arquivo.
+
+O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
+e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
+
+> Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
+> versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
+
+## [1.4.0] — 2026-12-13
+
+App instalável, podcast no site, ordenações novas e direitos do padrinho.
+
+### Adicionado
+
+- PWA: instalar na tela inicial, cache do visitado e fila offline de votos/comentários
+- Google Analytics 4 (funis e eventos)
+- Player do podcast na página do álbum (RSS Anchor) + player persistente entre rotas
+- Ordenação do catálogo por mais notas dos padrinhos e por mais comentários
+- Badge de quantidade de comentários nos cards
+- Exclusão de conta com desativação de 7 dias e purge automático
+- Páginas de Privacidade e Termos de uso
+
+### Corrigido
+
+- Logout / menu do header mais estável
+- Zoom indesejado em campos de formulário no iOS
+
+## [1.3.0] — 2026-12-11 / 2026-12-12
+
+Operação do catálogo e papéis da equipe.
+
+### Adicionado
+
+- Edição de álbuns no admin
+- Papéis `admin` / `editor` (substitui o boolean antigo)
+- Gestão de membros no painel
+
+### Corrigido
+
+- Acesso de membro/admin
+- Envio de e-mail de recuperação de senha (Resend)
+
+## [1.2.0] — 2026-12-10
+
+Camada social e conta do padrinho.
+
+### Adicionado
+
+- Página de perfil público
+- Top 5, médias e compatibilidade entre padrinhos
+- Nickname / slug de perfil
+- Senha, e-mail e 2FA (Google Authenticator / TOTP)
+- Botão modo random no catálogo
+- Notas de mídia / avaliação no perfil
+
+### Corrigido
+
+- Links e Top 5 do perfil
+- Escala de cor da compatibilidade
+
+## [1.1.0] — 2026-12-04 / 2026-12-05
+
+### Adicionado
+
+- Botão voltar e filtro “sem minha nota”
+- Preview de playlist (Deezer) nos álbuns
+
+## [1.0.0] — 2026-12-02
+
+MVP em produção: catálogo dos padrinhos.
+
+### Adicionado
+
+- Catálogo de álbuns com nota do podcast (planilha) e média dos padrinhos
+- Votação (1 voto por álbum, editável)
+- Sync / enrich de capas e metadados
+- Comentários / discussão
+- Filtros e blocos de ranking (ano, gênero)
+- Batalhas entre álbuns
+- Multi-gênero por álbum
+- Admin de sync e capas
+
+### Corrigido
+
+- Refetch, scroll de loading, match de capas, cores do card, cache-control, títulos
+
+[1.4.0]: https://padrinhoscmm.com.br/
+[1.3.0]: https://padrinhoscmm.com.br/
+[1.2.0]: https://padrinhoscmm.com.br/
+[1.1.0]: https://padrinhoscmm.com.br/
+[1.0.0]: https://padrinhoscmm.com.br/

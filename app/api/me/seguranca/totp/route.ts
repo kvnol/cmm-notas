@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import QRCode from "qrcode";
+import { logAcao } from "@/lib/acao-log";
 import { getSession } from "@/lib/auth";
 import { cifrarSegredo, decifrarSegredo } from "@/lib/segredo";
 import { colunaSegurancaAusente } from "@/lib/seguranca";
@@ -136,6 +137,13 @@ export async function POST(req: Request) {
           { status: 500 }
         );
       }
+      logAcao({
+        categoria: "seguranca",
+        acao: "seguranca.totp_ativar",
+        resultado: "sucesso",
+        detalhe: "Google Authenticator ativado",
+        ator: { tipo: "padrinho", id: session.sub, nome: session.nome },
+      });
       return NextResponse.json({ ok: true, totp_ativo: true });
     }
 
@@ -175,6 +183,13 @@ export async function POST(req: Request) {
           { status: 500 }
         );
       }
+      logAcao({
+        categoria: "seguranca",
+        acao: "seguranca.totp_desativar",
+        resultado: "sucesso",
+        detalhe: "Google Authenticator desativado",
+        ator: { tipo: "padrinho", id: session.sub, nome: session.nome },
+      });
       return NextResponse.json({ ok: true, totp_ativo: false });
     }
 

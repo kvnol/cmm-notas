@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { AdminAcoesLog } from "@/components/AdminAcoesLog";
 import {
   AlbumAdminEditor,
   type AlbumEditavel,
@@ -50,7 +51,7 @@ type BatalhaAdmin = {
   criador_nome: string;
 };
 
-type Aba = "sync" | "capas" | "padrinhos" | "batalhas";
+type Aba = "sync" | "capas" | "padrinhos" | "batalhas" | "acoes";
 type NivelAdmin = "dono" | "admin" | "editor";
 
 function ehGestao(nivel: NivelAdmin) {
@@ -519,6 +520,7 @@ export default function AdminPage() {
     }
   }
 
+  const ehMaster = nivel === "dono";
   const abas: { id: Aba; label: string }[] = [
     ...(ehGestao(nivel)
       ? [{ id: "sync" as const, label: "Sincronização" }]
@@ -528,6 +530,9 @@ export default function AdminPage() {
       ? [{ id: "padrinhos" as const, label: `Padrinhos (${padrinhos.length})` }]
       : []),
     { id: "batalhas", label: `Batalhas (${batalhas.length})` },
+    ...(ehMaster
+      ? [{ id: "acoes" as const, label: "Log de ações" }]
+      : []),
   ];
   const podeCriarAlbum = ehGestao(nivel);
   const podeExcluirBatalha = ehGestao(nivel);
@@ -944,6 +949,12 @@ export default function AdminPage() {
                           <select
                             id={`papel-${p.id}`}
                             value={p.papel ?? ""}
+                            disabled={!ehMaster && p.papel === "admin"}
+                            title={
+                              !ehMaster && p.papel === "admin"
+                                ? "Só o master (/admin) altera outro administrador"
+                                : undefined
+                            }
                             onChange={(e) => {
                               const v = e.target.value;
                               void definirPapel(
@@ -951,7 +962,7 @@ export default function AdminPage() {
                                 v === "admin" || v === "editor" ? v : null
                               );
                             }}
-                            className="rounded border border-cmm-border bg-cmm-bg px-2 py-1 text-xs text-cmm-muted"
+                            className="rounded border border-cmm-border bg-cmm-bg px-2 py-1 text-xs text-cmm-muted disabled:opacity-50"
                           >
                             <option value="">Sem papel</option>
                             <option value="editor">Editor</option>
@@ -959,17 +970,29 @@ export default function AdminPage() {
                           </select>
                           <button
                             type="button"
+                            disabled={!ehMaster && p.papel === "admin"}
+                            title={
+                              !ehMaster && p.papel === "admin"
+                                ? "Só o master pode desativar outro administrador"
+                                : undefined
+                            }
                             onClick={() =>
                               void patchPadrinho(p.id, { ativo: !p.ativo })
                             }
-                            className="rounded border border-cmm-border px-2 py-1 text-xs text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
+                            className="rounded border border-cmm-border px-2 py-1 text-xs text-cmm-muted hover:border-cmm-red hover:text-cmm-text disabled:opacity-40"
                           >
                             {p.ativo ? "Desativar" : "Reativar"}
                           </button>
                           <button
                             type="button"
+                            disabled={!ehMaster && p.papel === "admin"}
+                            title={
+                              !ehMaster && p.papel === "admin"
+                                ? "Só o master pode remover outro administrador"
+                                : undefined
+                            }
                             onClick={() => void removerPadrinho(p)}
-                            className="rounded border border-red-900 px-2 py-1 text-xs text-red-300 hover:border-red-600"
+                            className="rounded border border-red-900 px-2 py-1 text-xs text-red-300 hover:border-red-600 disabled:opacity-40"
                           >
                             Remover
                           </button>
@@ -1004,6 +1027,14 @@ export default function AdminPage() {
                 </ul>
               )}
             </section>
+          )}
+
+          {aba === "acoes" && ehMaster && (
+            <AdminAcoesLog
+              senha={senha}
+              headersAdmin={headersAdmin}
+              comSenha={comSenha}
+            />
           )}
 
           {aba === "batalhas" && (

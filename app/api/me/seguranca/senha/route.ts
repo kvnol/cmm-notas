@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logAcao, mascararEmail } from "@/lib/acao-log";
 import { getSession } from "@/lib/auth";
 import { colunaSegurancaAusente } from "@/lib/seguranca";
 import {
@@ -151,6 +152,17 @@ export async function POST(req: Request) {
         { status: 500 }
       );
     }
+
+    logAcao({
+      categoria: "seguranca",
+      acao: "seguranca.senha",
+      resultado: "sucesso",
+      detalhe: atual.senha_hash
+        ? "Senha alterada"
+        : "Senha e e-mail cadastrados",
+      ator: { tipo: "padrinho", id: session.sub, nome: session.nome },
+      meta: { email: mascararEmail(email) },
+    });
 
     return NextResponse.json({ ok: true, email });
   } catch (e) {

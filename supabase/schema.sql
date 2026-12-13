@@ -129,6 +129,41 @@ create table if not exists public.sync_log (
 
 create index if not exists sync_log_executado_em_idx on public.sync_log (executado_em desc);
 
+-- Log de ações (audit) — usuários e admin
+create table if not exists public.acoes_log (
+  id uuid primary key default gen_random_uuid(),
+  criado_em timestamptz not null default now(),
+  categoria text not null check (
+    categoria in (
+      'auth',
+      'perfil',
+      'seguranca',
+      'voto',
+      'comentario',
+      'batalha',
+      'conta',
+      'admin'
+    )
+  ),
+  acao text not null,
+  resultado text not null check (resultado in ('sucesso', 'erro')),
+  ator_tipo text not null check (
+    ator_tipo in ('anon', 'padrinho', 'editor', 'admin', 'dono', 'sistema', 'cron')
+  ),
+  ator_id uuid,
+  ator_nome text,
+  alvo_tipo text,
+  alvo_id text,
+  alvo_rotulo text,
+  detalhe text not null,
+  erro_resumo text,
+  erro_detalhe text,
+  meta jsonb not null default '{}'::jsonb
+);
+
+create index if not exists acoes_log_criado_em_idx
+  on public.acoes_log (criado_em desc);
+
 -- Comentários (threads) — edição só na mesma sessão JWT (sessao_jti)
 create table if not exists public.comentarios (
   id uuid primary key default gen_random_uuid(),
@@ -199,6 +234,7 @@ alter table public.albuns enable row level security;
 alter table public.padrinhos enable row level security;
 alter table public.votos enable row level security;
 alter table public.sync_log enable row level security;
+alter table public.acoes_log enable row level security;
 alter table public.login_rate_limit enable row level security;
 alter table public.comentarios enable row level security;
 alter table public.comentario_reacoes enable row level security;
@@ -208,6 +244,7 @@ revoke all on public.albuns from anon, authenticated;
 revoke all on public.padrinhos from anon, authenticated;
 revoke all on public.votos from anon, authenticated;
 revoke all on public.sync_log from anon, authenticated;
+revoke all on public.acoes_log from anon, authenticated;
 revoke all on public.login_rate_limit from anon, authenticated;
 revoke all on public.albuns_com_stats from anon, authenticated;
 revoke all on public.comentarios from anon, authenticated;
@@ -217,6 +254,7 @@ grant all on public.albuns to service_role;
 grant all on public.padrinhos to service_role;
 grant all on public.votos to service_role;
 grant all on public.sync_log to service_role;
+grant all on public.acoes_log to service_role;
 grant all on public.login_rate_limit to service_role;
 grant select on public.albuns_com_stats to service_role;
 grant all on public.comentarios to service_role;

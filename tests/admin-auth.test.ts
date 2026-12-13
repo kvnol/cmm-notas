@@ -7,8 +7,11 @@ import {
   podeEditarAlbuns,
   podeEditarBatalhas,
   podeExcluirBatalhas,
+  podeAlterarAdminAlvo,
   podeGerirPadrinhos,
+  podeRemoverPadrinhoAlvo,
   podeSync,
+  podeVerLog,
 } from "@/lib/admin-auth";
 import { normalizarPapel } from "@/lib/padrinhos-perfil-shared";
 
@@ -68,5 +71,17 @@ describe("permissões por nível", () => {
       expect(podeDefinirPapel(nivel)).toBe(true);
       expect(podeExcluirBatalhas(nivel)).toBe(true);
     }
+    expect(podeVerLog("dono")).toBe(true);
+    expect(podeVerLog("admin")).toBe(false);
+    expect(podeVerLog("editor")).toBe(false);
+  });
+
+  it("só o master altera ou remove outro admin", () => {
+    expect(podeAlterarAdminAlvo("dono", "admin")).toBe(true);
+    expect(podeAlterarAdminAlvo("admin", "admin")).toBe(false);
+    expect(podeAlterarAdminAlvo("admin", "editor")).toBe(true);
+    expect(podeRemoverPadrinhoAlvo("dono", "admin")).toBe(true);
+    expect(podeRemoverPadrinhoAlvo("admin", "admin")).toBe(false);
+    expect(podeRemoverPadrinhoAlvo("admin", null)).toBe(true);
   });
 });

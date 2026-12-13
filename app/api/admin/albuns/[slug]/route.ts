@@ -1,5 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
+import { logAcao, resolverAtor } from "@/lib/acao-log";
 import { adminConteudoAutorizado } from "@/lib/admin-auth";
 import {
   colunaEdicaoAusente,
@@ -217,6 +218,20 @@ export async function PATCH(
     }
 
     revalidarAlbum(params.slug, data.slug);
+    const ator = await resolverAtor(req, body?.senha);
+    logAcao({
+      categoria: "admin",
+      acao: "admin.album_atualizar",
+      resultado: "sucesso",
+      detalhe: "Álbum atualizado no admin",
+      ator: { tipo: ator.tipo, id: ator.id, nome: ator.nome },
+      alvo: {
+        tipo: "album",
+        id: data.id,
+        rotulo: `${data.banda} — ${data.album}`,
+      },
+      meta: { slug: data.slug },
+    });
     const { id: _id, ...album } = data;
     return NextResponse.json({ ok: true, album });
   } catch (e) {

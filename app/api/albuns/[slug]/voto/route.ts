@@ -1,5 +1,6 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
+import { logAcao } from "@/lib/acao-log";
 import { getSession } from "@/lib/auth";
 import { getSupabase } from "@/lib/supabase";
 import { montarUpsertVoto } from "@/lib/votos";
@@ -78,6 +79,16 @@ export async function PUT(
     revalidatePath(`/album/${params.slug}`);
     revalidateTag("albuns");
 
+    logAcao({
+      categoria: "voto",
+      acao: "voto.salvar",
+      resultado: "sucesso",
+      detalhe: `Nota ${Number(data.nota)}`,
+      ator: { tipo: "padrinho", id: session.sub, nome: session.nome },
+      alvo: { tipo: "album", rotulo: params.slug },
+      meta: { nota: Number(data.nota) },
+    });
+
     return NextResponse.json({ ok: true, nota: Number(data.nota) });
   } catch (e) {
     console.error(e);
@@ -127,6 +138,15 @@ export async function DELETE(
     revalidatePath("/");
     revalidatePath(`/album/${params.slug}`);
     revalidateTag("albuns");
+
+    logAcao({
+      categoria: "voto",
+      acao: "voto.remover",
+      resultado: "sucesso",
+      detalhe: "Nota removida",
+      ator: { tipo: "padrinho", id: session.sub, nome: session.nome },
+      alvo: { tipo: "album", rotulo: params.slug },
+    });
 
     return NextResponse.json({ ok: true });
   } catch (e) {

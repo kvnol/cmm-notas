@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logAcao } from "@/lib/acao-log";
 import { ipFrom } from "@/lib/auth-helpers";
 import { checarRateLimit } from "@/lib/rate-limit";
 import { colunaSegurancaAusente } from "@/lib/seguranca";
@@ -106,6 +107,14 @@ export async function POST(req: Request) {
       .from("senha_recuperacao")
       .update({ usado_em: new Date().toISOString() })
       .eq("id", pedido.id);
+
+    logAcao({
+      categoria: "seguranca",
+      acao: "auth.redefinir_senha",
+      resultado: "sucesso",
+      detalhe: "Senha redefinida pelo link de recuperação",
+      ator: { tipo: "padrinho", id: pedido.padrinho_id },
+    });
 
     return NextResponse.json({ ok: true });
   } catch (e) {

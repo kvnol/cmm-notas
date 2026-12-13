@@ -117,6 +117,31 @@ export function podeDefinirPapel(nivel: NivelAcesso | null): boolean {
   return nivel === "dono" || nivel === "admin";
 }
 
+/** Só o master (senha /admin) vê o log de ações. */
+export function podeVerLog(nivel: NivelAcesso | null): boolean {
+  return nivel === "dono";
+}
+
+/**
+ * Só o master (senha /admin) pode rebaixar ou remover outro admin.
+ * Editors e admins comuns podem alterar quem não é admin.
+ */
+export function podeAlterarAdminAlvo(
+  nivel: NivelAcesso | null,
+  papelAtual: PapelPadrinho | null
+): boolean {
+  if (papelAtual !== "admin") return podeDefinirPapel(nivel);
+  return nivel === "dono";
+}
+
+export function podeRemoverPadrinhoAlvo(
+  nivel: NivelAcesso | null,
+  papelAtual: PapelPadrinho | null
+): boolean {
+  if (papelAtual === "admin") return nivel === "dono";
+  return podeGerirPadrinhos(nivel);
+}
+
 export function podeEditarBatalhas(nivel: NivelAcesso | null): boolean {
   return nivel === "dono" || nivel === "admin" || nivel === "editor";
 }

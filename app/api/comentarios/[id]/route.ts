@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logAcao } from "@/lib/acao-log";
 import { getSession } from "@/lib/auth";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import { comentarioSchema } from "@/lib/validators";
@@ -82,6 +83,15 @@ export async function PATCH(
       );
     }
 
+    logAcao({
+      categoria: "comentario",
+      acao: "comentario.editar",
+      resultado: "sucesso",
+      detalhe: "Comentário editado",
+      ator: { tipo: "padrinho", id: session.sub, nome: session.nome },
+      alvo: { tipo: "comentario", id: params.id },
+    });
+
     return NextResponse.json({ ok: true, comentario: data });
   } catch (e) {
     console.error(e);
@@ -148,6 +158,15 @@ export async function DELETE(
         { status: 500 }
       );
     }
+
+    logAcao({
+      categoria: "comentario",
+      acao: "comentario.remover",
+      resultado: "sucesso",
+      detalhe: "Comentário removido",
+      ator: { tipo: "padrinho", id: session.sub, nome: session.nome },
+      alvo: { tipo: "comentario", id: params.id },
+    });
 
     return NextResponse.json({ ok: true });
   } catch (e) {

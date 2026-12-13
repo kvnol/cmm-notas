@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { criarDesafioTotp } from "@/lib/auth";
+import { logAcao, mascararTelefone } from "@/lib/acao-log";
 import { criarSessaoResposta, ipFrom } from "@/lib/auth-helpers";
 import {
   colunaExclusaoAusente,
@@ -93,6 +94,15 @@ export async function POST(req: Request) {
 
     const ok = await senhaConfere(senha, padrinho!.senha_hash!);
     if (!ok) {
+      logAcao({
+        categoria: "auth",
+        acao: "auth.login_senha",
+        resultado: "erro",
+        detalhe: "Senha incorreta no login",
+        ator: { tipo: "anon" },
+        meta: { telefone: mascararTelefone(telefone) },
+        erro: { resumo: "Telefone ou senha inválidos." },
+      });
       return NextResponse.json(
         { erro: "Telefone ou senha inválidos." },
         { status: 401 }

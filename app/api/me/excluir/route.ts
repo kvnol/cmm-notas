@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logAcao } from "@/lib/acao-log";
 import { clearSessionCookie, getSession } from "@/lib/auth";
 import { solicitarExclusaoConta } from "@/lib/excluir-conta";
 import { supabaseConfigured } from "@/lib/supabase";
@@ -34,8 +35,24 @@ export async function POST(req: Request) {
 
     const r = await solicitarExclusaoConta(session.sub);
     if (!r.ok) {
+      logAcao({
+        categoria: "conta",
+        acao: "conta.excluir_solicitar",
+        resultado: "erro",
+        detalhe: "Solicitação de exclusão de conta",
+        ator: { tipo: "padrinho", id: session.sub, nome: session.nome },
+        erro: { resumo: r.erro },
+      });
       return NextResponse.json({ erro: r.erro }, { status: 400 });
     }
+
+    logAcao({
+      categoria: "conta",
+      acao: "conta.excluir_solicitar",
+      resultado: "sucesso",
+      detalhe: "Exclusão de conta solicitada (7 dias)",
+      ator: { tipo: "padrinho", id: session.sub, nome: session.nome },
+    });
 
     const res = NextResponse.json({
       ok: true,

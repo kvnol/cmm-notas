@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { codigoAcessoValido, exigeCodigoAcesso } from "@/lib/access-code";
+import { logAcao } from "@/lib/acao-log";
 import { criarSessaoResposta, ipFrom } from "@/lib/auth-helpers";
 import { checarRateLimit } from "@/lib/rate-limit";
 import { colunaSegurancaAusente } from "@/lib/seguranca";
@@ -108,11 +109,27 @@ export async function POST(req: Request) {
 
     if (error || !criado) {
       console.error(error);
+      logAcao({
+        categoria: "auth",
+        acao: "auth.cadastro",
+        resultado: "erro",
+        detalhe: "Falha ao criar conta",
+        ator: { tipo: "anon" },
+        erro: { resumo: "Erro no banco.", detalhe: error },
+      });
       return NextResponse.json(
         { erro: "Não foi possível concluir o cadastro." },
         { status: 500 }
       );
     }
+
+    logAcao({
+      categoria: "auth",
+      acao: "auth.cadastro",
+      resultado: "sucesso",
+      detalhe: "Nova conta de padrinho",
+      ator: { tipo: "padrinho", id: criado.id, nome: criado.nome },
+    });
 
     return criarSessaoResposta(criado, { existe: false, criado: true });
   } catch (e) {

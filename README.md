@@ -48,6 +48,7 @@ cp .env.example .env.local
      (se ainda tiver só o boolean antigo: rode antes `supabase/migrate-padrinhos-admin.sql`)
    - contagem de comentários na listagem → `supabase/migrate-albuns-qtd-comentarios.sql`
    - exclusão de conta (7 dias) → `supabase/migrate-excluir-conta.sql`
+   - log de ações no admin → `supabase/migrate-acoes-log.sql`
 6. Em **Project Settings → API**, copie:
    - **Project URL** → vai em `SUPABASE_URL`
    - **service_role** (`secret`) → vai em `SUPABASE_SERVICE_ROLE_KEY`  

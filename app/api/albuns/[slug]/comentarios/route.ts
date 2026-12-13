@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logAcao } from "@/lib/acao-log";
 import { getSession } from "@/lib/auth";
 import {
   montarArvoreComentarios,
@@ -180,11 +181,30 @@ export async function POST(
 
     if (error || !data) {
       console.error(error);
+      logAcao({
+        categoria: "comentario",
+        acao: "comentario.publicar",
+        resultado: "erro",
+        detalhe: "Falha ao publicar comentário",
+        ator: { tipo: "padrinho", id: session.sub, nome: session.nome },
+        alvo: { tipo: "album", rotulo: params.slug },
+        erro: { resumo: "Erro ao salvar.", detalhe: error },
+      });
       return NextResponse.json(
         { erro: "Não foi possível publicar o comentário." },
         { status: 500 }
       );
     }
+
+    logAcao({
+      categoria: "comentario",
+      acao: "comentario.publicar",
+      resultado: "sucesso",
+      detalhe: parentId ? "Resposta publicada" : "Comentário publicado",
+      ator: { tipo: "padrinho", id: session.sub, nome: session.nome },
+      alvo: { tipo: "album", rotulo: params.slug },
+      meta: { comentario_id: data.id },
+    });
 
     return NextResponse.json({
       ok: true,

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logAcao } from "@/lib/acao-log";
 import { criarToken, setSessionCookie } from "@/lib/auth";
 import { reativarContaSeExclusaoPendente } from "@/lib/excluir-conta";
 import { getSupabase } from "@/lib/supabase";
@@ -19,6 +20,15 @@ export async function criarSessaoResposta(
     .from("padrinhos")
     .update({ ultimo_acesso_em: new Date().toISOString() })
     .eq("id", padrinho.id);
+
+  logAcao({
+    categoria: "auth",
+    acao: "auth.login",
+    resultado: "sucesso",
+    detalhe: reativada ? "Login com reativação de conta" : "Login realizado",
+    ator: { tipo: "padrinho", id: padrinho.id, nome: padrinho.nome },
+    meta: { conta_reativada: !!reativada },
+  });
 
   const res = NextResponse.json({
     ok: true,

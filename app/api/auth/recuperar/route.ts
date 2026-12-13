@@ -1,5 +1,6 @@
 import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
+import { logAcao, mascararEmail } from "@/lib/acao-log";
 import { ipFrom } from "@/lib/auth-helpers";
 import { enviarEmail, origemRequisicao } from "@/lib/email";
 import { checarRateLimit } from "@/lib/rate-limit";
@@ -59,7 +60,22 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, mensagem: MENSAGEM });
     }
 
-    if (padrinho?.ativo && padrinho.senha_hash && padrinho.email) {
+    const enviou =
+      padrinho?.ativo && padrinho.senha_hash && padrinho.email;
+
+    logAcao({
+      categoria: "auth",
+      acao: "auth.recuperar_senha",
+      resultado: "sucesso",
+      detalhe: "Pedido de recuperação de senha",
+      ator: { tipo: "anon" },
+      meta: {
+        email: mascararEmail(email),
+        processado: !!enviou,
+      },
+    });
+
+    if (enviou) {
       const token = randomBytes(32).toString("hex");
       const expira = new Date(Date.now() + 60 * 60 * 1000).toISOString();
 

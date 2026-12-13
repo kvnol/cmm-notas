@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
+import { logAcao, resolverAtor } from "@/lib/acao-log";
 import {
   colunaPapelAusente,
   nivelAcesso,
   normalizarPapel,
+  podeAlterarAdminAlvo,
   podeDefinirPapel,
 } from "@/lib/admin-auth";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
@@ -40,7 +42,45 @@ export async function PATCH(
       );
     }
 
-    const { data, error } = await getSupabase()
+    const supabase = getSupabase();
+    const existente = await supabase
+      .from("padrinhos")
+      .select("id, nome, papel")
+      .eq("id", params.id)
+      .maybeSingle();
+
+    if (existente.error && !colunaPapelAusente(existente.error)) {
+      console.error(existente.error);
+    }
+
+    const papelAtual = normalizarPapel(existente.data?.papel);
+    const rebaixaAdmin =
+      papelAtual === "admin" && papel !== "admin";
+    if (rebaixaAdmin && !podeAlterarAdminAlvo(nivel, papelAtual)) {
+      const ator = await resolverAtor(req, body?.senha);
+      logAcao({
+        categoria: "admin",
+        acao: "admin.papel_negado",
+        resultado: "erro",
+        detalhe: "Tentativa de alterar papel de outro admin",
+        ator: { tipo: ator.tipo, id: ator.id, nome: ator.nome },
+        alvo: {
+          tipo: "padrinho",
+          id: params.id,
+          rotulo: existente.data?.nome ?? params.id,
+        },
+        erro: { resumo: "Só o master (/admin) pode alterar outro admin." },
+        meta: { papel_novo: papel ?? "sem_papel" },
+      });
+      return NextResponse.json(
+        {
+          erro: "Só o master (/admin) pode alterar ou remover o papel de outro administrador.",
+        },
+        { status: 403 }
+      );
+    }
+
+    const { data, error } = await supabase
       .from("padrinhos")
       .update({ papel })
       .eq("id", params.id)
@@ -70,9 +110,38 @@ export async function PATCH(
       );
     }
 
+    const ator = await resolverAtor(req, body?.senha);
+    logAcao({
+      categoria: "admin",
+      acao: "admin.definir_papel",
+      resultado: "sucesso",
+      detalhe: `Papel atualizado para ${papel ?? "membro"}`,
+      ator: { tipo: ator.tipo, id: ator.id, nome: ator.nome },
+      alvo: { tipo: "padrinho", id: data.id, rotulo: data.nome },
+      meta: { papel_anterior: papelAtual, papel_novo: papel },
+    });
+
     return NextResponse.json({ ok: true, padrinho: data });
   } catch (e) {
     console.error(e);
+    const ator = await resolverAtor(req).catch(() => ({
+      tipo: "anon" as const,
+    }));
+    logAcao({
+      categoria: "admin",
+      acao: "admin.definir_papel",
+      resultado: "erro",
+      detalhe: "Falha ao atualizar papel",
+      ator: {
+        tipo: ator.tipo,
+        id: "id" in ator ? ator.id : undefined,
+        nome: "nome" in ator ? ator.nome : undefined,
+      },
+      erro: {
+        resumo: "Erro interno.",
+        detalhe: e,
+      },
+    });
     return NextResponse.json(
       { erro: "Erro interno ao atualizar o papel." },
       { status: 500 }
