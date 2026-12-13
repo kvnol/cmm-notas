@@ -221,7 +221,8 @@ create table if not exists public.notificacoes (
       'album_discussao',
       'compatibilidade',
       'top5_comum',
-      'ranking_movimento'
+      'ranking_movimento',
+      'batalha_recado'
     )
   ),
   texto text not null check (char_length(texto) between 1 and 280),
@@ -414,6 +415,34 @@ grant all on public.batalhas to service_role;
 grant all on public.batalha_itens to service_role;
 grant all on public.batalha_confrontos to service_role;
 grant all on public.batalha_votos to service_role;
+
+alter table public.comentarios
+  add column if not exists batalha_id uuid references public.batalhas (id) on delete cascade;
+
+alter table public.comentarios drop constraint if exists comentarios_alvo_check;
+alter table public.comentarios drop constraint if exists comentarios_check;
+alter table public.comentarios
+  add constraint comentarios_alvo_check check (
+    (
+      album_id is not null
+      and perfil_id is null
+      and batalha_id is null
+    )
+    or (
+      album_id is null
+      and perfil_id is not null
+      and batalha_id is null
+    )
+    or (
+      album_id is null
+      and perfil_id is null
+      and batalha_id is not null
+    )
+  );
+
+create index if not exists comentarios_batalha_idx
+  on public.comentarios (batalha_id)
+  where batalha_id is not null;
 
 -- Notas que um padrinho dá ao top 5 de outro padrinho
 create table if not exists public.top_notas (

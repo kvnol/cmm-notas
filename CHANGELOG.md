@@ -8,6 +8,13 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.14.0] — 2026-12-13
+
+### Adicionado
+
+- Mural de comentários nas batalhas (respostas, curtidas e aviso para quem criou)
+- Migração `supabase/migrate-comentarios-batalha.sql`
+
 ## [1.13.0] — 2026-12-13
 
 ### Adicionado

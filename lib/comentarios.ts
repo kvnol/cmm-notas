@@ -6,6 +6,7 @@ export type ComentarioRow = {
   id: string;
   album_id: string | null;
   perfil_id?: string | null;
+  batalha_id?: string | null;
   padrinho_id: string;
   parent_id: string | null;
   texto: string;
@@ -128,8 +129,20 @@ export function colunaComentarioPerfilAusente(
   );
 }
 
+export function colunaComentarioBatalhaAusente(
+  err: { message?: string; code?: string } | null | undefined
+): boolean {
+  const mensagem = err?.message ?? "";
+  if (err?.code === "42703" || err?.code === "PGRST204") {
+    return /batalha_id/i.test(mensagem);
+  }
+  return /comentarios\.batalha_id|column .*batalha_id.* does not exist|could not find the 'batalha_id' column/i.test(
+    mensagem
+  );
+}
+
 export async function carregarArvoreComentarios(opts: {
-  campo: "album_id" | "perfil_id";
+  campo: "album_id" | "perfil_id" | "batalha_id";
   alvoId: string;
   ordem: "recentes" | "antigos" | "relevantes";
 }): Promise<
@@ -150,6 +163,13 @@ export async function carregarArvoreComentarios(opts: {
       return {
         ok: false,
         erro: "Rode supabase/migrate-comentarios-perfil.sql no banco para o mural do perfil.",
+        status: 503,
+      };
+    }
+    if (opts.campo === "batalha_id" && colunaComentarioBatalhaAusente(error)) {
+      return {
+        ok: false,
+        erro: "Rode supabase/migrate-comentarios-batalha.sql no banco para o mural das batalhas.",
         status: 503,
       };
     }

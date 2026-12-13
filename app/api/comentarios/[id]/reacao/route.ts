@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
-import { colunaComentarioPerfilAusente } from "@/lib/comentarios";
+import {
+  colunaComentarioBatalhaAusente,
+  colunaComentarioPerfilAusente,
+} from "@/lib/comentarios";
 import {
   criarNotificacao,
+  textoCurtidaBatalha,
   textoCurtidaComentario,
   textoCurtidaMural,
 } from "@/lib/notificacoes";
@@ -42,9 +46,22 @@ export async function PUT(
     const supabase = getSupabase();
     let comentarioConsulta = await supabase
       .from("comentarios")
-      .select("id, padrinho_id, perfil_id, albuns(slug, banda, album)")
+      .select(
+        "id, padrinho_id, perfil_id, batalha_id, albuns(slug, banda, album), batalhas(slug, titulo)"
+      )
       .eq("id", params.id)
       .maybeSingle();
+
+    if (
+      comentarioConsulta.error &&
+      colunaComentarioBatalhaAusente(comentarioConsulta.error)
+    ) {
+      comentarioConsulta = await supabase
+        .from("comentarios")
+        .select("id, padrinho_id, perfil_id, albuns(slug, banda, album)")
+        .eq("id", params.id)
+        .maybeSingle();
+    }
 
     if (
       comentarioConsulta.error &&
@@ -108,6 +125,10 @@ export async function PUT(
         "perfil_id" in comentario
           ? (comentario.perfil_id as string | null)
           : null;
+      const batalhaId =
+        "batalha_id" in comentario
+          ? (comentario.batalha_id as string | null)
+          : null;
       if (perfilId) {
         await criarNotificacao({
           destinatarioId: comentario.padrinho_id,
@@ -118,6 +139,29 @@ export async function PUT(
           href: `${perfilHref(perfilId)}#comentario-${comentario.id}`,
           recursoId: comentario.id,
         });
+      } else if (batalhaId) {
+        const batalhaJoin = (
+          "batalhas" in comentario ? comentario.batalhas : null
+        ) as
+          | { slug?: string; titulo?: string }
+          | { slug?: string; titulo?: string }[]
+          | null;
+        const batalha = Array.isArray(batalhaJoin)
+          ? batalhaJoin[0]
+          : batalhaJoin;
+        const slug = batalha?.slug;
+        const titulo = batalha?.titulo ?? "uma batalha";
+        if (slug) {
+          await criarNotificacao({
+            destinatarioId: comentario.padrinho_id,
+            atorId: session.sub,
+            atorNome: session.nome,
+            tipo: "comentario_curtida",
+            texto: textoCurtidaBatalha(session.nome, titulo),
+            href: `/batalhas/${slug}#comentario-${comentario.id}`,
+            recursoId: comentario.id,
+          });
+        }
       } else {
         const albumJoin = comentario.albuns as
           | { slug?: string; banda?: string; album?: string }

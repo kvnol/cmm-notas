@@ -16,6 +16,7 @@ export const TIPOS_NOTIFICACAO = [
   "compatibilidade",
   "top5_comum",
   "ranking_movimento",
+  "batalha_recado",
 ] as const;
 
 export type TipoNotificacao = (typeof TIPOS_NOTIFICACAO)[number];
@@ -115,6 +116,18 @@ export function textoRespostaMural(atorNome: string): string {
 
 export function textoCurtidaMural(atorNome: string): string {
   return `${atorNome} curtiu seu recado no mural`;
+}
+
+export function textoRecadoBatalha(atorNome: string, titulo: string): string {
+  return `${atorNome} comentou na batalha ${titulo}`;
+}
+
+export function textoRespostaBatalha(atorNome: string, titulo: string): string {
+  return `${atorNome} respondeu seu comentário na batalha ${titulo}`;
+}
+
+export function textoCurtidaBatalha(atorNome: string, titulo: string): string {
+  return `${atorNome} curtiu seu comentário na batalha ${titulo}`;
 }
 
 export function textoNovoPadrinho(nome: string): string {

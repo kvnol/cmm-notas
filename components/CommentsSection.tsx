@@ -663,11 +663,11 @@ export function CommentsSection({
 
       {carregando ? (
         <p className="mt-6 text-sm text-cmm-muted">Carregando comentários…</p>
-      ) : comentarios.length === 0 ? (
+      ) : comentarios.length === 0 && !erro ? (
         <p className="mt-6 text-sm text-cmm-muted">
           {vazio}
         </p>
-      ) : (
+      ) : comentarios.length > 0 ? (
         <ul className="mt-6 divide-y divide-cmm-border">
           {comentarios.map((c) => (
             <CommentItem
@@ -681,7 +681,7 @@ export function CommentsSection({
             />
           ))}
         </ul>
-      )}
+      ) : null}
     </section>
   );
 }

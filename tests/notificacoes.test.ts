@@ -7,7 +7,10 @@ import {
   textoNotaTop,
   textoNovoAlbum,
   textoNovoPadrinho,
+  textoCurtidaBatalha,
+  textoRecadoBatalha,
   textoRecadoPerfil,
+  textoRespostaBatalha,
   textoRespostaComentario,
   textoRespostaMural,
 } from "@/lib/notificacoes";
@@ -42,6 +45,15 @@ describe("textos de notificação", () => {
     );
     expect(textoRespostaMural("Ana")).toBe(
       "Ana respondeu seu recado no mural"
+    );
+    expect(textoRecadoBatalha("Ana", "Thrash clássico")).toBe(
+      "Ana comentou na batalha Thrash clássico"
+    );
+    expect(textoRespostaBatalha("Ana", "Thrash clássico")).toBe(
+      "Ana respondeu seu comentário na batalha Thrash clássico"
+    );
+    expect(textoCurtidaBatalha("Ana", "Thrash clássico")).toBe(
+      "Ana curtiu seu comentário na batalha Thrash clássico"
     );
     expect(textoNovoPadrinho("Ana")).toBe(
       "Ana se cadastrou no Padrinhos CMM"

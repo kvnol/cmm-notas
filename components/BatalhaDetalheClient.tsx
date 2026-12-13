@@ -6,6 +6,7 @@ import { trackBattleVote } from "@/lib/analytics";
 import { nomeRodada } from "@/lib/batalhas";
 import { mutacaoPadrinho, pedirBackgroundSync } from "@/lib/offline-fila";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
+import { CommentsSection } from "./CommentsSection";
 import { useAuthModal } from "./AuthProvider";
 import { useToast } from "./Toast";
 
@@ -715,6 +716,14 @@ export function BatalhaDetalheClient({ slug, autenticado }: Props) {
           );
         })}
       </div>
+
+      <CommentsSection
+        apiPath={`/api/batalhas/${encodeURIComponent(slug)}/comentarios`}
+        autenticado={autenticado}
+        titulo="Mural"
+        vazio="Ainda não há recados nesta batalha. Comente sobre os confrontos."
+        analyticsSlug={`batalha-${slug}`}
+      />
 
       {votantes && (
         <div
