@@ -62,7 +62,7 @@ export function ModoRandom() {
       disabled={sorteando}
       aria-label="Modo random: sortear um álbum que você ainda não avaliou"
       title="Modo random"
-      className="fixed bottom-[calc(1rem+var(--cmm-a2hs-h,0px))] right-4 z-30 flex h-14 items-center gap-2 rounded-full bg-cmm-red px-4 text-sm font-medium text-white shadow-red-glow transition hover:bg-cmm-red-hover disabled:opacity-60 sm:bottom-[calc(1.5rem+var(--cmm-a2hs-h,0px))] sm:right-6"
+      className="fixed bottom-[calc(1rem+var(--cmm-a2hs-h,0px)+var(--cmm-player-h,0px))] right-4 z-30 flex h-14 items-center gap-2 rounded-full bg-cmm-red px-4 text-sm font-medium text-white shadow-red-glow transition hover:bg-cmm-red-hover disabled:opacity-60 sm:bottom-[calc(1.5rem+var(--cmm-a2hs-h,0px)+var(--cmm-player-h,0px))] sm:right-6"
     >
       <svg
         aria-hidden

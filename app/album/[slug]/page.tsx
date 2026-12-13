@@ -189,7 +189,14 @@ export default async function AlbumPage({ params, searchParams }: PageProps) {
               notaInicial={album.meu_voto ?? null}
             />
 
-            {podcast && <PodcastPlayer episodio={podcast} />}
+            {podcast && (
+              <PodcastPlayer
+                episodio={podcast}
+                albumSlug={album.slug}
+                banda={album.banda}
+                albumNome={album.album}
+              />
+            )}
 
             {album.deezer_album_id != null && (
               <DeezerEmbed
