@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   calcularCompatibilidade,
   corCompatibilidade,
+  extremosCompatibilidade,
   nivelCompatibilidade,
   proximidadeNotas,
   type PerfilComparavel,
@@ -164,5 +165,30 @@ describe("compatibilidade entre padrinhos", () => {
     );
     expect(resultado?.percentual).toBe(0);
     expect(resultado?.nivel).toBe("muito baixa");
+  });
+});
+
+describe("extremosCompatibilidade", () => {
+  it("separa top 5 mais e menos sem repetir pessoa", () => {
+    const itens = [90, 80, 70, 60, 50, 40, 30, 20, 10, 5].map(
+      (percentual, i) => ({
+        id: `p${i}`,
+        percentual,
+      })
+    );
+    const { mais, menos } = extremosCompatibilidade(itens);
+    expect(mais.map((p) => p.percentual)).toEqual([90, 80, 70, 60, 50]);
+    expect(menos.map((p) => p.percentual)).toEqual([5, 10, 20, 30, 40]);
+    const idsMais = new Set(mais.map((p) => p.id));
+    expect(menos.some((p) => idsMais.has(p.id))).toBe(false);
+  });
+
+  it("omite o bloco de menos quando não sobra ninguém", () => {
+    const { mais, menos } = extremosCompatibilidade([
+      { id: "a", percentual: 80 },
+      { id: "b", percentual: 20 },
+    ]);
+    expect(mais).toHaveLength(2);
+    expect(menos).toHaveLength(0);
   });
 });

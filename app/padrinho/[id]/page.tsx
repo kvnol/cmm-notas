@@ -9,6 +9,7 @@ import { Header } from "@/components/Header";
 import { NotaTopControl } from "@/components/NotaTopControl";
 import { PadrinhoAvatar } from "@/components/PadrinhoAvatar";
 import { PerfilAlbunsNotas } from "@/components/PerfilAlbunsNotas";
+import { PerfilExtremosCompatibilidade } from "@/components/PerfilExtremosCompatibilidade";
 import { getSession } from "@/lib/auth";
 import {
   carregarPerfilPublico,
@@ -23,6 +24,7 @@ import { pageTitle } from "@/lib/page-title";
 import { supabaseConfigured } from "@/lib/supabase";
 import {
   carregarCompatibilidade,
+  carregarExtremosCompatibilidade,
   carregarMediaRecebidaTops,
   carregarNotasDosTops,
   type NotaTopResumo,
@@ -160,13 +162,16 @@ export default async function PadrinhoPerfilPage({ params }: PageProps) {
 
   const tab = pageTitle(perfil.nome);
   const ehDono = session?.sub === perfil.id;
-  const [notasTops, compatibilidade, mediaPerfil] = await Promise.all([
-    carregarNotasDosTops(perfil.id, session?.sub ?? null),
-    session && !ehDono
-      ? carregarCompatibilidade(perfil, session.sub)
-      : Promise.resolve(null),
-    carregarMediaRecebidaTops(perfil.id),
-  ]);
+  const [notasTops, compatibilidade, mediaPerfil, extremos] = await Promise.all(
+    [
+      carregarNotasDosTops(perfil.id, session?.sub ?? null),
+      session && !ehDono
+        ? carregarCompatibilidade(perfil, session.sub)
+        : Promise.resolve(null),
+      carregarMediaRecebidaTops(perfil.id),
+      carregarExtremosCompatibilidade(perfil),
+    ]
+  );
   const notasDe = (tipo: TipoTop, resumo: NotaTopResumo) => ({
     alvoId: perfil.id,
     tipo,
@@ -346,6 +351,11 @@ export default async function PadrinhoPerfilPage({ params }: PageProps) {
             />
           </div>
         )}
+
+        <PerfilExtremosCompatibilidade
+          mais={extremos.mais}
+          menos={extremos.menos}
+        />
 
         <CommentsSection
           apiPath={`/api/padrinhos/${perfil.id}/comentarios`}

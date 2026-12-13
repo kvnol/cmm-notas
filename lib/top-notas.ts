@@ -7,13 +7,18 @@ import {
 } from "./media-perfil";
 import {
   calcularCompatibilidade,
+  extremosCompatibilidade,
   type Compatibilidade,
+  type PerfilComparavel,
 } from "./compatibilidade";
 import {
   carregarPerfilPublico,
   type PadrinhoPerfilPublico,
 } from "./padrinhos-perfil";
 import {
+  acharAlbumCatalogo,
+  colunaNicknameAusente,
+  limparTopLista,
   normalizarPapel,
   type AlbumCatalogoRef,
   type PapelPadrinho,
@@ -172,6 +177,162 @@ export async function carregarCompatibilidade(
     paraComparacao(alvo),
     catalogo
   );
+}
+
+export type PadrinhoCompatRank = {
+  id: string;
+  nome: string;
+  nickname: string | null;
+  foto_url: string | null;
+  papel: PapelPadrinho | null;
+  percentual: number;
+};
+
+export type ExtremosCompatibilidade = {
+  mais: PadrinhoCompatRank[];
+  menos: PadrinhoCompatRank[];
+};
+
+type PadrinhoParaCompat = {
+  id: string;
+  nome: string;
+  nickname: string | null;
+  foto_url: string | null;
+  papel: PapelPadrinho | null;
+  top_bandas: string[];
+  top_albuns: string[];
+  top_musicas: string[];
+};
+
+async function listarPadrinhosParaCompat(): Promise<PadrinhoParaCompat[]> {
+  const supabase = getSupabase();
+  let data: Record<string, unknown>[] | null = null;
+  let error: { message?: string } | null = null;
+
+  const primeira = await supabase
+    .from("padrinhos")
+    .select(
+      "id, nome, nickname, foto_url, papel, top_bandas, top_albuns, top_musicas"
+    )
+    .eq("ativo", true);
+  data = primeira.data as Record<string, unknown>[] | null;
+  error = primeira.error;
+  if (error && /papel/i.test(error.message ?? "")) {
+    const semPapel = await supabase
+      .from("padrinhos")
+      .select(
+        "id, nome, nickname, foto_url, top_bandas, top_albuns, top_musicas"
+      )
+      .eq("ativo", true);
+    data = semPapel.data as Record<string, unknown>[] | null;
+    error = semPapel.error;
+  }
+  if (error && colunaNicknameAusente(error)) {
+    const semNick = await supabase
+      .from("padrinhos")
+      .select("id, nome, foto_url, papel, top_bandas, top_albuns, top_musicas")
+      .eq("ativo", true);
+    data = semNick.data as Record<string, unknown>[] | null;
+    error = semNick.error;
+  }
+  if (error) {
+    console.error(error);
+    return [];
+  }
+  return (data ?? []).map((row) => ({
+    id: String(row.id),
+    nome: String(row.nome ?? "Padrinho"),
+    nickname:
+      typeof row.nickname === "string" && row.nickname.trim()
+        ? row.nickname.trim()
+        : null,
+    foto_url: typeof row.foto_url === "string" ? row.foto_url : null,
+    papel: normalizarPapel(row.papel),
+    top_bandas: limparTopLista(row.top_bandas),
+    top_albuns: limparTopLista(row.top_albuns),
+    top_musicas: limparTopLista(row.top_musicas),
+  }));
+}
+
+async function listarNotasPorPadrinho(): Promise<
+  Map<string, PerfilComparavel["albuns"]>
+> {
+  const supabase = getSupabase();
+  const porPadrinho = new Map<string, PerfilComparavel["albuns"]>();
+  let from = 0;
+  const pageSize = 1000;
+  for (;;) {
+    const { data, error } = await supabase
+      .from("votos")
+      .select("padrinho_id, nota, albuns(slug, banda, album, ativo)")
+      .range(from, from + pageSize - 1);
+    if (error || !data?.length) break;
+    for (const row of data) {
+      const raw = row.albuns as
+        | { slug: string; banda: string; album: string; ativo: boolean }
+        | { slug: string; banda: string; album: string; ativo: boolean }[]
+        | null;
+      const album = Array.isArray(raw) ? raw[0] : raw;
+      if (!album?.slug || album.ativo === false) continue;
+      const lista = porPadrinho.get(row.padrinho_id) ?? [];
+      lista.push({
+        slug: album.slug,
+        banda: album.banda,
+        album: album.album,
+        nota: Number(row.nota),
+      });
+      porPadrinho.set(row.padrinho_id, lista);
+    }
+    if (data.length < pageSize) break;
+    from += pageSize;
+  }
+  return porPadrinho;
+}
+
+export async function carregarExtremosCompatibilidade(
+  alvo: PadrinhoPerfilPublico
+): Promise<ExtremosCompatibilidade> {
+  const vazio: ExtremosCompatibilidade = { mais: [], menos: [] };
+  const outros = (await listarPadrinhosParaCompat()).filter(
+    (p) => p.id !== alvo.id
+  );
+  if (!outros.length) return vazio;
+
+  const [notas, catalogo] = await Promise.all([
+    listarNotasPorPadrinho(),
+    outros.some((p) => p.top_albuns.length) || alvo.top_albuns.length
+      ? listarAlbunsCatalogo()
+      : Promise.resolve([] as AlbumCatalogoRef[]),
+  ]);
+
+  const eu = paraComparacao(alvo);
+  const pontuados: PadrinhoCompatRank[] = [];
+  for (const outro of outros) {
+    const top_albuns_slug = outro.top_albuns.map(
+      (item) => acharAlbumCatalogo(item, catalogo)?.slug ?? null
+    );
+    const comp = calcularCompatibilidade(
+      eu,
+      {
+        top_bandas: outro.top_bandas,
+        top_albuns: outro.top_albuns,
+        top_albuns_slug,
+        top_musicas: outro.top_musicas,
+        albuns: notas.get(outro.id) ?? [],
+      },
+      catalogo
+    );
+    if (!comp) continue;
+    pontuados.push({
+      id: outro.id,
+      nome: outro.nome,
+      nickname: outro.nickname,
+      foto_url: outro.foto_url,
+      papel: outro.papel,
+      percentual: comp.percentual,
+    });
+  }
+  return extremosCompatibilidade(pontuados);
 }
 
 export async function listarNotasDoTop(

@@ -295,3 +295,27 @@ export function calcularCompatibilidade(
     notas_em_comum: notas.comuns,
   };
 }
+
+export const TOP_COMPATIVEIS = 5;
+
+export type ScoreCompatibilidade = {
+  id: string;
+  percentual: number;
+};
+
+/** Top mais e menos compatíveis, sem repetir a mesma pessoa nos dois lados. */
+export function extremosCompatibilidade<T extends ScoreCompatibilidade>(
+  itens: T[],
+  limite = TOP_COMPATIVEIS
+): { mais: T[]; menos: T[] } {
+  const ordenados = [...itens].sort(
+    (a, b) => b.percentual - a.percentual || a.id.localeCompare(b.id)
+  );
+  const mais = ordenados.slice(0, limite);
+  const idsMais = new Set(mais.map((item) => item.id));
+  const menos = [...ordenados]
+    .filter((item) => !idsMais.has(item.id))
+    .sort((a, b) => a.percentual - b.percentual || a.id.localeCompare(b.id))
+    .slice(0, limite);
+  return { mais, menos };
+}
