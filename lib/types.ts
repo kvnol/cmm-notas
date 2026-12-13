@@ -13,6 +13,7 @@ export type AlbumStats = {
   atualizado_em: string;
   media_padrinhos: number | null;
   qtd_votos: number;
+  qtd_comentarios?: number;
   meu_voto?: number | null;
 };
 

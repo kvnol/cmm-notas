@@ -13,6 +13,7 @@ type Props = {
 
 export function AlbumCard({ album, catalogQs }: Props) {
   const votado = album.meu_voto != null;
+  const qtdComentarios = Number(album.qtd_comentarios ?? 0);
   const href = catalogQs
     ? `/album/${album.slug}?de=${encodeURIComponent(catalogQs)}`
     : `/album/${album.slug}`;
@@ -34,10 +35,32 @@ export function AlbumCard({ album, catalogQs }: Props) {
           : "border-cmm-border"
       }`}
     >
-      <AlbumCover
-        src={album.capa_url}
-        alt={`Capa de ${album.album} — ${album.banda}`}
-      />
+      <div className="relative">
+        <AlbumCover
+          src={album.capa_url}
+          alt={`Capa de ${album.album} — ${album.banda}`}
+        />
+        {qtdComentarios > 0 && (
+          <span
+            className="absolute right-2 top-2 inline-flex items-center gap-1 rounded bg-black/75 px-1.5 py-1 text-xs tabular-nums text-cmm-text backdrop-blur-sm"
+            aria-label={`${qtdComentarios} comentário${qtdComentarios === 1 ? "" : "s"}`}
+          >
+            <svg
+              aria-hidden
+              viewBox="0 0 24 24"
+              className="h-3.5 w-3.5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            </svg>
+            {qtdComentarios}
+          </span>
+        )}
+      </div>
       <div className="flex flex-1 flex-col gap-2">
         <div className="min-w-0 p-3">
           <p className="truncate text-xs uppercase tracking-wide text-cmm-muted">

@@ -198,7 +198,14 @@ export const albunsQuerySchema = z.object({
   genero: z.string().optional().default(""),
   ano: z.coerce.number().int().min(1900).max(2100).optional(),
   ordem: z
-    .enum(["recentes", "podcast", "padrinhos", "az"])
+    .enum([
+      "recentes",
+      "podcast",
+      "padrinhos",
+      "votos",
+      "comentarios",
+      "az",
+    ])
     .optional()
     .default("recentes"),
   pagina: z.coerce.number().int().min(1).optional().default(1),

@@ -130,6 +130,17 @@ export async function GET(req: Request) {
           .order("media_padrinhos", { ascending: false, nullsFirst: false })
           .order("qtd_votos", { ascending: false });
         break;
+      case "votos":
+        query = query
+          .order("qtd_votos", { ascending: false })
+          .order("media_padrinhos", { ascending: false, nullsFirst: false })
+          .order("episodio", { ascending: false, nullsFirst: false });
+        break;
+      case "comentarios":
+        query = query
+          .order("qtd_comentarios", { ascending: false })
+          .order("episodio", { ascending: false, nullsFirst: false });
+        break;
       case "az":
         query = query.order("banda", { ascending: true }).order("album", {
           ascending: true,

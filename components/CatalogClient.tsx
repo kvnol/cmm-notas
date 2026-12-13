@@ -37,6 +37,8 @@ const ORDENS = [
   { value: "recentes", label: "Mais recentes" },
   { value: "podcast", label: "Nota do podcast" },
   { value: "padrinhos", label: "Nota dos padrinhos" },
+  { value: "votos", label: "Mais notas dos padrinhos" },
+  { value: "comentarios", label: "Mais comentários" },
   { value: "az", label: "A–Z" },
 ] as const;
 
