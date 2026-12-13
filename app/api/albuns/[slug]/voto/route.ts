@@ -2,19 +2,24 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { logAcao } from "@/lib/acao-log";
 import { getSession } from "@/lib/auth";
+import {
+  criarNotificacao,
+  idsComNotaMaior,
+  textoNotaMenor,
+} from "@/lib/notificacoes";
 import { getSupabase } from "@/lib/supabase";
 import { montarUpsertVoto } from "@/lib/votos";
 import { notaSchema } from "@/lib/validators";
 
-async function getAlbumId(slug: string) {
+async function getAlbum(slug: string) {
   const supabase = getSupabase();
   const { data } = await supabase
     .from("albuns")
-    .select("id")
+    .select("id, album")
     .eq("slug", slug)
     .eq("ativo", true)
     .maybeSingle();
-  return data?.id ?? null;
+  return data;
 }
 
 export async function PUT(
@@ -47,8 +52,8 @@ export async function PUT(
       );
     }
 
-    const albumId = await getAlbumId(params.slug);
-    if (!albumId) {
+    const album = await getAlbum(params.slug);
+    if (!album) {
       return NextResponse.json(
         { erro: "Álbum não encontrado." },
         { status: 404 }
@@ -57,7 +62,7 @@ export async function PUT(
 
     const supabase = getSupabase();
     const upsert = montarUpsertVoto({
-      albumId,
+      albumId: album.id,
       padrinhoId: session.sub,
       nota: parsed.data.nota,
     });
@@ -89,6 +94,36 @@ export async function PUT(
       meta: { nota: Number(data.nota) },
     });
 
+    const novaNota = Number(data.nota);
+    const { data: outros } = await supabase
+      .from("votos")
+      .select("padrinho_id, nota")
+      .eq("album_id", album.id)
+      .gt("nota", novaNota)
+      .neq("padrinho_id", session.sub)
+      .limit(80);
+
+    const destinatarios = idsComNotaMaior(
+      outros ?? [],
+      novaNota,
+      session.sub
+    );
+    const href = `/album/${params.slug}`;
+    const texto = textoNotaMenor(session.nome, album.album);
+    await Promise.all(
+      destinatarios.map((destinatarioId) =>
+        criarNotificacao({
+          destinatarioId,
+          atorId: session.sub,
+          atorNome: session.nome,
+          tipo: "voto_menor",
+          texto,
+          href,
+          recursoId: album.id,
+        })
+      )
+    );
+
     return NextResponse.json({ ok: true, nota: Number(data.nota) });
   } catch (e) {
     console.error(e);
@@ -112,8 +147,8 @@ export async function DELETE(
       );
     }
 
-    const albumId = await getAlbumId(params.slug);
-    if (!albumId) {
+    const album = await getAlbum(params.slug);
+    if (!album) {
       return NextResponse.json(
         { erro: "Álbum não encontrado." },
         { status: 404 }
@@ -124,7 +159,7 @@ export async function DELETE(
     const { error } = await supabase
       .from("votos")
       .delete()
-      .eq("album_id", albumId)
+      .eq("album_id", album.id)
       .eq("padrinho_id", session.sub);
 
     if (error) {

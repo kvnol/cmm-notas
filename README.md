@@ -50,6 +50,7 @@ cp .env.example .env.local
    - exclusão de conta (7 dias) → `supabase/migrate-excluir-conta.sql`
    - log de ações no admin → `supabase/migrate-acoes-log.sql`
    - notificações in-app → `supabase/migrate-notificacoes.sql`
+     (se a tabela já existir: `supabase/migrate-notificacoes-voto-menor.sql`)
 6. Em **Project Settings → API**, copie:
    - **Project URL** → vai em `SUPABASE_URL`
    - **service_role** (`secret`) → vai em `SUPABASE_SERVICE_ROLE_KEY`  

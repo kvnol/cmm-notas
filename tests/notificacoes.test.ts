@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   colunaNotificacoesAusente,
+  idsComNotaMaior,
   textoCurtidaComentario,
+  textoNotaMenor,
   textoNotaTop,
   textoRespostaComentario,
 } from "@/lib/notificacoes";
@@ -17,6 +19,24 @@ describe("textos de notificação", () => {
     expect(textoNotaTop("Ana", 9.5, "bandas")).toBe(
       "Ana deu nota 9.5 no seu top de bandas"
     );
+    expect(textoNotaMenor("Ana", "Reign in Blood")).toBe(
+      "Ana deu uma nota menor que a sua no álbum Reign in Blood"
+    );
+  });
+
+  it("avisa só quem já tinha nota maior", () => {
+    expect(
+      idsComNotaMaior(
+        [
+          { padrinho_id: "eu", nota: 6 },
+          { padrinho_id: "a", nota: 9 },
+          { padrinho_id: "b", nota: 6 },
+          { padrinho_id: "c", nota: 10 },
+        ],
+        7,
+        "eu"
+      )
+    ).toEqual(["a", "c"]);
   });
 });
 

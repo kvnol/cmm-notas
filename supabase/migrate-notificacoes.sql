@@ -6,7 +6,12 @@ create table if not exists public.notificacoes (
   ator_id uuid references public.padrinhos (id) on delete set null,
   ator_nome text,
   tipo text not null check (
-    tipo in ('comentario_resposta', 'comentario_curtida', 'top_nota')
+    tipo in (
+      'comentario_resposta',
+      'comentario_curtida',
+      'top_nota',
+      'voto_menor'
+    )
   ),
   texto text not null check (char_length(texto) between 1 and 280),
   href text not null,

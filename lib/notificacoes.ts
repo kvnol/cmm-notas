@@ -4,6 +4,7 @@ export const TIPOS_NOTIFICACAO = [
   "comentario_resposta",
   "comentario_curtida",
   "top_nota",
+  "voto_menor",
 ] as const;
 
 export type TipoNotificacao = (typeof TIPOS_NOTIFICACAO)[number];
@@ -65,6 +66,27 @@ export function textoNotaTop(
   tipo: string
 ): string {
   return `${atorNome} deu nota ${nota.toFixed(1)} no seu top de ${rotuloTipoTop(tipo)}`;
+}
+
+export function textoNotaMenor(atorNome: string, album: string): string {
+  return `${atorNome} deu uma nota menor que a sua no álbum ${album}`;
+}
+
+export function idsComNotaMaior(
+  votos: { padrinho_id: string; nota: number }[],
+  novaNota: number,
+  autorId: string
+): string[] {
+  const vistos = new Set<string>();
+  const ids: string[] = [];
+  for (const v of votos) {
+    if (v.padrinho_id === autorId) continue;
+    if (!(v.nota > novaNota)) continue;
+    if (vistos.has(v.padrinho_id)) continue;
+    vistos.add(v.padrinho_id);
+    ids.push(v.padrinho_id);
+  }
+  return ids;
 }
 
 export async function criarNotificacao(

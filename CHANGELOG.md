@@ -8,6 +8,13 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.8.0] — 2026-12-13
+
+### Adicionado
+
+- Notificação quando alguém dá nota **menor** que a sua no mesmo álbum
+- Migração `supabase/migrate-notificacoes-voto-menor.sql` (se a tabela de avisos já existia)
+
 ## [1.7.0] — 2026-12-13
 
 Notificações in-app no header.
@@ -120,6 +127,7 @@ MVP em produção: catálogo dos padrinhos.
 
 - Refetch, scroll de loading, match de capas, cores do card, cache-control, títulos
 
+[1.8.0]: https://padrinhoscmm.com.br/
 [1.7.0]: https://padrinhoscmm.com.br/
 [1.6.0]: https://padrinhoscmm.com.br/
 [1.5.0]: https://padrinhoscmm.com.br/
