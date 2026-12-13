@@ -1,3 +1,4 @@
+import { papelDoPadrinho } from "@/lib/admin-auth";
 import { getSession } from "@/lib/auth";
 import { scoreRelevancia } from "./markdown-lite";
 import { getSupabase } from "./supabase";
@@ -14,6 +15,7 @@ export type ComentarioRow = {
   criado_em: string;
   atualizado_em: string;
   editado: boolean;
+  fixado_em?: string | null;
   padrinhos?: { nome: string } | null;
 };
 
@@ -26,14 +28,41 @@ export type ComentarioDTO = {
   criado_em: string;
   atualizado_em: string;
   editado: boolean;
+  fixado: boolean;
   likes: number;
   dislikes: number;
   respostas_count: number;
   score: number;
   meu_voto: 1 | -1 | null;
   pode_editar: boolean;
+  pode_fixar: boolean;
   respostas: ComentarioDTO[];
 };
+
+export function colunaComentarioFixadoAusente(
+  err: { message?: string; code?: string } | null | undefined
+): boolean {
+  const mensagem = err?.message ?? "";
+  if (err?.code === "42703" || err?.code === "PGRST204") {
+    return /fixado_em/i.test(mensagem);
+  }
+  return /comentarios\.fixado_em|column .*fixado_em.* does not exist|could not find the 'fixado_em' column/i.test(
+    mensagem
+  );
+}
+
+export async function podeFixarNoAlvo(opts: {
+  campo: "album_id" | "perfil_id" | "batalha_id";
+  alvoId: string;
+  sessionSub: string | null | undefined;
+}): Promise<boolean> {
+  if (!opts.sessionSub) return false;
+  if (opts.campo === "perfil_id") {
+    return opts.sessionSub === opts.alvoId;
+  }
+  const papel = await papelDoPadrinho(opts.sessionSub);
+  return papel === "admin" || papel === "editor";
+}
 
 export function montarArvoreComentarios(input: {
   rows: ComentarioRow[];
@@ -41,6 +70,7 @@ export function montarArvoreComentarios(input: {
   meuVotoMap: Map<string, 1 | -1>;
   session: { sub: string; jti: string } | null;
   ordem: "recentes" | "antigos" | "relevantes";
+  podeFixar?: boolean;
 }): ComentarioDTO[] {
   const respostasCount = new Map<string, number>();
   for (const r of input.rows) {
@@ -56,6 +86,7 @@ export function montarArvoreComentarios(input: {
     const reac = input.likesMap.get(r.id) ?? { likes: 0, dislikes: 0 };
     const resp = respostasCount.get(r.id) ?? 0;
     const p = r.padrinhos;
+    const raiz = !r.parent_id;
     return {
       id: r.id,
       parent_id: r.parent_id,
@@ -65,6 +96,7 @@ export function montarArvoreComentarios(input: {
       criado_em: r.criado_em,
       atualizado_em: r.atualizado_em,
       editado: r.editado,
+      fixado: Boolean(r.fixado_em),
       likes: reac.likes,
       dislikes: reac.dislikes,
       respostas_count: resp,
@@ -75,13 +107,16 @@ export function montarArvoreComentarios(input: {
           input.session.sub === r.padrinho_id &&
           input.session.jti === r.sessao_jti
       ),
+      pode_fixar: Boolean(input.podeFixar && raiz),
       respostas: [],
     };
   };
 
   const byId = new Map<string, ComentarioDTO>();
+  const fixadoEmById = new Map<string, string | null>();
   for (const r of input.rows) {
     byId.set(r.id, toDto(r));
+    fixadoEmById.set(r.id, r.fixado_em ?? null);
   }
 
   const roots: ComentarioDTO[] = [];
@@ -93,7 +128,7 @@ export function montarArvoreComentarios(input: {
     }
   }
 
-  const cmp = (a: ComentarioDTO, b: ComentarioDTO) => {
+  const cmpOrdem = (a: ComentarioDTO, b: ComentarioDTO) => {
     if (input.ordem === "antigos") {
       return (
         new Date(a.criado_em).getTime() - new Date(b.criado_em).getTime()
@@ -109,10 +144,22 @@ export function montarArvoreComentarios(input: {
     return new Date(b.criado_em).getTime() - new Date(a.criado_em).getTime();
   };
 
+  const cmpRaiz = (a: ComentarioDTO, b: ComentarioDTO) => {
+    if (a.fixado !== b.fixado) return a.fixado ? -1 : 1;
+    if (a.fixado && b.fixado) {
+      const fa = fixadoEmById.get(a.id);
+      const fb = fixadoEmById.get(b.id);
+      const ta = fa ? new Date(fa).getTime() : 0;
+      const tb = fb ? new Date(fb).getTime() : 0;
+      if (tb !== ta) return tb - ta;
+    }
+    return cmpOrdem(a, b);
+  };
+
   for (const root of roots) {
-    root.respostas.sort(cmp);
+    root.respostas.sort(cmpOrdem);
   }
-  roots.sort(cmp);
+  roots.sort(cmpRaiz);
 
   return roots;
 }
@@ -150,12 +197,24 @@ export async function carregarArvoreComentarios(opts: {
   | { ok: false; erro: string; status: number }
 > {
   const supabase = getSupabase();
-  const { data: rows, error } = await supabase
+  const selectBase =
+    "id, album_id, padrinho_id, parent_id, texto, sessao_jti, criado_em, atualizado_em, editado, padrinhos!padrinho_id(nome)";
+  const comFixado = await supabase
     .from("comentarios")
-    .select(
-      "id, album_id, padrinho_id, parent_id, texto, sessao_jti, criado_em, atualizado_em, editado, padrinhos!padrinho_id(nome)"
-    )
+    .select(`${selectBase}, fixado_em`)
     .eq(opts.campo, opts.alvoId);
+
+  let rows = comFixado.data as ComentarioRow[] | null;
+  let error = comFixado.error;
+
+  if (error && colunaComentarioFixadoAusente(error)) {
+    const semFixado = await supabase
+      .from("comentarios")
+      .select(selectBase)
+      .eq(opts.campo, opts.alvoId);
+    rows = (semFixado.data as ComentarioRow[] | null) ?? null;
+    error = semFixado.error;
+  }
 
   if (error) {
     console.error(error);
@@ -176,10 +235,16 @@ export async function carregarArvoreComentarios(opts: {
     return { ok: false, erro: "Erro ao listar comentários.", status: 500 };
   }
 
-  const ids = (rows ?? []).map((r) => r.id);
+  const lista = rows ?? [];
+  const ids = lista.map((r) => r.id);
   const likesMap = new Map<string, { likes: number; dislikes: number }>();
   const meuVotoMap = new Map<string, 1 | -1>();
   const session = await getSession();
+  const podeFixar = await podeFixarNoAlvo({
+    campo: opts.campo,
+    alvoId: opts.alvoId,
+    sessionSub: session?.sub,
+  });
 
   if (ids.length) {
     const { data: reacoes } = await supabase
@@ -205,11 +270,12 @@ export async function carregarArvoreComentarios(opts: {
   return {
     ok: true,
     comentarios: montarArvoreComentarios({
-      rows: (rows ?? []) as unknown as ComentarioRow[],
+      rows: lista,
       likesMap,
       meuVotoMap,
       session: session ? { sub: session.sub, jti: session.jti } : null,
       ordem: opts.ordem,
+      podeFixar,
     }),
   };
 }

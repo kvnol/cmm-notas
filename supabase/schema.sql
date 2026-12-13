@@ -176,6 +176,7 @@ create table if not exists public.comentarios (
   criado_em timestamptz not null default now(),
   atualizado_em timestamptz not null default now(),
   editado boolean not null default false,
+  fixado_em timestamptz,
   check (
     (album_id is not null and perfil_id is null)
     or (album_id is null and perfil_id is not null)
@@ -187,6 +188,9 @@ create index if not exists comentarios_perfil_idx on public.comentarios (perfil_
 create index if not exists comentarios_parent_idx on public.comentarios (parent_id);
 create index if not exists comentarios_padrinho_idx on public.comentarios (padrinho_id);
 create index if not exists comentarios_criado_em_idx on public.comentarios (criado_em desc);
+create index if not exists comentarios_fixado_em_idx
+  on public.comentarios (fixado_em desc nulls last)
+  where fixado_em is not null;
 
 create table if not exists public.comentario_reacoes (
   id uuid primary key default gen_random_uuid(),

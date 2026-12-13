@@ -214,6 +214,8 @@ export async function POST(
         score: 0,
         meu_voto: null,
         pode_editar: true,
+        fixado: false,
+        pode_fixar: false,
         respostas: [],
       },
     });

@@ -185,6 +185,10 @@ export const comentarioReacaoSchema = z.object({
   valor: z.union([z.literal(1), z.literal(-1), z.literal(0)]),
 });
 
+export const comentarioFixarSchema = z.object({
+  fixado: z.boolean(),
+});
+
 export const comentariosQuerySchema = z.object({
   ordem: z
     .enum(["recentes", "antigos", "relevantes"])

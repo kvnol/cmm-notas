@@ -168,7 +168,7 @@ export function trackVote(opts: {
 
 export function trackComment(opts: {
   slug: string;
-  acao: "criar" | "responder" | "editar" | "remover" | "reagir";
+  acao: "criar" | "responder" | "editar" | "remover" | "reagir" | "fixar";
   offline?: boolean;
 }) {
   trackEvent("comment", {

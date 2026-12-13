@@ -94,4 +94,50 @@ describe("score e ordenação", () => {
     expect(arvore[0].pode_editar).toBe(true);
     expect(arvore[1].pode_editar).toBe(false);
   });
+
+  it("mantém fixados no topo mesmo com ordem recentes", () => {
+    const rows = [
+      {
+        id: "a",
+        album_id: "alb",
+        padrinho_id: "p1",
+        parent_id: null,
+        texto: "recente",
+        sessao_jti: "j1",
+        criado_em: "2026-01-03T00:00:00Z",
+        atualizado_em: "2026-01-03T00:00:00Z",
+        editado: false,
+        fixado_em: null,
+        padrinhos: { nome: "A" },
+      },
+      {
+        id: "b",
+        album_id: "alb",
+        padrinho_id: "p2",
+        parent_id: null,
+        texto: "fixado antigo",
+        sessao_jti: "j2",
+        criado_em: "2026-01-01T00:00:00Z",
+        atualizado_em: "2026-01-01T00:00:00Z",
+        editado: false,
+        fixado_em: "2026-01-02T00:00:00Z",
+        padrinhos: { nome: "B" },
+      },
+    ];
+
+    const arvore = montarArvoreComentarios({
+      rows,
+      likesMap: new Map(),
+      meuVotoMap: new Map(),
+      session: { sub: "p2", jti: "j2" },
+      ordem: "recentes",
+      podeFixar: true,
+    });
+
+    expect(arvore[0].id).toBe("b");
+    expect(arvore[0].fixado).toBe(true);
+    expect(arvore[0].pode_fixar).toBe(true);
+    expect(arvore[1].id).toBe("a");
+    expect(arvore[1].fixado).toBe(false);
+  });
 });

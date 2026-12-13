@@ -402,12 +402,49 @@ function CommentItem({
     onChanged();
   }
 
+  async function alternarFixar() {
+    if (!local.pode_fixar) return;
+    if (String(local.id).startsWith("offline-")) {
+      toast("Espere publicar o comentário para fixar.", "erro");
+      return;
+    }
+    const proximo = !local.fixado;
+    const r = await mutacaoPadrinho(`/api/comentarios/${local.id}/fixar`, {
+      method: "PUT",
+      body: JSON.stringify({ fixado: proximo }),
+      label: proximo ? "Fixar comentário" : "Desafixar comentário",
+    });
+    if (!r.ok) {
+      toast(r.erro ?? "Erro ao fixar.", "erro");
+      return;
+    }
+    trackComment({ slug: analyticsSlug, acao: "fixar", offline: r.offline });
+    if (r.offline) {
+      setLocal((prev) => ({ ...prev, fixado: proximo }));
+      void pedirBackgroundSync();
+      toast(
+        proximo
+          ? "Fixar guardado. Publica quando ficar online."
+          : "Desafixar guardado. Publica quando ficar online."
+      );
+      return;
+    }
+    toast(proximo ? "Comentário fixado." : "Comentário desafixado.");
+    onChanged();
+  }
+
   return (
     <li
       id={`comentario-${local.id}`}
       className={`${profundidade > 0 ? "ml-6 border-l border-cmm-border pl-4 sm:ml-10" : ""} scroll-mt-20`}
     >
-      <div className="flex gap-3 py-3">
+      <div
+        className={`flex gap-3 py-3 ${
+          local.fixado && profundidade === 0
+            ? "rounded-md bg-cmm-card/60 px-2 -mx-2 sm:px-3 sm:-mx-3"
+            : ""
+        }`}
+      >
         <VoteArrows
           likes={local.likes}
           dislikes={local.dislikes}
@@ -416,6 +453,9 @@ function CommentItem({
         />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-cmm-muted">
+            {local.fixado && profundidade === 0 && (
+              <span className="font-medium text-cmm-red">Fixado</span>
+            )}
             <Link
               href={perfilHref(local.padrinho_id)}
               className="font-medium text-cmm-text transition hover:text-cmm-red"
@@ -478,6 +518,15 @@ function CommentItem({
                     Remover
                   </button>
                 </>
+              )}
+              {local.pode_fixar && profundidade === 0 && (
+                <button
+                  type="button"
+                  onClick={() => void alternarFixar()}
+                  className="text-cmm-muted hover:text-cmm-red"
+                >
+                  {local.fixado ? "Desafixar" : "Fixar"}
+                </button>
               )}
             </div>
           )}
@@ -593,12 +642,14 @@ export function CommentsSection({
         criado_em: agora,
         atualizado_em: agora,
         editado: false,
+        fixado: false,
         likes: 0,
         dislikes: 0,
         respostas_count: 0,
         score: 0,
         meu_voto: null,
         pode_editar: true,
+        pode_fixar: false,
         respostas: [],
       };
       setComentarios((prev) => [local, ...prev]);
