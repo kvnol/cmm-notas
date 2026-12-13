@@ -56,6 +56,9 @@ export function Header({ padrinho }: Props) {
   const [menuConta, setMenuConta] = useState(false);
   const [drawerAberto, setDrawerAberto] = useState(false);
   const [montado, setMontado] = useState(false);
+  const [conta, setConta] = useState<{ id: string; nome: string } | null>(
+    padrinho ?? null
+  );
   const [papelStaff, setPapelStaff] = useState<"admin" | "editor" | null>(
     null
   );
@@ -64,8 +67,29 @@ export function Header({ padrinho }: Props) {
     setMontado(true);
   }, []);
 
+  // Fonte de verdade da sessão no client — evita Header preso após logout
+  // por causa do Router Cache do App Router.
   useEffect(() => {
-    if (!padrinho?.id) {
+    let ativo = true;
+    void fetch("/api/me", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (!ativo) return;
+        if (data?.autenticado && data.padrinho?.id) {
+          setConta({ id: data.padrinho.id, nome: data.padrinho.nome });
+        } else {
+          setConta(null);
+          setPapelStaff(null);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      ativo = false;
+    };
+  }, [pathname, padrinho?.id]);
+
+  useEffect(() => {
+    if (!conta?.id) {
       setPapelStaff(null);
       return;
     }
@@ -88,7 +112,7 @@ export function Header({ padrinho }: Props) {
     return () => {
       ativo = false;
     };
-  }, [padrinho?.id, pathname]);
+  }, [conta?.id, pathname]);
   const contaRef = useRef<HTMLDivElement>(null);
   const gesto = useRef<{
     x: number;
@@ -170,10 +194,16 @@ export function Header({ padrinho }: Props) {
   }, []);
 
   async function sair() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    toast("Sessão encerrada.");
+    setConta(null);
+    setPapelStaff(null);
     setMenuConta(false);
     setDrawerAberto(false);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+      toast("Sessão encerrada.");
+    } catch {
+      toast("Não foi possível encerrar a sessão.", "erro");
+    }
     router.refresh();
     router.push("/");
   }
@@ -183,7 +213,7 @@ export function Header({ padrinho }: Props) {
     openAuth();
   }
 
-  const blocoConta = padrinho ? (
+  const blocoConta = conta ? (
     <div className="relative" ref={contaRef}>
       <button
         type="button"
@@ -193,7 +223,7 @@ export function Header({ padrinho }: Props) {
         aria-expanded={menuConta}
         aria-label="Menu do perfil"
       >
-        {saudacao(padrinho.nome)}
+        {saudacao(conta.nome)}
       </button>
       {menuConta && (
         <div
@@ -227,7 +257,7 @@ export function Header({ padrinho }: Props) {
             Segurança
           </Link>
           <Link
-            href={perfilHref(padrinho.id)}
+            href={perfilHref(conta.id)}
             role="menuitem"
             onClick={() => setMenuConta(false)}
             className="block rounded px-2 py-2 text-sm hover:bg-cmm-bg"
@@ -330,14 +360,14 @@ export function Header({ padrinho }: Props) {
             aria-label="Menu principal"
           >
             <div className="border-b border-cmm-border p-4">
-              {padrinho ? (
+              {conta ? (
                 <div className="space-y-3">
                   <Link
                     href="/perfil"
                     onClick={() => setDrawerAberto(false)}
                     className="block font-display text-2xl tracking-wide text-cmm-text"
                   >
-                    {saudacao(padrinho.nome)}
+                    {saudacao(conta.nome)}
                   </Link>
                   <div className="flex flex-col gap-1">
                     <Link
@@ -364,7 +394,7 @@ export function Header({ padrinho }: Props) {
                       Segurança
                     </Link>
                     <Link
-                      href={perfilHref(padrinho.id)}
+                      href={perfilHref(conta.id)}
                       onClick={() => setDrawerAberto(false)}
                       className="text-sm text-cmm-muted hover:text-cmm-red"
                     >
@@ -394,7 +424,7 @@ export function Header({ padrinho }: Props) {
                 </Link>
               ))}
             </div>
-            {padrinho && (
+            {conta && (
               <div className="border-t border-cmm-border p-3">
                 <button
                   type="button"
