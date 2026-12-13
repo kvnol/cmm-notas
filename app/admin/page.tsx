@@ -56,6 +56,11 @@ type BatalhaAdmin = {
 type Aba = "sync" | "capas" | "padrinhos" | "batalhas" | "acoes";
 type NivelAdmin = "dono" | "admin" | "editor";
 
+const ALBUNS_PAGE_SIZE = 50;
+
+/** Planilha do podcast parou de ser atualizada — sync oculto/desligado por ora. */
+const SYNC_PLANILHA_HABILITADA = false;
+
 function ehGestao(nivel: NivelAdmin) {
   return nivel === "dono" || nivel === "admin";
 }
@@ -80,7 +85,7 @@ export default function AdminPage() {
   const [nivel, setNivel] = useState<NivelAdmin>("dono");
   const [checandoSessao, setChecandoSessao] = useState(true);
   const [mostrarSenhaDono, setMostrarSenhaDono] = useState(false);
-  const [aba, setAba] = useState<Aba>("sync");
+  const [aba, setAba] = useState<Aba>("capas");
   const [ultimo, setUltimo] = useState<SyncLog | null>(null);
   const [semCapa, setSemCapa] = useState<SemCapa[]>([]);
   const [semCapaTotal, setSemCapaTotal] = useState(0);
@@ -95,7 +100,9 @@ export default function AdminPage() {
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [editNome, setEditNome] = useState<Record<string, string>>({});
   const [buscaCapa, setBuscaCapa] = useState("");
-  const [buscaResultados, setBuscaResultados] = useState<AlbumAdmin[]>([]);
+  const [listaAlbuns, setListaAlbuns] = useState<AlbumAdmin[]>([]);
+  const [albunsTotal, setAlbunsTotal] = useState(0);
+  const [albunsPage, setAlbunsPage] = useState(1);
   const [buscandoCapa, setBuscandoCapa] = useState(false);
   const [slugEditando, setSlugEditando] = useState<string | null>(null);
   const [modalCadastrar, setModalCadastrar] = useState(false);
@@ -165,6 +172,44 @@ export default function AdminPage() {
     setEditBatalhaTitulo(titulos);
   }, []);
 
+  const carregarAlbuns = useCallback(
+    async (
+      secret: string,
+      opts?: { busca?: string; page?: number; silencioso?: boolean }
+    ) => {
+      const page = opts?.page ?? 1;
+      const busca = (opts?.busca ?? "").trim();
+      if (!opts?.silencioso) setBuscandoCapa(true);
+      try {
+        const params: Record<string, string> = {
+          page: String(page),
+          pageSize: String(ALBUNS_PAGE_SIZE),
+          _: String(Date.now()),
+        };
+        if (busca) params.busca = busca;
+        const res = await fetch(`/api/admin/albuns${comSenha(secret, params)}`, {
+          cache: "no-store",
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          if (!opts?.silencioso) {
+            toast(data.erro ?? "Erro ao carregar álbuns.", "erro");
+          }
+          return;
+        }
+        setListaAlbuns((data.albuns ?? []) as AlbumAdmin[]);
+        setAlbunsTotal(Number(data.total ?? 0));
+        setAlbunsPage(Number(data.page ?? page));
+        setSlugEditando(null);
+      } catch {
+        if (!opts?.silencioso) toast("Erro de rede ao carregar álbuns.", "erro");
+      } finally {
+        if (!opts?.silencioso) setBuscandoCapa(false);
+      }
+    },
+    [toast]
+  );
+
   const carregar = useCallback(
     async (secret: string, acesso: NivelAdmin = "dono") => {
       setCarregando(true);
@@ -172,8 +217,11 @@ export default function AdminPage() {
         await carregarStatus(secret);
         if (ehGestao(acesso)) await carregarPadrinhos(secret);
         await carregarBatalhas(secret);
+        await carregarAlbuns(secret, { page: 1, silencioso: true });
         setNivel(acesso);
-        setAba(ehGestao(acesso) ? "sync" : "capas");
+        setAba(
+          SYNC_PLANILHA_HABILITADA && ehGestao(acesso) ? "sync" : "capas"
+        );
         setAutenticado(true);
         setMostrarSenhaDono(false);
         return true;
@@ -185,8 +233,21 @@ export default function AdminPage() {
         setCarregando(false);
       }
     },
-    [carregarStatus, carregarPadrinhos, carregarBatalhas, toast]
+    [carregarStatus, carregarPadrinhos, carregarBatalhas, carregarAlbuns, toast]
   );
+
+  useEffect(() => {
+    if (!autenticado) return;
+    const termo = buscaCapa.trim();
+    const timer = window.setTimeout(() => {
+      void carregarAlbuns(senha, {
+        busca: termo,
+        page: 1,
+        silencioso: true,
+      });
+    }, 280);
+    return () => window.clearTimeout(timer);
+  }, [buscaCapa, autenticado, senha, carregarAlbuns]);
 
   useEffect(() => {
     let ativo = true;
@@ -200,7 +261,9 @@ export default function AdminPage() {
             : "editor";
         // Sessão do padrinho — sem senha.
         setNivel(papel);
-        setAba(ehGestao(papel) ? "sync" : "capas");
+        setAba(
+          SYNC_PLANILHA_HABILITADA && ehGestao(papel) ? "sync" : "capas"
+        );
         setAutenticado(true);
         await carregar("", papel);
       })
@@ -219,6 +282,10 @@ export default function AdminPage() {
   }
 
   async function sincronizar(forcar = false) {
+    if (!SYNC_PLANILHA_HABILITADA) {
+      toast("Sincronização com a planilha está desativada por ora.", "erro");
+      return;
+    }
     setSyncing(true);
     setSyncLog(null);
     try {
@@ -269,36 +336,9 @@ export default function AdminPage() {
     }
   }
 
-  async function buscarAlbunsCapa(e?: React.FormEvent) {
-    e?.preventDefault();
-    if (buscaCapa.trim().length < 2) {
-      toast("Digite ao menos 2 caracteres.", "erro");
-      return;
-    }
-    setBuscandoCapa(true);
-    try {
-      const res = await fetch(
-        `/api/admin/albuns${comSenha(senha, { busca: buscaCapa.trim() })}`
-      );
-      const data = await res.json();
-      if (!res.ok) {
-        toast(data.erro ?? "Erro na busca.", "erro");
-        return;
-      }
-      const albuns = (data.albuns ?? []) as AlbumAdmin[];
-      setBuscaResultados(albuns);
-      setSlugEditando(null);
-      if (albuns.length === 0) toast("Nenhum álbum encontrado.");
-    } catch {
-      toast("Erro de rede na busca.", "erro");
-    } finally {
-      setBuscandoCapa(false);
-    }
-  }
-
   function albumSalvo(salvo: AlbumAdmin, slugAnterior: string) {
     toast("Álbum atualizado.");
-    setBuscaResultados((prev) =>
+    setListaAlbuns((prev) =>
       prev.map((a) => (a.slug === slugAnterior ? salvo : a))
     );
     setSlugEditando((atual) =>
@@ -335,12 +375,11 @@ export default function AdminPage() {
         return;
       }
       const album = data.album as AlbumAdmin;
-      setBuscaResultados((prev) => {
-        const sem = prev.filter((a) => a.slug !== album.slug);
-        return [album, ...sem];
-      });
-      setSlugEditando(album.slug);
       setAba("capas");
+      setBuscaCapa(album.slug);
+      setAlbunsPage(1);
+      await carregarAlbuns(senha, { busca: album.slug, page: 1 });
+      setSlugEditando(album.slug);
     } catch {
       toast("Erro de rede ao abrir álbum.", "erro");
     }
@@ -373,7 +412,7 @@ export default function AdminPage() {
       } else {
         setSemCapaTotal((n) => n + 1);
       }
-      setBuscaResultados((prev) =>
+      setListaAlbuns((prev) =>
         prev.map((a) =>
           a.slug === slug
             ? {
@@ -550,7 +589,7 @@ export default function AdminPage() {
 
   const ehMaster = nivel === "dono";
   const abas: { id: Aba; label: string }[] = [
-    ...(ehGestao(nivel)
+    ...(SYNC_PLANILHA_HABILITADA && ehGestao(nivel)
       ? [{ id: "sync" as const, label: "Sincronização" }]
       : []),
     { id: "capas", label: `Álbuns (${semCapaTotal} sem capa)` },
@@ -607,7 +646,7 @@ export default function AdminPage() {
                 <span className="text-cmm-red">{nivel}</span>
                 {nivel === "editor"
                   ? ": edita álbuns e edita/avança batalhas."
-                  : ": álbuns, planilha, padrinhos e batalhas."}
+                  : ": álbuns, padrinhos e batalhas."}
               </p>
               {!mostrarSenhaDono ? (
                 <button
@@ -667,7 +706,7 @@ export default function AdminPage() {
             ))}
           </div>
 
-          {aba === "sync" && (
+          {SYNC_PLANILHA_HABILITADA && aba === "sync" && (
             <section className="rounded-lg border border-cmm-border bg-cmm-card p-4">
               <h2 className="font-display text-xl tracking-wide">
                 Sincronização
@@ -749,9 +788,9 @@ export default function AdminPage() {
                       Álbuns
                     </h2>
                     <p className="mt-1 text-sm text-cmm-muted">
-                      Busque na lista, clique no título para editar os campos em
-                      texto e salvar. O que já está cadastrado não é sobrescrito
-                      pela planilha.
+                      A lista carrega completa com paginação. Use a busca para
+                      filtrar. Clique numa célula para editar o campo; no título
+                      abre o formulário completo.
                     </p>
                   </div>
                   {podeCriarAlbum && (
@@ -764,38 +803,38 @@ export default function AdminPage() {
                     </button>
                   )}
                 </div>
-                <form
-                  onSubmit={(e) => void buscarAlbunsCapa(e)}
-                  className="mt-3 flex flex-col gap-2 sm:flex-row"
-                >
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
                   <input
                     type="search"
                     value={buscaCapa}
                     onChange={(e) => setBuscaCapa(e.target.value)}
-                    placeholder="Banda, álbum, slug ou episódio"
+                    placeholder="Filtrar por banda, álbum, slug ou episódio"
                     className="flex-1 rounded border border-cmm-border bg-cmm-bg px-3 py-2 text-sm"
-                    aria-label="Buscar álbum para editar"
+                    aria-label="Filtrar álbuns"
                   />
-                  <button
-                    type="submit"
-                    disabled={buscandoCapa}
-                    className="rounded border border-cmm-border px-4 py-2 text-sm text-cmm-muted hover:border-cmm-red hover:text-cmm-text disabled:opacity-50"
-                  >
-                    {buscandoCapa ? "Buscando…" : "Buscar"}
-                  </button>
-                </form>
+                  {buscandoCapa && (
+                    <span className="text-xs text-cmm-muted">Filtrando…</span>
+                  )}
+                </div>
 
-                {buscaResultados.length > 0 && (
-                  <AlbumAdminLista
-                    albuns={buscaResultados}
-                    senha={senha}
-                    slugEditando={slugEditando}
-                    onEditar={setSlugEditando}
-                    onFecharEdicao={() => setSlugEditando(null)}
-                    onSaved={albumSalvo}
-                    onErro={(mensagem) => toast(mensagem, "erro")}
-                  />
-                )}
+                <AlbumAdminLista
+                  albuns={listaAlbuns}
+                  senha={senha}
+                  slugEditando={slugEditando}
+                  onEditarTitulo={setSlugEditando}
+                  onFecharEdicao={() => setSlugEditando(null)}
+                  onSaved={albumSalvo}
+                  onErro={(mensagem) => toast(mensagem, "erro")}
+                  page={albunsPage}
+                  pageSize={ALBUNS_PAGE_SIZE}
+                  total={albunsTotal}
+                  onPageChange={(page) => {
+                    void carregarAlbuns(senha, {
+                      busca: buscaCapa.trim(),
+                      page,
+                    });
+                  }}
+                />
               </section>
 
               <section>
@@ -1179,9 +1218,10 @@ export default function AdminPage() {
                   toast(
                     `Álbum cadastrado: ${album.banda} — ${album.album}.`
                   );
-                  setBuscaResultados((prev) => [album, ...prev]);
                   setSlugEditando(null);
                   setModalCadastrar(false);
+                  setBuscaCapa("");
+                  void carregarAlbuns(senha, { page: 1 });
                   void carregarStatus(senha).catch(() => undefined);
                 }}
                 onCancel={() => setModalCadastrar(false)}

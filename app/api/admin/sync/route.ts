@@ -8,8 +8,21 @@ export const dynamic = "force-dynamic";
 // Pro: até 300s. Hobby: a plataforma limita sozinha (ex.: 60s).
 export const maxDuration = 300;
 
+/** Planilha do podcast parou de ser atualizada — sync desligado por ora. */
+const SYNC_PLANILHA_HABILITADA = false;
+
 export async function POST(req: Request) {
   try {
+    if (!SYNC_PLANILHA_HABILITADA) {
+      return NextResponse.json(
+        {
+          erro:
+            "Sincronização com a planilha está desativada. Cadastre e edite álbuns pelo admin.",
+        },
+        { status: 503 }
+      );
+    }
+
     let body: { senha?: string } = {};
     try {
       body = await req.json();

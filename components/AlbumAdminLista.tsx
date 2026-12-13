@@ -1,9 +1,25 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import {
   AlbumAdminEditor,
   type AlbumEditavel,
 } from "@/components/AlbumAdminEditor";
+
+type CampoCelula =
+  | "episodio"
+  | "nota_podcast"
+  | "ano"
+  | "ativo"
+  | "slug"
+  | "banda"
+  | "album"
+  | "capa_url"
+  | "capa_fonte"
+  | "generos"
+  | "deezer_album_id";
+
+type CelulaAtiva = { slug: string; campo: CampoCelula };
 
 function rotuloNota(nota: number | string | null | undefined): string {
   if (nota == null || nota === "") return "—";
@@ -11,106 +27,476 @@ function rotuloNota(nota: number | string | null | undefined): string {
   return Number.isFinite(n) ? n.toFixed(1) : String(nota);
 }
 
+function textoGeneros(album: AlbumEditavel): string {
+  if (Array.isArray(album.generos) && album.generos.length) {
+    return album.generos.join(", ");
+  }
+  return album.genero?.trim() || "";
+}
+
+function valorExibido(album: AlbumEditavel, campo: CampoCelula): string {
+  switch (campo) {
+    case "episodio":
+      return album.episodio == null ? "" : String(album.episodio);
+    case "nota_podcast":
+      return album.nota_podcast == null || album.nota_podcast === ""
+        ? ""
+        : String(Number(album.nota_podcast));
+    case "ano":
+      return album.ano == null ? "" : String(album.ano);
+    case "ativo":
+      return album.ativo !== false ? "ativo" : "inativo";
+    case "slug":
+      return album.slug;
+    case "banda":
+      return album.banda ?? "";
+    case "album":
+      return album.album ?? "";
+    case "capa_url":
+      return album.capa_url ?? "";
+    case "capa_fonte":
+      return album.capa_fonte ?? "";
+    case "generos":
+      return textoGeneros(album);
+    case "deezer_album_id":
+      return album.deezer_album_id == null
+        ? ""
+        : String(album.deezer_album_id);
+  }
+}
+
+function rotuloCelula(album: AlbumEditavel, campo: CampoCelula): string {
+  const v = valorExibido(album, campo);
+  if (campo === "ativo") {
+    return album.ativo !== false ? "Ativo" : "Inativo";
+  }
+  if (campo === "nota_podcast") return rotuloNota(album.nota_podcast);
+  if (!v) return "—";
+  return v;
+}
+
+function CelulaEditavel({
+  album,
+  campo,
+  ativa,
+  salvando,
+  onAtivar,
+  onCancelar,
+  onSalvar,
+  className = "",
+  mono = false,
+}: {
+  album: AlbumEditavel;
+  campo: CampoCelula;
+  ativa: boolean;
+  salvando: boolean;
+  onAtivar: () => void;
+  onCancelar: () => void;
+  onSalvar: (valor: string) => void;
+  className?: string;
+  mono?: boolean;
+}) {
+  const [valor, setValor] = useState(() => valorExibido(album, campo));
+  const inputRef = useRef<HTMLInputElement | HTMLSelectElement | null>(null);
+
+  useEffect(() => {
+    if (ativa) {
+      setValor(valorExibido(album, campo));
+      requestAnimationFrame(() => inputRef.current?.focus());
+    }
+  }, [ativa, album, campo]);
+
+  if (!ativa) {
+    return (
+      <button
+        type="button"
+        onClick={onAtivar}
+        disabled={salvando}
+        className={`block w-full truncate text-left hover:text-cmm-red disabled:opacity-50 ${
+          mono ? "font-mono text-xs" : ""
+        } ${className}`}
+        title="Clique para editar"
+      >
+        {campo === "ativo" ? (
+          album.ativo !== false ? (
+            <span className="text-cmm-muted">Ativo</span>
+          ) : (
+            <span className="text-red-300">Inativo</span>
+          )
+        ) : (
+          <span className={valorExibido(album, campo) ? "" : "text-cmm-muted/50"}>
+            {rotuloCelula(album, campo)}
+          </span>
+        )}
+      </button>
+    );
+  }
+
+  const inputClass =
+    "w-full min-w-[5rem] rounded border border-cmm-red bg-cmm-card px-2 py-1 text-sm text-cmm-text";
+
+  if (campo === "ativo") {
+    return (
+      <select
+        ref={(el) => {
+          inputRef.current = el;
+        }}
+        value={valor}
+        disabled={salvando}
+        onChange={(e) => {
+          const next = e.target.value;
+          setValor(next);
+          onSalvar(next);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") onCancelar();
+        }}
+        className={inputClass}
+        aria-label="Status do álbum"
+      >
+        <option value="ativo">Ativo</option>
+        <option value="inativo">Inativo</option>
+      </select>
+    );
+  }
+
+  const tipo =
+    campo === "episodio" ||
+    campo === "ano" ||
+    campo === "deezer_album_id" ||
+    campo === "nota_podcast"
+      ? "number"
+      : campo === "capa_url"
+        ? "url"
+        : "text";
+
+  return (
+    <input
+      ref={(el) => {
+        inputRef.current = el;
+      }}
+      type={tipo}
+      value={valor}
+      disabled={salvando}
+      step={campo === "nota_podcast" ? 0.1 : 1}
+      min={
+        campo === "nota_podcast"
+          ? 0
+          : campo === "ano"
+            ? 1900
+            : campo === "deezer_album_id"
+              ? 1
+              : campo === "episodio"
+                ? 0
+                : undefined
+      }
+      max={campo === "nota_podcast" ? 10 : campo === "ano" ? 2100 : undefined}
+      onChange={(e) => setValor(e.target.value)}
+      onBlur={() => onSalvar(valor)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          onSalvar(valor);
+        }
+        if (e.key === "Escape") {
+          e.preventDefault();
+          onCancelar();
+        }
+      }}
+      className={`${inputClass} ${mono ? "font-mono text-xs" : ""}`}
+      aria-label={`Editar ${campo}`}
+    />
+  );
+}
+
 export function AlbumAdminLista({
   albuns,
   senha,
   slugEditando,
-  onEditar,
+  onEditarTitulo,
   onFecharEdicao,
   onSaved,
   onErro,
+  page,
+  pageSize,
+  total,
+  onPageChange,
 }: {
   albuns: AlbumEditavel[];
   senha: string;
   slugEditando: string | null;
-  onEditar: (slug: string) => void;
+  onEditarTitulo: (slug: string) => void;
   onFecharEdicao: () => void;
   onSaved: (album: AlbumEditavel, slugAnterior: string) => void;
   onErro: (mensagem: string) => void;
+  page: number;
+  pageSize: number;
+  total: number;
+  onPageChange: (page: number) => void;
 }) {
-  if (albuns.length === 0) {
-    return (
-      <p className="mt-4 text-sm text-cmm-muted">Nenhum álbum nesta lista.</p>
-    );
+  const [celula, setCelula] = useState<CelulaAtiva | null>(null);
+  const [salvando, setSalvando] = useState(false);
+
+  const totalPaginas = Math.max(1, Math.ceil(total / pageSize));
+  const de = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const ate = Math.min(page * pageSize, total);
+
+  async function salvarCampo(
+    album: AlbumEditavel,
+    campo: CampoCelula,
+    valorBruto: string
+  ) {
+    const atual = valorExibido(album, campo);
+    if (valorBruto === atual) {
+      setCelula(null);
+      return;
+    }
+
+    const payload: Record<string, unknown> = {
+      slug: album.slug,
+      episodio: album.episodio,
+      banda: album.banda,
+      album: album.album,
+      nota_podcast: album.nota_podcast,
+      capa_url: album.capa_url,
+      ano: album.ano,
+      generos: textoGeneros(album),
+      deezer_album_id: album.deezer_album_id,
+      ativo: album.ativo !== false,
+      ...(senha ? { senha } : {}),
+    };
+
+    if (campo === "ativo") {
+      payload.ativo = valorBruto === "ativo";
+    } else if (campo === "generos") {
+      payload.generos = valorBruto;
+    } else if (
+      campo === "episodio" ||
+      campo === "ano" ||
+      campo === "deezer_album_id"
+    ) {
+      payload[campo] = valorBruto.trim() === "" ? null : valorBruto.trim();
+    } else if (campo === "capa_url" || campo === "capa_fonte") {
+      payload[campo] = valorBruto.trim() === "" ? null : valorBruto.trim();
+    } else if (campo === "nota_podcast") {
+      payload.nota_podcast = valorBruto.trim();
+    } else {
+      payload[campo] = valorBruto;
+    }
+
+    // capa_fonte não vai no schema do PATCH — se editada, só via capa_url normalmente.
+    // Mantemos no payload local só para campos do schema.
+    const body = { ...payload };
+    delete body.capa_fonte;
+    if (campo === "capa_fonte") {
+      setCelula(null);
+      onErro("A fonte da capa é definida ao salvar a URL (Deezer/manual).");
+      return;
+    }
+
+    setSalvando(true);
+    try {
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      if (senha) headers["x-admin-secret"] = senha;
+      const res = await fetch(
+        `/api/admin/albuns/${encodeURIComponent(album.slug)}`,
+        {
+          method: "PATCH",
+          headers,
+          body: JSON.stringify(body),
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        onErro(data.erro ?? "Erro ao salvar campo.");
+        return;
+      }
+      onSaved(data.album as AlbumEditavel, album.slug);
+      setCelula(null);
+    } catch {
+      onErro("Erro de rede ao salvar campo.");
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  function celulaProps(album: AlbumEditavel, campo: CampoCelula) {
+    return {
+      album,
+      campo,
+      ativa: celula?.slug === album.slug && celula.campo === campo,
+      salvando,
+      onAtivar: () => {
+        if (slugEditando) onFecharEdicao();
+        setCelula({ slug: album.slug, campo });
+      },
+      onCancelar: () => setCelula(null),
+      onSalvar: (valor: string) => void salvarCampo(album, campo, valor),
+    };
   }
 
   return (
-    <div className="mt-4 overflow-x-auto rounded border border-cmm-border">
-      <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
-        <thead>
-          <tr className="border-b border-cmm-border bg-cmm-bg text-[11px] uppercase tracking-wide text-cmm-muted">
-            <th className="px-3 py-2 font-medium">Ep.</th>
-            <th className="px-3 py-2 font-medium">Título</th>
-            <th className="px-3 py-2 font-medium">Nota</th>
-            <th className="px-3 py-2 font-medium">Ano</th>
-            <th className="px-3 py-2 font-medium">Status</th>
-            <th className="px-3 py-2 font-medium">Slug</th>
-          </tr>
-        </thead>
-        <tbody>
-          {albuns.map((a) => {
-            const editando = slugEditando === a.slug;
-            return (
-              <tr
-                key={a.slug}
-                className={`border-b border-cmm-border last:border-b-0 ${
-                  editando ? "bg-cmm-bg/80" : "hover:bg-cmm-bg/50"
-                }`}
-              >
-                {editando ? (
-                  <td colSpan={6} className="px-3 py-3">
-                    <p className="mb-1 text-xs font-medium text-cmm-muted">
-                      Editando: {a.banda} — {a.album}
-                    </p>
-                    <AlbumAdminEditor
-                      album={a}
-                      senha={senha}
-                      mostrarCapa={false}
-                      onSaved={(salvo, slugAnterior) => {
-                        onSaved(salvo, slugAnterior);
-                        onFecharEdicao();
-                      }}
-                      onCancel={onFecharEdicao}
-                      onErro={onErro}
-                    />
-                  </td>
-                ) : (
-                  <>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-cmm-muted">
-                      {a.episodio ?? "—"}
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <button
-                        type="button"
-                        onClick={() => onEditar(a.slug)}
-                        className="text-left font-medium text-cmm-text hover:text-cmm-red"
-                      >
-                        {a.banda} — {a.album}
-                      </button>
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-cmm-muted">
-                      {rotuloNota(a.nota_podcast)}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-cmm-muted">
-                      {a.ano ?? "—"}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2.5">
-                      {a.ativo !== false ? (
-                        <span className="text-cmm-muted">Ativo</span>
-                      ) : (
-                        <span className="text-red-300">Inativo</span>
-                      )}
-                    </td>
-                    <td className="max-w-[10rem] truncate px-3 py-2.5 font-mono text-xs text-cmm-muted">
-                      {a.slug}
-                    </td>
-                  </>
-                )}
+    <div className="mt-4 space-y-3">
+      <div className="overflow-x-auto rounded border border-cmm-border">
+        <table className="w-full min-w-[72rem] border-collapse text-left text-sm">
+          <thead>
+            <tr className="border-b border-cmm-border bg-cmm-bg text-[11px] uppercase tracking-wide text-cmm-muted">
+              <th className="whitespace-nowrap px-3 py-2 font-medium">Ep.</th>
+              <th className="min-w-[14rem] px-3 py-2 font-medium">Título</th>
+              <th className="whitespace-nowrap px-3 py-2 font-medium">Nota</th>
+              <th className="whitespace-nowrap px-3 py-2 font-medium">Ano</th>
+              <th className="whitespace-nowrap px-3 py-2 font-medium">Status</th>
+              <th className="min-w-[10rem] px-3 py-2 font-medium">Slug</th>
+              <th className="min-w-[8rem] px-3 py-2 font-medium">Banda</th>
+              <th className="min-w-[8rem] px-3 py-2 font-medium">Álbum</th>
+              <th className="min-w-[12rem] px-3 py-2 font-medium">Capa URL</th>
+              <th className="whitespace-nowrap px-3 py-2 font-medium">
+                Fonte capa
+              </th>
+              <th className="min-w-[10rem] px-3 py-2 font-medium">Gêneros</th>
+              <th className="whitespace-nowrap px-3 py-2 font-medium">
+                Deezer ID
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {albuns.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={12}
+                  className="px-3 py-8 text-center text-sm text-cmm-muted"
+                >
+                  Nenhum álbum nesta página.
+                </td>
               </tr>
-            );
-          })}
-        </tbody>
-      </table>
+            ) : (
+              albuns.map((a) => {
+                const editando = slugEditando === a.slug;
+                return (
+                  <tr
+                    key={a.slug}
+                    className={`border-b border-cmm-border last:border-b-0 ${
+                      editando ? "bg-cmm-bg/80" : "hover:bg-cmm-bg/40"
+                    }`}
+                  >
+                    {editando ? (
+                      <td colSpan={12} className="px-3 py-3">
+                        <p className="mb-1 text-xs font-medium text-cmm-muted">
+                          Editando: {a.banda} — {a.album}
+                        </p>
+                        <AlbumAdminEditor
+                          album={a}
+                          senha={senha}
+                          mostrarCapa={false}
+                          onSaved={(salvo, slugAnterior) => {
+                            onSaved(salvo, slugAnterior);
+                            onFecharEdicao();
+                          }}
+                          onCancel={onFecharEdicao}
+                          onErro={onErro}
+                        />
+                      </td>
+                    ) : (
+                      <>
+                        <td className="whitespace-nowrap px-3 py-2 align-middle text-cmm-muted">
+                          <CelulaEditavel {...celulaProps(a, "episodio")} />
+                        </td>
+                        <td className="px-3 py-2 align-middle">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCelula(null);
+                              onEditarTitulo(a.slug);
+                            }}
+                            className="text-left font-medium text-cmm-text hover:text-cmm-red"
+                          >
+                            {a.banda} — {a.album}
+                          </button>
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 align-middle text-cmm-muted">
+                          <CelulaEditavel {...celulaProps(a, "nota_podcast")} />
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 align-middle text-cmm-muted">
+                          <CelulaEditavel {...celulaProps(a, "ano")} />
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 align-middle">
+                          <CelulaEditavel {...celulaProps(a, "ativo")} />
+                        </td>
+                        <td className="px-3 py-2 align-middle text-cmm-muted">
+                          <CelulaEditavel
+                            {...celulaProps(a, "slug")}
+                            mono
+                          />
+                        </td>
+                        <td className="px-3 py-2 align-middle text-cmm-muted">
+                          <CelulaEditavel {...celulaProps(a, "banda")} />
+                        </td>
+                        <td className="px-3 py-2 align-middle text-cmm-muted">
+                          <CelulaEditavel {...celulaProps(a, "album")} />
+                        </td>
+                        <td className="px-3 py-2 align-middle text-cmm-muted">
+                          <CelulaEditavel
+                            {...celulaProps(a, "capa_url")}
+                            mono
+                          />
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 align-middle text-cmm-muted">
+                          <span
+                            className="block truncate"
+                            title="Definida automaticamente ao salvar a URL"
+                          >
+                            {a.capa_fonte || "—"}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2 align-middle text-cmm-muted">
+                          <CelulaEditavel {...celulaProps(a, "generos")} />
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 align-middle text-cmm-muted">
+                          <CelulaEditavel
+                            {...celulaProps(a, "deezer_album_id")}
+                            mono
+                          />
+                        </td>
+                      </>
+                    )}
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-cmm-muted">
+        <p>
+          {total === 0
+            ? "Nenhum álbum"
+            : `Mostrando ${de}–${ate} de ${total}`}
+        </p>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={page <= 1 || salvando}
+            onClick={() => onPageChange(page - 1)}
+            className="rounded border border-cmm-border px-2.5 py-1 hover:border-cmm-red hover:text-cmm-text disabled:opacity-40"
+          >
+            Anterior
+          </button>
+          <span>
+            Página {page} / {totalPaginas}
+          </span>
+          <button
+            type="button"
+            disabled={page >= totalPaginas || salvando}
+            onClick={() => onPageChange(page + 1)}
+            className="rounded border border-cmm-border px-2.5 py-1 hover:border-cmm-red hover:text-cmm-text disabled:opacity-40"
+          >
+            Próxima
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

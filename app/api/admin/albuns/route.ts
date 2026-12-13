@@ -38,30 +38,43 @@ export async function GET(req: Request) {
     }
 
     const busca = (searchParams.get("busca") ?? "").trim();
-    if (busca.length < 2) {
-      return NextResponse.json({
-        albuns: [],
-        aviso: "Digite ao menos 2 caracteres.",
-      });
-    }
-
-    const termo = busca.replace(/[%_,()]/g, " ");
-    const filtros = [
-      `banda.ilike.%${termo}%`,
-      `album.ilike.%${termo}%`,
-      `slug.ilike.%${termo}%`,
-    ];
-    if (/^\d+$/.test(busca.trim())) {
-      filtros.push(`episodio.eq.${Number(busca.trim())}`);
-    }
+    const pageRaw = Number(searchParams.get("page") ?? "1");
+    const pageSizeRaw = Number(searchParams.get("pageSize") ?? "50");
+    const page = Number.isFinite(pageRaw) && pageRaw > 0 ? Math.floor(pageRaw) : 1;
+    const pageSize = Math.min(
+      100,
+      Math.max(
+        10,
+        Number.isFinite(pageSizeRaw) && pageSizeRaw > 0
+          ? Math.floor(pageSizeRaw)
+          : 50
+      )
+    );
+    const from = (page - 1) * pageSize;
+    const to = from + pageSize - 1;
 
     const supabase = getSupabase();
-    const { data, error } = await supabase
+    let query = supabase
       .from("albuns")
-      .select(CAMPOS)
-      .or(filtros.join(","))
+      .select(CAMPOS, { count: "exact" })
       .order("episodio", { ascending: false, nullsFirst: false })
-      .limit(30);
+      .order("banda", { ascending: true })
+      .range(from, to);
+
+    if (busca.length >= 1) {
+      const termo = busca.replace(/[%_,()]/g, " ");
+      const filtros = [
+        `banda.ilike.%${termo}%`,
+        `album.ilike.%${termo}%`,
+        `slug.ilike.%${termo}%`,
+      ];
+      if (/^\d+$/.test(busca)) {
+        filtros.push(`episodio.eq.${Number(busca)}`);
+      }
+      query = query.or(filtros.join(","));
+    }
+
+    const { data, error, count } = await query;
 
     if (error) {
       console.error(error);
@@ -71,7 +84,12 @@ export async function GET(req: Request) {
       );
     }
 
-    return NextResponse.json({ albuns: data ?? [] });
+    return NextResponse.json({
+      albuns: data ?? [],
+      total: count ?? 0,
+      page,
+      pageSize,
+    });
   } catch (e) {
     console.error(e);
     return NextResponse.json(
