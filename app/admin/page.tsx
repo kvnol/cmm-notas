@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { AdminAcoesLog } from "@/components/AdminAcoesLog";
 import {
   AlbumAdminEditor,
   type AlbumEditavel,
 } from "@/components/AlbumAdminEditor";
+import { AlbumAdminLista } from "@/components/AlbumAdminLista";
 import { useToast } from "@/components/Toast";
 
 type SyncLog = {
@@ -95,8 +97,28 @@ export default function AdminPage() {
   const [buscaCapa, setBuscaCapa] = useState("");
   const [buscaResultados, setBuscaResultados] = useState<AlbumAdmin[]>([]);
   const [buscandoCapa, setBuscandoCapa] = useState(false);
-  const [albumAberto, setAlbumAberto] = useState<AlbumAdmin | null>(null);
+  const [slugEditando, setSlugEditando] = useState<string | null>(null);
+  const [modalCadastrar, setModalCadastrar] = useState(false);
+  const [montado, setMontado] = useState(false);
   const { toast } = useToast();
+
+  useEffect(() => {
+    setMontado(true);
+  }, []);
+
+  useEffect(() => {
+    if (!modalCadastrar) return;
+    const anterior = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setModalCadastrar(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = anterior;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [modalCadastrar]);
 
   const carregarStatus = useCallback(
     async (secret: string) => {
@@ -265,7 +287,7 @@ export default function AdminPage() {
       }
       const albuns = (data.albuns ?? []) as AlbumAdmin[];
       setBuscaResultados(albuns);
-      setAlbumAberto(null);
+      setSlugEditando(null);
       if (albuns.length === 0) toast("Nenhum álbum encontrado.");
     } catch {
       toast("Erro de rede na busca.", "erro");
@@ -279,8 +301,8 @@ export default function AdminPage() {
     setBuscaResultados((prev) =>
       prev.map((a) => (a.slug === slugAnterior ? salvo : a))
     );
-    setAlbumAberto((atual) =>
-      atual && atual.slug === slugAnterior ? salvo : atual
+    setSlugEditando((atual) =>
+      atual === slugAnterior ? salvo.slug : atual
     );
     if (salvo.capa_url) {
       setSemCapa((prev) => prev.filter((a) => a.slug !== slugAnterior));
@@ -312,7 +334,13 @@ export default function AdminPage() {
         toast(data.erro ?? "Erro ao abrir álbum.", "erro");
         return;
       }
-      setAlbumAberto(data.album as AlbumAdmin);
+      const album = data.album as AlbumAdmin;
+      setBuscaResultados((prev) => {
+        const sem = prev.filter((a) => a.slug !== album.slug);
+        return [album, ...sem];
+      });
+      setSlugEditando(album.slug);
+      setAba("capas");
     } catch {
       toast("Erro de rede ao abrir álbum.", "erro");
     }
@@ -714,40 +742,28 @@ export default function AdminPage() {
 
           {aba === "capas" && (
             <div className="space-y-8">
-              {podeCriarAlbum && (
-                <section className="rounded-lg border border-cmm-border bg-cmm-card p-4">
-                  <h2 className="font-display text-xl tracking-wide">
-                    Cadastrar álbum
-                  </h2>
-                  <p className="mt-1 text-sm text-cmm-muted">
-                    Busque no Deezer para preencher banda, álbum, ano, gêneros,
-                    capa e ID. Depois corrija o que precisar e informe a nota do
-                    podcast.
-                  </p>
-                  <AlbumAdminEditor
-                    criar
-                    senha={senha}
-                    onCreated={(album) => {
-                      toast(
-                        `Álbum cadastrado: ${album.banda} — ${album.album}.`
-                      );
-                      setBuscaResultados((prev) => [album, ...prev]);
-                      void carregarStatus(senha).catch(() => undefined);
-                    }}
-                    onErro={(mensagem) => toast(mensagem, "erro")}
-                  />
-                </section>
-              )}
-
               <section className="rounded-lg border border-cmm-border bg-cmm-card p-4">
-                <h2 className="font-display text-xl tracking-wide">
-                  Editar álbum
-                </h2>
-                <p className="mt-1 text-sm text-cmm-muted">
-                  Busque um álbum e edite banda, título, episódio, nota, capa,
-                  ano, gêneros, Deezer, slug e se ele está ativo. O que já está
-                  cadastrado não é sobrescrito pela planilha.
-                </p>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="font-display text-xl tracking-wide">
+                      Álbuns
+                    </h2>
+                    <p className="mt-1 text-sm text-cmm-muted">
+                      Busque na lista, clique no título para editar os campos em
+                      texto e salvar. O que já está cadastrado não é sobrescrito
+                      pela planilha.
+                    </p>
+                  </div>
+                  {podeCriarAlbum && (
+                    <button
+                      type="button"
+                      onClick={() => setModalCadastrar(true)}
+                      className="shrink-0 rounded bg-cmm-red px-4 py-2 text-sm text-white hover:bg-cmm-red-hover"
+                    >
+                      Cadastrar álbum
+                    </button>
+                  )}
+                </div>
                 <form
                   onSubmit={(e) => void buscarAlbunsCapa(e)}
                   className="mt-3 flex flex-col gap-2 sm:flex-row"
@@ -756,46 +772,29 @@ export default function AdminPage() {
                     type="search"
                     value={buscaCapa}
                     onChange={(e) => setBuscaCapa(e.target.value)}
-                    placeholder="Banda ou álbum"
+                    placeholder="Banda, álbum, slug ou episódio"
                     className="flex-1 rounded border border-cmm-border bg-cmm-bg px-3 py-2 text-sm"
                     aria-label="Buscar álbum para editar"
                   />
                   <button
                     type="submit"
                     disabled={buscandoCapa}
-                    className="rounded bg-cmm-red px-4 py-2 text-sm text-white hover:bg-cmm-red-hover disabled:opacity-50"
+                    className="rounded border border-cmm-border px-4 py-2 text-sm text-cmm-muted hover:border-cmm-red hover:text-cmm-text disabled:opacity-50"
                   >
                     {buscandoCapa ? "Buscando…" : "Buscar"}
                   </button>
                 </form>
 
-                {albumAberto && (
-                  <div className="mt-4 rounded-lg border border-cmm-border bg-cmm-bg p-3">
-                    <AlbumAdminEditor
-                      album={albumAberto}
-                      senha={senha}
-                      onSaved={albumSalvo}
-                      onErro={(mensagem) => toast(mensagem, "erro")}
-                    />
-                  </div>
-                )}
-
                 {buscaResultados.length > 0 && (
-                  <ul className="mt-4 space-y-3">
-                    {buscaResultados.map((a) => (
-                      <li
-                        key={a.slug}
-                        className="rounded-lg border border-cmm-border bg-cmm-bg p-3"
-                      >
-                        <AlbumAdminEditor
-                          album={a}
-                          senha={senha}
-                          onSaved={albumSalvo}
-                          onErro={(mensagem) => toast(mensagem, "erro")}
-                        />
-                      </li>
-                    ))}
-                  </ul>
+                  <AlbumAdminLista
+                    albuns={buscaResultados}
+                    senha={senha}
+                    slugEditando={slugEditando}
+                    onEditar={setSlugEditando}
+                    onFecharEdicao={() => setSlugEditando(null)}
+                    onSaved={albumSalvo}
+                    onErro={(mensagem) => toast(mensagem, "erro")}
+                  />
                 )}
               </section>
 
@@ -1138,6 +1137,60 @@ export default function AdminPage() {
           )}
         </div>
       )}
+
+      {montado &&
+        modalCadastrar &&
+        createPortal(
+          <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/70 p-4 sm:items-center">
+            <button
+              type="button"
+              className="absolute inset-0 cursor-default"
+              aria-label="Fechar cadastro de álbum"
+              onClick={() => setModalCadastrar(false)}
+            />
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Cadastrar álbum"
+              className="relative z-10 max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-cmm-border bg-cmm-card p-4 shadow-red-glow sm:p-5"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-xl tracking-wide">
+                    Cadastrar álbum
+                  </h2>
+                  <p className="mt-1 text-sm text-cmm-muted">
+                    Busque no Deezer para preencher os campos, corrija o que
+                    precisar e informe a nota do podcast.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setModalCadastrar(false)}
+                  className="shrink-0 text-sm text-cmm-muted hover:text-cmm-red"
+                >
+                  Fechar
+                </button>
+              </div>
+              <AlbumAdminEditor
+                criar
+                senha={senha}
+                onCreated={(album) => {
+                  toast(
+                    `Álbum cadastrado: ${album.banda} — ${album.album}.`
+                  );
+                  setBuscaResultados((prev) => [album, ...prev]);
+                  setSlugEditando(null);
+                  setModalCadastrar(false);
+                  void carregarStatus(senha).catch(() => undefined);
+                }}
+                onCancel={() => setModalCadastrar(false)}
+                onErro={(mensagem) => toast(mensagem, "erro")}
+              />
+            </div>
+          </div>,
+          document.body
+        )}
     </main>
   );
 }

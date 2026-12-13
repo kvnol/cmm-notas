@@ -78,15 +78,20 @@ export function AlbumAdminEditor({
   album,
   senha,
   criar = false,
+  mostrarCapa = true,
   onSaved,
   onCreated,
+  onCancel,
   onErro,
 }: {
   album?: AlbumEditavel;
   senha: string;
   criar?: boolean;
+  /** Prévia da capa (desligue na listagem estilo WordPress). */
+  mostrarCapa?: boolean;
   onSaved?: (album: AlbumEditavel, slugAnterior: string) => void;
   onCreated?: (album: AlbumEditavel) => void;
+  onCancel?: () => void;
   onErro: (mensagem: string) => void;
 }) {
   const atual = album ?? ALBUM_VAZIO;
@@ -319,7 +324,7 @@ export function AlbumAdminEditor({
 
   return (
     <form onSubmit={(e) => void salvar(e)} className="mt-3 space-y-3">
-      {!criar && (
+      {!criar && mostrarCapa && (
         <div className="flex gap-3">
           {rascunho.capa_url ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -360,7 +365,19 @@ export function AlbumAdminEditor({
         </div>
       )}
 
-      {criar && rascunho.capa_url && (
+      {!criar && !mostrarCapa && (
+        <p className="text-xs text-cmm-muted">
+          <Link
+            href={`/album/${atual.slug}`}
+            className="text-cmm-red hover:underline"
+          >
+            Abrir página pública
+          </Link>
+          {atual.capa_fonte ? ` · capa: ${atual.capa_fonte}` : ""}
+        </p>
+      )}
+
+      {criar && mostrarCapa && rascunho.capa_url && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={rascunho.capa_url}
@@ -547,6 +564,15 @@ export function AlbumAdminEditor({
         >
           {salvando ? "Salvando…" : criar ? "Cadastrar álbum" : "Salvar álbum"}
         </button>
+        {onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="rounded border border-cmm-border px-3 py-2 text-sm text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
+          >
+            Cancelar
+          </button>
+        )}
         {rascunho.capa_url && (
           <button
             type="button"

@@ -8,6 +8,12 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.20.0] — 2026-12-13
+
+### Alterado
+
+- Admin de álbuns: cadastro em modal; listagem estilo WordPress (texto, sem capas) com edição inline ao clicar no título
+
 ## [1.19.0] — 2026-12-13
 
 ### Alterado
