@@ -8,6 +8,12 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.19.0] — 2026-12-13
+
+### Alterado
+
+- Compatibilidade entre padrinhos: tops (peso 10, mesma posição vale mais), notas em álbuns (peso 5, notas próximas valem mais) e votos iguais em confrontos de batalha (peso 2)
+
 ## [1.18.2] — 2026-12-13
 
 ### Corrigido

@@ -7,6 +7,7 @@ import {
 } from "./media-perfil";
 import {
   calcularCompatibilidade,
+  chaveVotoBatalha,
   extremosCompatibilidade,
   type Compatibilidade,
   type PerfilComparavel,
@@ -147,7 +148,10 @@ async function listarAlbunsCatalogo(): Promise<AlbumCatalogoRef[]> {
   return out;
 }
 
-function paraComparacao(perfil: PadrinhoPerfilPublico) {
+function paraComparacao(
+  perfil: PadrinhoPerfilPublico,
+  votosBatalha: string[] = []
+): PerfilComparavel {
   return {
     top_bandas: perfil.top_bandas,
     top_albuns: perfil.top_albuns,
@@ -159,7 +163,65 @@ function paraComparacao(perfil: PadrinhoPerfilPublico) {
       album: album.album,
       nota: album.nota,
     })),
+    votos_batalha: votosBatalha,
   };
+}
+
+function tabelaBatalhaVotosAusente(
+  err: { message?: string; code?: string } | null | undefined
+): boolean {
+  const mensagem = err?.message ?? "";
+  if (err?.code === "42P01" || err?.code === "PGRST205") {
+    return /batalha_votos/i.test(mensagem);
+  }
+  return /relation ["']?public\.batalha_votos|Could not find the table .*batalha_votos/i.test(
+    mensagem
+  );
+}
+
+async function listarVotosBatalhaDe(padrinhoId: string): Promise<string[]> {
+  const supabase = getSupabase();
+  const { data, error } = await supabase
+    .from("batalha_votos")
+    .select("confronto_id, item_id")
+    .eq("padrinho_id", padrinhoId);
+  if (error) {
+    if (!tabelaBatalhaVotosAusente(error)) console.error(error);
+    return [];
+  }
+  return (data ?? []).map((row) =>
+    chaveVotoBatalha(String(row.confronto_id), String(row.item_id))
+  );
+}
+
+async function listarVotosBatalhaPorPadrinho(): Promise<Map<string, string[]>> {
+  const supabase = getSupabase();
+  const porPadrinho = new Map<string, string[]>();
+  let from = 0;
+  const pageSize = 1000;
+  for (;;) {
+    const { data, error } = await supabase
+      .from("batalha_votos")
+      .select("padrinho_id, confronto_id, item_id")
+      .range(from, from + pageSize - 1);
+    if (error) {
+      if (!tabelaBatalhaVotosAusente(error)) console.error(error);
+      break;
+    }
+    if (!data?.length) break;
+    for (const row of data) {
+      const chave = chaveVotoBatalha(
+        String(row.confronto_id),
+        String(row.item_id)
+      );
+      const lista = porPadrinho.get(row.padrinho_id) ?? [];
+      lista.push(chave);
+      porPadrinho.set(row.padrinho_id, lista);
+    }
+    if (data.length < pageSize) break;
+    from += pageSize;
+  }
+  return porPadrinho;
 }
 
 export async function carregarCompatibilidade(
@@ -171,10 +233,14 @@ export async function carregarCompatibilidade(
   if (!visitante) return null;
   const precisaCatalogo =
     alvo.top_albuns.length > 0 || visitante.top_albuns.length > 0;
-  const catalogo = precisaCatalogo ? await listarAlbunsCatalogo() : [];
+  const [catalogo, votosVisitante, votosAlvo] = await Promise.all([
+    precisaCatalogo ? listarAlbunsCatalogo() : Promise.resolve([] as AlbumCatalogoRef[]),
+    listarVotosBatalhaDe(visitanteId),
+    listarVotosBatalhaDe(alvo.id),
+  ]);
   return calcularCompatibilidade(
-    paraComparacao(visitante),
-    paraComparacao(alvo),
+    paraComparacao(visitante, votosVisitante),
+    paraComparacao(alvo, votosAlvo),
     catalogo
   );
 }
@@ -298,14 +364,15 @@ export async function carregarExtremosCompatibilidade(
   );
   if (!outros.length) return vazio;
 
-  const [notas, catalogo] = await Promise.all([
+  const [notas, catalogo, votosBatalha] = await Promise.all([
     listarNotasPorPadrinho(),
     outros.some((p) => p.top_albuns.length) || alvo.top_albuns.length
       ? listarAlbunsCatalogo()
       : Promise.resolve([] as AlbumCatalogoRef[]),
+    listarVotosBatalhaPorPadrinho(),
   ]);
 
-  const eu = paraComparacao(alvo);
+  const eu = paraComparacao(alvo, votosBatalha.get(alvo.id) ?? []);
   const pontuados: PadrinhoCompatRank[] = [];
   for (const outro of outros) {
     const top_albuns_slug = outro.top_albuns.map(
@@ -319,6 +386,7 @@ export async function carregarExtremosCompatibilidade(
         top_albuns_slug,
         top_musicas: outro.top_musicas,
         albuns: notas.get(outro.id) ?? [],
+        votos_batalha: votosBatalha.get(outro.id) ?? [],
       },
       catalogo
     );

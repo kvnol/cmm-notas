@@ -18,6 +18,8 @@ export type PerfilComparavel = {
   top_albuns_slug?: (string | null)[];
   top_musicas: string[];
   albuns: { slug: string; banda: string; album: string; nota: number }[];
+  /** Chaves `confrontoId|itemId` dos votos em batalha. */
+  votos_batalha?: string[];
 };
 
 export type Compatibilidade = {
@@ -27,14 +29,20 @@ export type Compatibilidade = {
   albuns_em_comum: number;
   musicas_em_comum: number;
   notas_em_comum: number;
+  votos_batalha_em_comum: number;
 };
 
-const PESOS = {
-  bandas: 0.25,
-  albuns: 0.25,
-  musicas: 0.15,
-  notas: 0.35,
+/** Pesos relativos: tops juntos, notas em álbuns, votos iguais em confrontos. */
+export const PESOS_COMPATIBILIDADE = {
+  top: 10,
+  notas: 5,
+  batalha: 2,
 } as const;
+
+/** Chave estável de um voto (mesmo confronto + mesmo item escolhido). */
+export function chaveVotoBatalha(confrontoId: string, itemId: string): string {
+  return `${confrontoId}|${itemId}`;
+}
 
 export function normalizarNomeMusical(valor: string): string {
   return valor
@@ -247,6 +255,127 @@ function scoreNotas(
   return { comuns, score: proximidade * cobertura };
 }
 
+/**
+ * Mesma posição no top = peso 1; quanto mais longe, menor
+ * (nunca abaixo de 0.45, para ainda contar o item em comum).
+ */
+export function pesoPosicaoTop(
+  indiceA: number,
+  indiceB: number,
+  tamanho: number
+): number {
+  if (indiceA === indiceB) return 1;
+  const alcance = Math.max(1, tamanho - 1);
+  return Math.max(0.45, 1 - (0.55 * Math.abs(indiceA - indiceB)) / alcance);
+}
+
+type ItemTopChaveado = { indice: number; chaves: string[] };
+
+function scoreTopOrdenado(
+  a: ItemTopChaveado[],
+  b: ItemTopChaveado[]
+): number {
+  if (!a.length || !b.length) return 0;
+  const usados = new Set<number>();
+  let comuns = 0;
+  let somaPesos = 0;
+  const tamanho = Math.max(
+    a.reduce((m, x) => Math.max(m, x.indice + 1), 0),
+    b.reduce((m, x) => Math.max(m, x.indice + 1), 0)
+  );
+
+  for (const itemA of a) {
+    let melhor: { indice: number; peso: number } | null = null;
+    for (const itemB of b) {
+      if (usados.has(itemB.indice)) continue;
+      const bate = itemA.chaves.some((chave) => itemB.chaves.includes(chave));
+      if (!bate) continue;
+      const peso = pesoPosicaoTop(itemA.indice, itemB.indice, tamanho);
+      if (!melhor || peso > melhor.peso) {
+        melhor = { indice: itemB.indice, peso };
+      }
+    }
+    if (!melhor) continue;
+    usados.add(melhor.indice);
+    comuns += 1;
+    somaPesos += melhor.peso;
+  }
+
+  if (!comuns) return 0;
+  const proximidadePosicao = somaPesos / comuns;
+  const cobertura = similaridadeConjuntos(comuns, a.length, b.length);
+  return proximidadePosicao * cobertura;
+}
+
+function topBandasChaveadas(perfil: PerfilComparavel): ItemTopChaveado[] {
+  return perfil.top_bandas
+    .map((banda, indice) => {
+      const chave = normalizarNomeMusical(banda);
+      return chave ? { indice, chaves: [chave] } : null;
+    })
+    .filter((item): item is ItemTopChaveado => item != null);
+}
+
+function topMusicasChaveadas(perfil: PerfilComparavel): ItemTopChaveado[] {
+  return perfil.top_musicas
+    .map((item, indice) => {
+      const { artista, titulo } = partirRotuloMusical(item);
+      const chave = `${normalizarNomeMusical(artista)}|${semEdicao(titulo ?? item)}`;
+      return chave !== "|" ? { indice, chaves: [chave] } : null;
+    })
+    .filter((item): item is ItemTopChaveado => item != null);
+}
+
+function topAlbunsChaveados(
+  perfil: PerfilComparavel,
+  catalogo: AlbumCatalogoRef[]
+): ItemTopChaveado[] {
+  return perfil.top_albuns
+    .map((rotulo, indice) => {
+      const slugSalvo = perfil.top_albuns_slug?.[indice] ?? null;
+      const match = slugSalvo
+        ? catalogo.find((item) => item.slug === slugSalvo) ?? {
+            slug: slugSalvo,
+            banda: partirRotuloMusical(rotulo).artista,
+            album: partirRotuloMusical(rotulo).titulo ?? rotulo,
+          }
+        : acharAlbumCatalogo(rotulo, catalogo);
+      const partes = partirRotuloMusical(rotulo);
+      const chaves = aliasesAlbum({
+        slug: match?.slug ?? slugSalvo,
+        banda: match?.banda ?? partes.artista,
+        album: match?.album ?? partes.titulo ?? rotulo,
+      });
+      return chaves.length ? { indice, chaves } : null;
+    })
+    .filter((item): item is ItemTopChaveado => item != null);
+}
+
+function scoreTopListas(
+  a: PerfilComparavel,
+  b: PerfilComparavel,
+  catalogo: AlbumCatalogoRef[]
+): number | null {
+  const partes: number[] = [];
+  const bandasA = topBandasChaveadas(a);
+  const bandasB = topBandasChaveadas(b);
+  if (bandasA.length || bandasB.length) {
+    partes.push(scoreTopOrdenado(bandasA, bandasB));
+  }
+  const albunsA = topAlbunsChaveados(a, catalogo);
+  const albunsB = topAlbunsChaveados(b, catalogo);
+  if (albunsA.length || albunsB.length) {
+    partes.push(scoreTopOrdenado(albunsA, albunsB));
+  }
+  const musicasA = topMusicasChaveadas(a);
+  const musicasB = topMusicasChaveadas(b);
+  if (musicasA.length || musicasB.length) {
+    partes.push(scoreTopOrdenado(musicasA, musicasB));
+  }
+  if (!partes.length) return null;
+  return partes.reduce((acc, v) => acc + v, 0) / partes.length;
+}
+
 export function calcularCompatibilidade(
   a: PerfilComparavel,
   b: PerfilComparavel,
@@ -260,24 +389,26 @@ export function calcularCompatibilidade(
   const albunsB = albunsDe(b, catalogo);
   const notasA = notasDe(a);
   const notasB = notasDe(b);
+  const votosA = new Set(a.votos_batalha ?? []);
+  const votosB = new Set(b.votos_batalha ?? []);
   const albuns = sobreposicaoAlbuns(albunsA, albunsB);
   const notas = scoreNotas(notasA, notasB);
+  const top = scoreTopListas(a, b, catalogo);
+  const batalhaComuns = intersecao(votosA, votosB);
+  const batalha =
+    votosA.size || votosB.size
+      ? similaridadeSets(votosA, votosB)
+      : null;
 
   const partes: { peso: number; valor: number }[] = [];
-  if (bandasA.size || bandasB.size) {
-    partes.push({ peso: PESOS.bandas, valor: similaridadeSets(bandasA, bandasB) });
-  }
-  if (albunsA.length || albunsB.length) {
-    partes.push({ peso: PESOS.albuns, valor: albuns.similaridade });
-  }
-  if (musicasA.size || musicasB.size) {
-    partes.push({
-      peso: PESOS.musicas,
-      valor: similaridadeSets(musicasA, musicasB),
-    });
+  if (top != null) {
+    partes.push({ peso: PESOS_COMPATIBILIDADE.top, valor: top });
   }
   if (notasA.size || notasB.size) {
-    partes.push({ peso: PESOS.notas, valor: notas.score });
+    partes.push({ peso: PESOS_COMPATIBILIDADE.notas, valor: notas.score });
+  }
+  if (batalha != null) {
+    partes.push({ peso: PESOS_COMPATIBILIDADE.batalha, valor: batalha });
   }
   if (!partes.length) return null;
 
@@ -293,6 +424,7 @@ export function calcularCompatibilidade(
     albuns_em_comum: albuns.comuns,
     musicas_em_comum: intersecao(musicasA, musicasB),
     notas_em_comum: notas.comuns,
+    votos_batalha_em_comum: batalhaComuns,
   };
 }
 

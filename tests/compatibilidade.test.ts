@@ -4,6 +4,7 @@ import {
   corCompatibilidade,
   extremosCompatibilidade,
   nivelCompatibilidade,
+  pesoPosicaoTop,
   proximidadeNotas,
   type PerfilComparavel,
 } from "@/lib/compatibilidade";
@@ -49,6 +50,7 @@ describe("compatibilidade entre padrinhos", () => {
       albuns: [
         { slug: "pink-floyd-the-wall", banda: "Pink Floyd", album: "The Wall", nota: 9 },
       ],
+      votos_batalha: ["c1|i1", "c2|i2"],
     });
     const resultado = calcularCompatibilidade(mesmo, mesmo);
     expect(resultado?.percentual).toBe(100);
@@ -56,6 +58,58 @@ describe("compatibilidade entre padrinhos", () => {
     expect(resultado?.bandas_em_comum).toBeGreaterThan(0);
     expect(resultado?.musicas_em_comum).toBe(1);
     expect(resultado?.notas_em_comum).toBe(1);
+    expect(resultado?.votos_batalha_em_comum).toBe(2);
+  });
+
+  it("sobe a compatibilidade quando há votos iguais em batalhas", () => {
+    const base = {
+      top_bandas: ["Slayer"],
+      top_albuns: ["Slayer — Reign in Blood"],
+      top_musicas: ["Slayer — Raining Blood"],
+      albuns: [
+        {
+          slug: "slayer-reign-in-blood",
+          banda: "Slayer",
+          album: "Reign in Blood",
+          nota: 10,
+        },
+      ],
+    };
+    const semBatalha = calcularCompatibilidade(
+      perfil({ ...base, votos_batalha: ["c1|a"] }),
+      perfil({ ...base, votos_batalha: ["c1|b"] })
+    );
+    const comBatalha = calcularCompatibilidade(
+      perfil({ ...base, votos_batalha: ["c1|a", "c2|x"] }),
+      perfil({ ...base, votos_batalha: ["c1|a", "c2|x"] })
+    );
+    expect(comBatalha?.votos_batalha_em_comum).toBe(2);
+    expect(semBatalha?.votos_batalha_em_comum).toBe(0);
+    expect(comBatalha!.percentual).toBeGreaterThan(semBatalha!.percentual);
+  });
+
+  it("valoriza tops na mesma posição mais do que em posições diferentes", () => {
+    expect(pesoPosicaoTop(0, 0, 5)).toBe(1);
+    expect(pesoPosicaoTop(0, 4, 5)).toBeLessThan(pesoPosicaoTop(0, 1, 5));
+    expect(pesoPosicaoTop(0, 1, 5)).toBeLessThan(1);
+
+    const mesmaOrdem = calcularCompatibilidade(
+      perfil({
+        top_bandas: ["Iron Maiden", "Slayer", "Metallica"],
+      }),
+      perfil({
+        top_bandas: ["Iron Maiden", "Slayer", "Metallica"],
+      })
+    );
+    const ordemTrocada = calcularCompatibilidade(
+      perfil({
+        top_bandas: ["Iron Maiden", "Slayer", "Metallica"],
+      }),
+      perfil({
+        top_bandas: ["Metallica", "Slayer", "Iron Maiden"],
+      })
+    );
+    expect(mesmaOrdem!.percentual).toBeGreaterThan(ordemTrocada!.percentual);
   });
 
   it("conta mais quando as notas do mesmo álbum estão mais perto", () => {

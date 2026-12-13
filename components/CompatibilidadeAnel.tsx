@@ -75,10 +75,19 @@ export function CompatibilidadeAnel({
           {compatibilidade.notas_em_comum === 1
             ? "álbum avaliado em comum"
             : "álbuns avaliados em comum"}
+          {compatibilidade.votos_batalha_em_comum > 0 && (
+            <>
+              {" "}
+              · {compatibilidade.votos_batalha_em_comum}{" "}
+              {compatibilidade.votos_batalha_em_comum === 1
+                ? "voto em batalha em comum"
+                : "votos em batalha em comum"}
+            </>
+          )}
         </p>
         <p className="mt-1 text-xs text-cmm-muted">
-          Compara bandas, álbuns, músicas e notas em comum. No mesmo álbum,
-          notas mais próximas pesam mais.
+          Compara tops (peso maior, sobretudo na mesma posição), notas em álbuns
+          (notas mais próximas valem mais) e votos iguais em batalhas.
         </p>
       </div>
     </section>
