@@ -1,8 +1,10 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Bebas_Neue, Inter } from "next/font/google";
 import { AuthProvider } from "@/components/AuthProvider";
 import { AvisoSeguranca } from "@/components/AvisoSeguranca";
+import { InstalarAppProvider } from "@/components/InstalarApp";
 import { ModoRandom } from "@/components/ModoRandom";
+import { OfflineSync } from "@/components/OfflineSync";
 import { ToastProvider } from "@/components/Toast";
 import "./globals.css";
 
@@ -23,10 +25,25 @@ export const metadata: Metadata = {
   title: "Padrinhos CMM",
   description:
     "Notas do podcast Crazy Metal Mind e dos padrinhos — capas, médias e votos.",
-  icons: {
-    icon: "/logo.png",
-    apple: "/logo.png",
+  applicationName: "Padrinhos CMM",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Padrinhos CMM",
   },
+  icons: {
+    icon: [
+      { url: "/logo.png" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#C8102E",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({
@@ -39,9 +56,12 @@ export default function RootLayout({
       <body>
         <ToastProvider>
           <AuthProvider>
-            <AvisoSeguranca />
-            {children}
-            <ModoRandom />
+            <InstalarAppProvider>
+              <OfflineSync />
+              <AvisoSeguranca />
+              {children}
+              <ModoRandom />
+            </InstalarAppProvider>
           </AuthProvider>
         </ToastProvider>
       </body>

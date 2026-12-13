@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useId, useState } from "react";
-import { useAuthModal } from "./AuthProvider";
 import { markdownLiteParaHtml } from "@/lib/markdown-lite";
 import type { ComentarioDTO } from "@/lib/comentarios";
+import { mutacaoPadrinho, pedirBackgroundSync } from "@/lib/offline-fila";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
+import { useAuthModal } from "./AuthProvider";
 import { useToast } from "./Toast";
 
 type Ordem = "recentes" | "antigos" | "relevantes";
@@ -239,60 +240,126 @@ function CommentItem({
       openAuth({ onSuccess: onChanged });
       return;
     }
-    const res = await fetch(`/api/comentarios/${local.id}/reacao`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ valor }),
+    if (String(local.id).startsWith("offline-")) {
+      toast("Espere publicar o comentário para reagir.", "erro");
+      return;
+    }
+    const anterior = {
+      likes: local.likes,
+      dislikes: local.dislikes,
+      meu_voto: local.meu_voto,
+    };
+    setLocal((prev) => {
+      let likes = prev.likes;
+      let dislikes = prev.dislikes;
+      if (prev.meu_voto === 1) likes -= 1;
+      if (prev.meu_voto === -1) dislikes -= 1;
+      if (valor === 1) likes += 1;
+      if (valor === -1) dislikes += 1;
+      return {
+        ...prev,
+        likes,
+        dislikes,
+        meu_voto: valor === 0 ? null : valor,
+        score: likes - dislikes + prev.respostas_count * 2,
+      };
     });
-    const data = await res.json();
-    if (!res.ok) {
-      toast(data.erro ?? "Erro ao reagir.", "erro");
+    const r = await mutacaoPadrinho(`/api/comentarios/${local.id}/reacao`, {
+      method: "PUT",
+      body: JSON.stringify({ valor }),
+      label: "Reagir a comentário",
+    });
+    if (!r.ok) {
+      setLocal((prev) => ({
+        ...prev,
+        ...anterior,
+        score: anterior.likes - anterior.dislikes + prev.respostas_count * 2,
+      }));
+      toast(r.erro ?? "Erro ao reagir.", "erro");
+      return;
+    }
+    if (r.offline) {
+      void pedirBackgroundSync();
+      toast("Reação guardada. Publica quando ficar online.");
       return;
     }
     setLocal((prev) => ({
       ...prev,
-      likes: data.likes,
-      dislikes: data.dislikes,
-      meu_voto: data.meu_voto,
+      likes: Number(r.data.likes ?? prev.likes),
+      dislikes: Number(r.data.dislikes ?? prev.dislikes),
+      meu_voto:
+        r.data.meu_voto === 1 || r.data.meu_voto === -1
+          ? r.data.meu_voto
+          : null,
       score:
-        data.likes -
-        data.dislikes +
+        Number(r.data.likes ?? prev.likes) -
+        Number(r.data.dislikes ?? prev.dislikes) +
         prev.respostas_count * 2,
     }));
   }
 
   async function salvarEdicao(texto: string) {
-    const res = await fetch(`/api/comentarios/${local.id}`, {
+    if (String(local.id).startsWith("offline-")) {
+      toast("Espere publicar o comentário para editar.", "erro");
+      return;
+    }
+    const r = await mutacaoPadrinho(`/api/comentarios/${local.id}`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ texto }),
+      label: "Editar comentário",
     });
-    const data = await res.json();
-    if (!res.ok) {
-      toast(data.erro ?? "Erro ao editar.", "erro");
+    if (!r.ok) {
+      toast(r.erro ?? "Erro ao editar.", "erro");
       return;
     }
     setLocal((prev) => ({
       ...prev,
-      texto: data.comentario.texto,
+      texto,
       editado: true,
-      atualizado_em: data.comentario.atualizado_em,
+      atualizado_em: new Date().toISOString(),
     }));
     setEditando(false);
+    if (r.offline) {
+      void pedirBackgroundSync();
+      toast("Edição guardada. Publica quando ficar online.");
+      return;
+    }
+    const comentario = r.data.comentario as
+      | { texto?: string; atualizado_em?: string }
+      | undefined;
+    if (comentario?.texto) {
+      setLocal((prev) => ({
+        ...prev,
+        texto: comentario.texto!,
+        editado: true,
+        atualizado_em: comentario.atualizado_em ?? prev.atualizado_em,
+      }));
+    }
     toast("Comentário atualizado.");
   }
 
   async function remover() {
     if (!confirm("Remover este comentário?")) return;
-    const res = await fetch(`/api/comentarios/${local.id}`, {
-      method: "DELETE",
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      toast(data.erro ?? "Erro ao remover.", "erro");
+    if (String(local.id).startsWith("offline-")) {
+      onChanged();
+      toast("Comentário local removido.");
       return;
     }
-    toast("Comentário removido.");
+    const r = await mutacaoPadrinho(`/api/comentarios/${local.id}`, {
+      method: "DELETE",
+      body: "{}",
+      label: "Remover comentário",
+    });
+    if (!r.ok) {
+      toast(r.erro ?? "Erro ao remover.", "erro");
+      return;
+    }
+    if (r.offline) {
+      void pedirBackgroundSync();
+      toast("Remoção guardada. Publica quando ficar online.");
+    } else {
+      toast("Comentário removido.");
+    }
     onChanged();
   }
 
@@ -301,18 +368,26 @@ function CommentItem({
       openAuth({ onSuccess: onChanged });
       return;
     }
-    const res = await fetch(`/api/albuns/${slug}/comentarios`, {
+    if (String(local.id).startsWith("offline-")) {
+      toast("Espere publicar o comentário para responder.", "erro");
+      return;
+    }
+    const r = await mutacaoPadrinho(`/api/albuns/${slug}/comentarios`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ texto, parent_id: local.id }),
+      label: "Responder comentário",
     });
-    const data = await res.json();
-    if (!res.ok) {
-      toast(data.erro ?? "Erro ao responder.", "erro");
+    if (!r.ok) {
+      toast(r.erro ?? "Erro ao responder.", "erro");
       return;
     }
     setRespondendo(false);
-    toast("Resposta publicada.");
+    if (r.offline) {
+      void pedirBackgroundSync();
+      toast("Resposta guardada. Publica quando ficar online.");
+    } else {
+      toast("Resposta publicada.");
+    }
     onChanged();
   }
 
@@ -337,6 +412,9 @@ function CommentItem({
               {new Date(local.criado_em).toLocaleString("pt-BR")}
             </time>
             {local.editado && <span>(editado)</span>}
+            {String(local.id).startsWith("offline-") && (
+              <span className="text-amber-200/90">aguardando rede</span>
+            )}
           </div>
 
           {editando ? (
@@ -449,19 +527,50 @@ export function CommentsSection({ slug, autenticado }: Props) {
     void carregar();
   }, [carregar]);
 
+  useEffect(() => {
+    function onSynced() {
+      void carregar();
+    }
+    window.addEventListener("cmm-offline-synced", onSynced);
+    return () => window.removeEventListener("cmm-offline-synced", onSynced);
+  }, [carregar]);
+
   async function publicar(texto: string) {
     if (!autenticado) {
       openAuth({ onSuccess: () => void carregar() });
       return;
     }
-    const res = await fetch(`/api/albuns/${slug}/comentarios`, {
+    const r = await mutacaoPadrinho(`/api/albuns/${slug}/comentarios`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ texto }),
+      label: "Publicar comentário",
     });
-    const data = await res.json();
-    if (!res.ok) {
-      toast(data.erro ?? "Erro ao publicar.", "erro");
+    if (!r.ok) {
+      toast(r.erro ?? "Erro ao publicar.", "erro");
+      return;
+    }
+    if (r.offline) {
+      const agora = new Date().toISOString();
+      const local: ComentarioDTO = {
+        id: `offline-${Date.now()}`,
+        parent_id: null,
+        texto,
+        padrinho_id: "eu",
+        padrinho_nome: "Você (pendente)",
+        criado_em: agora,
+        atualizado_em: agora,
+        editado: false,
+        likes: 0,
+        dislikes: 0,
+        respostas_count: 0,
+        score: 0,
+        meu_voto: null,
+        pode_editar: true,
+        respostas: [],
+      };
+      setComentarios((prev) => [local, ...prev]);
+      void pedirBackgroundSync();
+      toast("Comentário guardado. Publica quando ficar online.");
       return;
     }
     toast("Comentário publicado.");

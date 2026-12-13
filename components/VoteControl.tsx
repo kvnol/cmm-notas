@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { mutacaoPadrinho, pedirBackgroundSync } from "@/lib/offline-fila";
 import { useAuthModal } from "./AuthProvider";
 import { useToast } from "./Toast";
 
@@ -15,6 +16,7 @@ export function VoteControl({ slug, autenticado, notaInicial }: Props) {
   const [nota, setNota] = useState(notaInicial ?? 7);
   const [salvando, setSalvando] = useState(false);
   const [atual, setAtual] = useState(notaInicial);
+  const [pendente, setPendente] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
   const { openAuth } = useAuthModal();
@@ -31,26 +33,27 @@ export function VoteControl({ slug, autenticado, notaInicial }: Props) {
     setSalvando(true);
     const anterior = atual;
     setAtual(nota);
-    try {
-      const res = await fetch(`/api/albuns/${slug}/voto`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nota }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setAtual(anterior);
-        toast(data.erro ?? "Erro ao salvar voto.", "erro");
-        return;
-      }
-      toast(anterior == null ? "Voto salvo!" : "Voto atualizado!");
-      router.refresh();
-    } catch {
+    const r = await mutacaoPadrinho(`/api/albuns/${slug}/voto`, {
+      method: "PUT",
+      body: JSON.stringify({ nota }),
+      label: "Salvar voto",
+    });
+    setSalvando(false);
+
+    if (!r.ok) {
       setAtual(anterior);
-      toast("Falha de rede ao salvar voto.", "erro");
-    } finally {
-      setSalvando(false);
+      toast(r.erro ?? "Erro ao salvar voto.", "erro");
+      return;
     }
+    if (r.offline) {
+      setPendente(true);
+      void pedirBackgroundSync();
+      toast("Nota guardada. Publica quando ficar online.");
+      return;
+    }
+    setPendente(false);
+    toast(anterior == null ? "Voto salvo!" : "Voto atualizado!");
+    router.refresh();
   }
 
   async function remover() {
@@ -58,22 +61,27 @@ export function VoteControl({ slug, autenticado, notaInicial }: Props) {
     setSalvando(true);
     const anterior = atual;
     setAtual(null);
-    try {
-      const res = await fetch(`/api/albuns/${slug}/voto`, { method: "DELETE" });
-      const data = await res.json();
-      if (!res.ok) {
-        setAtual(anterior);
-        toast(data.erro ?? "Erro ao remover voto.", "erro");
-        return;
-      }
-      toast("Voto removido.");
-      router.refresh();
-    } catch {
+    const r = await mutacaoPadrinho(`/api/albuns/${slug}/voto`, {
+      method: "DELETE",
+      body: "{}",
+      label: "Remover voto",
+    });
+    setSalvando(false);
+
+    if (!r.ok) {
       setAtual(anterior);
-      toast("Falha de rede ao remover voto.", "erro");
-    } finally {
-      setSalvando(false);
+      toast(r.erro ?? "Erro ao remover voto.", "erro");
+      return;
     }
+    if (r.offline) {
+      setPendente(true);
+      void pedirBackgroundSync();
+      toast("Remoção guardada. Publica quando ficar online.");
+      return;
+    }
+    setPendente(false);
+    toast("Voto removido.");
+    router.refresh();
   }
 
   return (
@@ -118,7 +126,7 @@ export function VoteControl({ slug, autenticado, notaInicial }: Props) {
         <button
           type="button"
           disabled={salvando}
-          onClick={salvar}
+          onClick={() => void salvar()}
           className="rounded bg-cmm-red px-4 py-2 text-sm font-medium text-white transition hover:bg-cmm-red-hover disabled:opacity-50"
         >
           {!autenticado
@@ -131,13 +139,18 @@ export function VoteControl({ slug, autenticado, notaInicial }: Props) {
           <button
             type="button"
             disabled={salvando}
-            onClick={remover}
+            onClick={() => void remover()}
             className="rounded border border-cmm-border px-4 py-2 text-sm text-cmm-muted transition hover:border-cmm-red hover:text-cmm-text disabled:opacity-50"
           >
             Remover voto
           </button>
         )}
       </div>
+      {pendente && (
+        <p className="mt-3 text-xs text-amber-200/90">
+          Alteração em standby — publica automaticamente quando houver rede.
+        </p>
+      )}
       {!autenticado && (
         <p className="mt-3 text-xs text-cmm-muted">
           Você precisa entrar como padrinho. Se for o primeiro acesso, o

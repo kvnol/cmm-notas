@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { mutacaoPadrinho, pedirBackgroundSync } from "@/lib/offline-fila";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import type { NotaTopAutor, NotaTopResumo, TipoTop } from "@/lib/top-notas";
 import { useAuthModal } from "./AuthProvider";
@@ -93,48 +94,50 @@ export function NotaTopControl({
       return;
     }
     setSalvando(true);
-    try {
-      const res = await fetch(`/api/padrinhos/${alvoId}/top-nota`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tipo, nota }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        toast(data.erro ?? "Erro ao salvar a nota.", "erro");
-        return;
-      }
-      toast(resumo.minha == null ? "Nota salva!" : "Nota atualizada!");
-      await carregarLista();
-      router.refresh();
-    } catch {
-      toast("Falha de rede ao salvar a nota.", "erro");
-    } finally {
-      setSalvando(false);
+    const r = await mutacaoPadrinho(`/api/padrinhos/${alvoId}/top-nota`, {
+      method: "PUT",
+      body: JSON.stringify({ tipo, nota }),
+      label: "Salvar nota do top",
+    });
+    setSalvando(false);
+    if (!r.ok) {
+      toast(r.erro ?? "Erro ao salvar a nota.", "erro");
+      return;
     }
+    if (r.offline) {
+      void pedirBackgroundSync();
+      toast("Nota guardada. Publica quando ficar online.");
+      return;
+    }
+    toast(resumo.minha == null ? "Nota salva!" : "Nota atualizada!");
+    await carregarLista();
+    router.refresh();
   }
 
   async function remover() {
     if (!confirm("Remover sua nota deste top?")) return;
     setSalvando(true);
-    try {
-      const res = await fetch(
-        `/api/padrinhos/${alvoId}/top-nota?tipo=${tipo}`,
-        { method: "DELETE" }
-      );
-      const data = await res.json();
-      if (!res.ok) {
-        toast(data.erro ?? "Erro ao remover a nota.", "erro");
-        return;
+    const r = await mutacaoPadrinho(
+      `/api/padrinhos/${alvoId}/top-nota?tipo=${tipo}`,
+      {
+        method: "DELETE",
+        body: "{}",
+        label: "Remover nota do top",
       }
-      toast("Nota removida.");
-      await carregarLista();
-      router.refresh();
-    } catch {
-      toast("Falha de rede ao remover a nota.", "erro");
-    } finally {
-      setSalvando(false);
+    );
+    setSalvando(false);
+    if (!r.ok) {
+      toast(r.erro ?? "Erro ao remover a nota.", "erro");
+      return;
     }
+    if (r.offline) {
+      void pedirBackgroundSync();
+      toast("Remoção guardada. Publica quando ficar online.");
+      return;
+    }
+    toast("Nota removida.");
+    await carregarLista();
+    router.refresh();
   }
 
   return (

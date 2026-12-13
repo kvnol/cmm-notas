@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { mutacaoPadrinho, pedirBackgroundSync } from "@/lib/offline-fila";
 import { mascararTelefone } from "@/lib/telefone";
 import type { PendingVote } from "./AuthProvider";
 import { useToast } from "./Toast";
@@ -65,21 +66,21 @@ export function AuthModal({
 
   async function aplicarVotoPendente() {
     if (!pendingVote) return;
-    try {
-      const res = await fetch(`/api/albuns/${pendingVote.slug}/voto`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nota: pendingVote.nota }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        toast(data.erro ?? "Login ok, mas o voto não foi salvo.", "erro");
-        return;
-      }
-      toast("Voto salvo!");
-    } catch {
-      toast("Login ok, mas falhou ao salvar o voto.", "erro");
+    const r = await mutacaoPadrinho(`/api/albuns/${pendingVote.slug}/voto`, {
+      method: "PUT",
+      body: JSON.stringify({ nota: pendingVote.nota }),
+      label: "Salvar voto",
+    });
+    if (!r.ok) {
+      toast(r.erro ?? "Login ok, mas o voto não foi salvo.", "erro");
+      return;
     }
+    if (r.offline) {
+      void pedirBackgroundSync();
+      toast("Login ok. Voto guardado — publica quando ficar online.");
+      return;
+    }
+    toast("Voto salvo!");
   }
 
   async function aposAuth() {

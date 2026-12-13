@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import { useAuthModal } from "./AuthProvider";
+import { useInstalarApp } from "./InstalarApp";
 import { useToast } from "./Toast";
 
 type Props = {
@@ -53,6 +54,7 @@ export function Header({ padrinho }: Props) {
   const pathname = usePathname();
   const { toast } = useToast();
   const { openAuth } = useAuthModal();
+  const { menuVisivel, instalar } = useInstalarApp();
   const [menuConta, setMenuConta] = useState(false);
   const [drawerAberto, setDrawerAberto] = useState(false);
   const [montado, setMontado] = useState(false);
@@ -264,6 +266,19 @@ export function Header({ padrinho }: Props) {
           >
             Ver perfil público
           </Link>
+          {menuVisivel && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMenuConta(false);
+                instalar();
+              }}
+              className="block w-full rounded px-2 py-2 text-left text-sm hover:bg-cmm-bg"
+            >
+              Adicionar na home
+            </button>
+          )}
           <button
             type="button"
             role="menuitem"
@@ -400,6 +415,18 @@ export function Header({ padrinho }: Props) {
                     >
                       Ver perfil público
                     </Link>
+                    {menuVisivel && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDrawerAberto(false);
+                          instalar();
+                        }}
+                        className="text-left text-sm text-cmm-muted hover:text-cmm-red"
+                      >
+                        Adicionar na home
+                      </button>
+                    )}
                   </div>
                 </div>
               ) : (

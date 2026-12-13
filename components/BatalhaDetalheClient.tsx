@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { nomeRodada } from "@/lib/batalhas";
+import { mutacaoPadrinho, pedirBackgroundSync } from "@/lib/offline-fila";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import { useAuthModal } from "./AuthProvider";
 import { useToast } from "./Toast";
@@ -331,26 +332,46 @@ export function BatalhaDetalheClient({ slug, autenticado }: Props) {
     if (data?.batalha.status !== "ativa") return;
     if (confronto.rodada !== data?.batalha.rodada_atual) return;
 
-    const res = await fetch(
+    // Otimista local
+    setData((prev) =>
+      prev
+        ? {
+            ...prev,
+            confrontos: prev.confrontos.map((c) =>
+              c.id === confronto.id
+                ? { ...c, meu_voto_item_id: itemId }
+                : c
+            ),
+          }
+        : prev
+    );
+
+    const r = await mutacaoPadrinho(
       `/api/batalhas/${encodeURIComponent(slug)}/confrontos/${confronto.id}/voto`,
       {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ item_id: itemId }),
+        label: "Voto na batalha",
       }
     );
-    const json = await res.json();
-    if (!res.ok) {
-      toast(json.erro ?? "Erro ao votar.", "erro");
+    if (!r.ok) {
+      toast(r.erro ?? "Erro ao votar.", "erro");
+      await carregar();
       return;
     }
-    if (json.confronto) {
+    if (r.offline) {
+      void pedirBackgroundSync();
+      toast("Voto guardado. Publica quando ficar online.");
+      return;
+    }
+    const confrontoAtualizado = r.data.confronto as Confronto | undefined;
+    if (confrontoAtualizado) {
       setData((prev) =>
         prev
           ? {
               ...prev,
               confrontos: prev.confrontos.map((c) =>
-                c.id === json.confronto.id ? json.confronto : c
+                c.id === confrontoAtualizado.id ? confrontoAtualizado : c
               ),
             }
           : prev
