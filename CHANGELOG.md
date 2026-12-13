@@ -8,6 +8,13 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.18.1] — 2026-12-13
+
+### Corrigido
+
+- Comentários detectam URLs soltas (`http`/`https`/`www`), tornam clicáveis e encurtam rótulos longos com reticências para não estourar o layout
+- Em telas menores que 560px, notificações abrem em tela cheia para não quebrar o scroll horizontal
+
 ## [1.18.0] — 2026-12-13
 
 ### Adicionado

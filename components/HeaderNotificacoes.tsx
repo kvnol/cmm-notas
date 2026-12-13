@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Notificacao } from "@/lib/notificacoes";
 
+const MQ_COMPACTA = "(max-width: 559px)";
+
 export function HeaderNotificacoes() {
   const pathname = usePathname();
   const [aberto, setAberto] = useState(false);
@@ -45,6 +47,32 @@ export function HeaderNotificacoes() {
     document.addEventListener("mousedown", fora);
     return () => document.removeEventListener("mousedown", fora);
   }, []);
+
+  useEffect(() => {
+    if (!aberto) return;
+
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setAberto(false);
+    }
+    window.addEventListener("keydown", onKey);
+
+    const mq = window.matchMedia(MQ_COMPACTA);
+    const anterior = document.body.style.overflow;
+    if (mq.matches) {
+      document.body.style.overflow = "hidden";
+    }
+
+    function onResize() {
+      document.body.style.overflow = mq.matches && aberto ? "hidden" : anterior;
+    }
+    mq.addEventListener("change", onResize);
+
+    return () => {
+      document.body.style.overflow = anterior;
+      window.removeEventListener("keydown", onKey);
+      mq.removeEventListener("change", onResize);
+    };
+  }, [aberto]);
 
   async function marcar(id?: string, todas = false) {
     try {
@@ -98,28 +126,39 @@ export function HeaderNotificacoes() {
       </button>
       {aberto && (
         <div
-          className="absolute right-0 z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-cmm-border bg-cmm-card shadow-red-glow"
+          className="z-50 flex flex-col overflow-hidden border border-cmm-border bg-cmm-card shadow-red-glow max-[559px]:fixed max-[559px]:inset-0 max-[559px]:rounded-none max-[559px]:border-0 min-[560px]:absolute min-[560px]:right-0 min-[560px]:mt-2 min-[560px]:w-[min(22rem,calc(100vw-2rem))] min-[560px]:rounded-lg"
           role="dialog"
           aria-label="Lista de notificações"
+          aria-modal="true"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-cmm-border px-3 py-2">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-cmm-border px-3 py-2 max-[559px]:px-4 max-[559px]:py-3">
             <p className="text-sm font-medium">Notificações</p>
-            {naoLidas > 0 && (
+            <div className="flex items-center gap-3">
+              {naoLidas > 0 && (
+                <button
+                  type="button"
+                  onClick={() => void marcar(undefined, true)}
+                  className="text-xs text-cmm-muted hover:text-cmm-red"
+                >
+                  Marcar todas como lidas
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => void marcar(undefined, true)}
-                className="text-xs text-cmm-muted hover:text-cmm-red"
+                onClick={() => setAberto(false)}
+                className="text-sm text-cmm-muted hover:text-cmm-red min-[560px]:hidden"
+                aria-label="Fechar notificações"
               >
-                Marcar todas como lidas
+                Fechar
               </button>
-            )}
+            </div>
           </div>
           {itens.length === 0 ? (
-            <p className="px-3 py-6 text-center text-sm text-cmm-muted">
+            <p className="px-3 py-6 text-center text-sm text-cmm-muted max-[559px]:flex-1 max-[559px]:px-4">
               Nada por aqui ainda.
             </p>
           ) : (
-            <ul className="max-h-80 overflow-y-auto">
+            <ul className="overflow-y-auto overscroll-contain min-[560px]:max-h-80 max-[559px]:min-h-0 max-[559px]:flex-1">
               {itens.map((n) => (
                 <li key={n.id} className={n.lida ? "" : "bg-cmm-bg/80"}>
                   <Link
@@ -128,9 +167,9 @@ export function HeaderNotificacoes() {
                       setAberto(false);
                       if (!n.lida) void marcar(n.id);
                     }}
-                    className="block px-3 py-2.5 text-sm hover:bg-cmm-bg"
+                    className="block px-3 py-2.5 text-sm hover:bg-cmm-bg max-[559px]:px-4 max-[559px]:py-3"
                   >
-                    <p className="text-cmm-text">{n.texto}</p>
+                    <p className="break-words text-cmm-text">{n.texto}</p>
                     <time
                       className="mt-0.5 block text-[11px] text-cmm-muted"
                       dateTime={n.criado_em}

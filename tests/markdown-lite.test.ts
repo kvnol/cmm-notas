@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  encurtarRotuloLink,
   markdownLiteParaHtml,
   scoreRelevancia,
 } from "@/lib/markdown-lite";
@@ -27,6 +28,39 @@ describe("markdownLiteParaHtml", () => {
     const html = markdownLiteParaHtml("[x](javascript:alert(1))");
     expect(html).not.toContain("javascript:");
     expect(html).toContain("x");
+  });
+
+  it("autolinka URL solta e www", () => {
+    const html = markdownLiteParaHtml(
+      "veja https://example.com/album e www.spotify.com/track"
+    );
+    expect(html).toContain('href="https://example.com/album"');
+    expect(html).toContain('href="https://www.spotify.com/track"');
+    expect(html).toContain(">www.spotify.com/track</a>");
+  });
+
+  it("encurta rótulo de URL longa e mantém href completo", () => {
+    const longa =
+      "https://example.com/path/muito/longo/com/varios/segmentos/para/testar/truncamento";
+    const html = markdownLiteParaHtml(`olha ${longa}`);
+    expect(html).toContain(`href="${longa}"`);
+    expect(html).toContain("…</a>");
+    expect(html).toContain(`title="${longa}"`);
+    expect(html).not.toContain(`>${longa}</a>`);
+  });
+
+  it("não reprocessa URL já formatada em markdown", () => {
+    const html = markdownLiteParaHtml("[Deezer](https://example.com/x)");
+    expect(html).toContain(">Deezer</a>");
+    expect(html.match(/<a /g)).toHaveLength(1);
+  });
+});
+
+describe("encurtarRotuloLink", () => {
+  it("mantém textos curtos e corta os longos", () => {
+    expect(encurtarRotuloLink("curto")).toBe("curto");
+    expect(encurtarRotuloLink("x".repeat(60)).endsWith("…")).toBe(true);
+    expect(encurtarRotuloLink("x".repeat(60)).length).toBe(48);
   });
 });
 

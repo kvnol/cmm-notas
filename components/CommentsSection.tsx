@@ -482,7 +482,7 @@ function CommentItem({
             </div>
           ) : (
             <div
-              className="prose-comment mt-1 text-sm leading-relaxed text-cmm-text [&_a]:text-cmm-red [&_a]:underline"
+              className="prose-comment mt-1 overflow-x-hidden break-words text-sm leading-relaxed text-cmm-text [&_a]:break-all [&_a]:text-cmm-red [&_a]:underline"
               dangerouslySetInnerHTML={{
                 __html: markdownLiteParaHtml(local.texto),
               }}
