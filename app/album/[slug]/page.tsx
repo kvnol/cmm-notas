@@ -6,6 +6,7 @@ import { CommentsSection } from "@/components/CommentsSection";
 import { DeezerEmbed } from "@/components/DeezerEmbed";
 import { DocumentTitle } from "@/components/DocumentTitle";
 import { Header } from "@/components/Header";
+import { PodcastPlayer } from "@/components/PodcastPlayer";
 import { ScoreBadge } from "@/components/ScoreBadge";
 import { VoteControl } from "@/components/VoteControl";
 import { VoteDistribution } from "@/components/VoteDistribution";
@@ -13,6 +14,7 @@ import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import { getSession } from "@/lib/auth";
 import { catalogVoltarHref } from "@/lib/catalog-url";
 import { pageTitle } from "@/lib/page-title";
+import { buscarEpisodioPodcast } from "@/lib/podcast-rss";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import type { AlbumDetalhe, VotoPublico } from "@/lib/types";
 
@@ -123,6 +125,7 @@ export default async function AlbumPage({ params, searchParams }: PageProps) {
   const session = await getSession();
   const album = await carregar(params.slug);
   if (!album) notFound();
+  const podcast = await buscarEpisodioPodcast(album.episodio);
   const tab = pageTitle(`${album.banda} — ${album.album}`);
   const voltarHref = catalogVoltarHref(searchParams.de);
 
@@ -185,6 +188,8 @@ export default async function AlbumPage({ params, searchParams }: PageProps) {
               autenticado={!!session}
               notaInicial={album.meu_voto ?? null}
             />
+
+            {podcast && <PodcastPlayer episodio={podcast} />}
 
             {album.deezer_album_id != null && (
               <DeezerEmbed

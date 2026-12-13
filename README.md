@@ -91,6 +91,7 @@ openssl rand -hex 32
 | `EMAIL_FROM` | Não | Remetente no formato `email@dominio.com` ou `Nome <email@dominio.com>` |
 | `SMTP_HOST` | Não | SMTP usado se `RESEND_API_KEY` não estiver definido |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Não | ID de métrica GA4 (`G-…`). Sem ele, o analytics não carrega |
+| `PODCAST_RSS_URL` | Não | Feed RSS do CMM (Anchor). Padrão: feed oficial do show |
 
 **Sobre `ACCESS_CODE`**
 
@@ -193,6 +194,7 @@ Em **Project → Settings → Environment Variables**, cadastre as mesmas do `.e
 | `ACCESS_CODE` | ✓ (se usar) | ✓ | opcional |
 | `DROPBOX_XLSX_URL` | ✓ | ✓ | opcional |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | ✓ | ✓ (se quiser) | opcional |
+| `PODCAST_RSS_URL` | ✓ | ✓ | opcional (já tem default do Anchor) |
 
 Use **os mesmos** `SESSION_SECRET`, `ADMIN_SECRET` e `CRON_SECRET` estáveis em Production (trocar `SESSION_SECRET` desloga todo mundo).
 

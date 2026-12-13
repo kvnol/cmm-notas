@@ -15,6 +15,14 @@ body {
   min-height: 100dvh;
 }
 
+/* iOS Safari dá zoom no foco se o font-size do campo for < 16px */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]):not([type="image"]),
+select,
+textarea {
+  font-size: 1rem !important; /* 16px */
+  line-height: 1.5;
+}
+
 *:focus-visible {
   @apply outline-none ring-2 ring-cmm-red ring-offset-2 ring-offset-cmm-bg;
 }
