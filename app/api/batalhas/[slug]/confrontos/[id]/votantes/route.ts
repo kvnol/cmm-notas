@@ -60,6 +60,9 @@ export async function GET(req: Request, { params }: Ctx) {
     return NextResponse.json({
       votantes,
       nomes: votantes.map((v) => v.nome),
+      total: votantes.length,
+      confronto_id: params.id,
+      item_id: itemId,
     });
   } catch (e) {
     console.error(e);

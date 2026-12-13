@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { trackBattleVote } from "@/lib/analytics";
 import { nomeRodada } from "@/lib/batalhas";
 import { mutacaoPadrinho, pedirBackgroundSync } from "@/lib/offline-fila";
@@ -271,7 +271,10 @@ export function BatalhaDetalheClient({ slug, autenticado }: Props) {
     titulo: string;
     nomes: string[];
     pessoas: Array<{ id: string; nome: string }>;
+    confrontoId: string;
+    itemId: string;
   } | null>(null);
+  const votantesAbort = useRef<AbortController | null>(null);
   const [editTitulo, setEditTitulo] = useState("");
   const [editando, setEditando] = useState(false);
   /** Rodadas passadas abertas manualmente (a atual fica sempre aberta). */
@@ -387,19 +390,65 @@ export function BatalhaDetalheClient({ slug, autenticado }: Props) {
   async function verVotantes(confronto: Confronto, itemId: string) {
     const item = itensDoConfronto(confronto).find((i) => i.id === itemId);
     if (!item) return;
-    const res = await fetch(
-      `/api/batalhas/${encodeURIComponent(slug)}/confrontos/${confronto.id}/votantes?item_id=${encodeURIComponent(item.id)}`
-    );
-    const json = await res.json();
-    if (!res.ok) {
-      toast(json.erro ?? "Erro ao listar votos.", "erro");
-      return;
+
+    votantesAbort.current?.abort();
+    const ctrl = new AbortController();
+    votantesAbort.current = ctrl;
+
+    try {
+      const res = await fetch(
+        `/api/batalhas/${encodeURIComponent(slug)}/confrontos/${confronto.id}/votantes?item_id=${encodeURIComponent(item.id)}`,
+        { cache: "no-store", signal: ctrl.signal }
+      );
+      const json = await res.json();
+      if (!res.ok) {
+        toast(json.erro ?? "Erro ao listar votos.", "erro");
+        return;
+      }
+      const pessoas = (json.votantes ?? []) as Array<{
+        id: string;
+        nome: string;
+      }>;
+      const total =
+        typeof json.total === "number" ? json.total : pessoas.length;
+
+      setVotantes({
+        titulo: item.titulo,
+        nomes: json.nomes ?? pessoas.map((p) => p.nome),
+        pessoas,
+        confrontoId: confronto.id,
+        itemId: item.id,
+      });
+
+      // Alinha o contador da UI com a listagem real do modal
+      setData((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          confrontos: prev.confrontos.map((c) => {
+            if (c.id !== confronto.id) return c;
+            const patchItem = (it: ItemView | null) =>
+              it && it.id === item.id ? { ...it, votos: total } : it;
+            const item_a = patchItem(c.item_a) ?? c.item_a;
+            const item_b = patchItem(c.item_b) ?? c.item_b;
+            const item_c = patchItem(c.item_c);
+            return {
+              ...c,
+              item_a,
+              item_b,
+              item_c,
+              total_votos:
+                item_a.votos +
+                item_b.votos +
+                (item_c?.votos ?? 0),
+            };
+          }),
+        };
+      });
+    } catch (e) {
+      if ((e as { name?: string }).name === "AbortError") return;
+      toast("Falha de rede ao listar votos.", "erro");
     }
-    setVotantes({
-      titulo: item.titulo,
-      nomes: json.nomes ?? [],
-      pessoas: json.votantes ?? [],
-    });
   }
 
   async function salvarTitulo(e: React.FormEvent) {
@@ -740,26 +789,23 @@ export function BatalhaDetalheClient({ slug, autenticado }: Props) {
             <h3 className="font-display text-xl tracking-wide">
               Votos · {votantes.titulo}
             </h3>
-            {(votantes.pessoas.length === 0 && votantes.nomes.length === 0) ? (
+            <p className="mt-1 text-xs text-cmm-muted">
+              {votantes.pessoas.length}{" "}
+              {votantes.pessoas.length === 1 ? "voto" : "votos"}
+            </p>
+            {votantes.pessoas.length === 0 ? (
               <p className="mt-3 text-sm text-cmm-muted">Nenhum voto ainda.</p>
             ) : (
               <ul className="mt-3 space-y-1 text-sm">
-                {(votantes.pessoas.length
-                  ? votantes.pessoas
-                  : votantes.nomes.map((nome) => ({ id: "", nome }))
-                ).map((p) => (
-                  <li key={p.id || p.nome}>
-                    {p.id ? (
-                      <Link
-                        href={perfilHref(p.id)}
-                        className="transition hover:text-cmm-red"
-                        onClick={() => setVotantes(null)}
-                      >
-                        {p.nome}
-                      </Link>
-                    ) : (
-                      p.nome
-                    )}
+                {votantes.pessoas.map((p) => (
+                  <li key={p.id}>
+                    <Link
+                      href={perfilHref(p.id)}
+                      className="transition hover:text-cmm-red"
+                      onClick={() => setVotantes(null)}
+                    >
+                      {p.nome}
+                    </Link>
                   </li>
                 ))}
               </ul>

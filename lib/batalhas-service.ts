@@ -586,21 +586,31 @@ export async function montarDetalhe(
   const meuVoto = new Map<string, string>();
 
   if (confrontoIds.length) {
-    const { data: votos } = await supabase
-      .from("batalha_votos")
-      .select("confronto_id, item_id, padrinho_id")
-      .in("confronto_id", confrontoIds);
-
-    for (const v of votos ?? []) {
-      let m = votosPorConfronto.get(v.confronto_id);
-      if (!m) {
-        m = new Map();
-        votosPorConfronto.set(v.confronto_id, m);
+    // Pagina para não truncar no limite padrão do PostgREST (~1000).
+    const pageSize = 1000;
+    for (let from = 0; ; from += pageSize) {
+      const { data: votos, error: erroVotos } = await supabase
+        .from("batalha_votos")
+        .select("confronto_id, item_id, padrinho_id")
+        .in("confronto_id", confrontoIds)
+        .range(from, from + pageSize - 1);
+      if (erroVotos) {
+        console.error(erroVotos);
+        break;
       }
-      m.set(v.item_id, (m.get(v.item_id) ?? 0) + 1);
-      if (padrinhoId && v.padrinho_id === padrinhoId) {
-        meuVoto.set(v.confronto_id, v.item_id);
+      if (!votos?.length) break;
+      for (const v of votos) {
+        let m = votosPorConfronto.get(v.confronto_id);
+        if (!m) {
+          m = new Map();
+          votosPorConfronto.set(v.confronto_id, m);
+        }
+        m.set(v.item_id, (m.get(v.item_id) ?? 0) + 1);
+        if (padrinhoId && v.padrinho_id === padrinhoId) {
+          meuVoto.set(v.confronto_id, v.item_id);
+        }
       }
+      if (votos.length < pageSize) break;
     }
   }
 
@@ -743,9 +753,11 @@ export async function listarVotantes(
   itemId: string
 ): Promise<Array<{ id: string; nome: string }>> {
   const supabase = getSupabase();
-  const { data, error } = await supabase
+  // Contagem e nomes na mesma base: só as linhas de voto (sem join),
+  // depois resolve os nomes — evita divergir do contador do confronto.
+  const { data: votos, error } = await supabase
     .from("batalha_votos")
-    .select("padrinho_id, padrinhos(id, nome)")
+    .select("padrinho_id")
     .eq("confronto_id", confrontoId)
     .eq("item_id", itemId);
 
@@ -754,13 +766,27 @@ export async function listarVotantes(
     throw new Error("Erro ao listar votantes.");
   }
 
-  return (data ?? [])
-    .map((r) => {
-      const p = r.padrinhos as unknown as { id?: string; nome: string } | null;
-      return {
-        id: p?.id ?? r.padrinho_id,
-        nome: p?.nome ?? "Padrinho",
-      };
-    })
+  const ids = [...new Set((votos ?? []).map((v) => String(v.padrinho_id)))];
+  if (!ids.length) return [];
+
+  const nomes = new Map<string, string>();
+  const { data: padrinhos, error: erroP } = await supabase
+    .from("padrinhos")
+    .select("id, nome")
+    .in("id", ids);
+
+  if (erroP) {
+    console.error(erroP);
+  } else {
+    for (const p of padrinhos ?? []) {
+      nomes.set(String(p.id), String(p.nome ?? "Padrinho"));
+    }
+  }
+
+  return ids
+    .map((id) => ({
+      id,
+      nome: nomes.get(id) ?? "Padrinho",
+    }))
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 }
