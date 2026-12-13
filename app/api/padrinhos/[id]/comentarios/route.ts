@@ -12,6 +12,7 @@ import {
 } from "@/lib/notificacoes";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import { resolverIdPadrinho } from "@/lib/padrinhos-perfil";
+import { notificarSeguidores, textoSeguindoMural } from "@/lib/seguir";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import {
   comentarioSchema,
@@ -190,6 +191,19 @@ export async function POST(
     });
 
     const href = `${perfilHref(alvoId)}#comentario-${data.id}`;
+    const { data: dono } = await supabase
+      .from("padrinhos")
+      .select("nome")
+      .eq("id", alvoId)
+      .maybeSingle();
+    await notificarSeguidores({
+      seguidoId: session.sub,
+      atorNome: session.nome,
+      acao: "mural",
+      texto: textoSeguindoMural(session.nome, dono?.nome ?? "um padrinho"),
+      href,
+      recursoId: `mural:${data.id}`,
+    });
     if (destinatarioResposta) {
       await criarNotificacao({
         destinatarioId: destinatarioResposta,

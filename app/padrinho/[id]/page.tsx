@@ -10,6 +10,7 @@ import { NotaTopControl } from "@/components/NotaTopControl";
 import { PadrinhoAvatar } from "@/components/PadrinhoAvatar";
 import { PerfilAlbunsNotas } from "@/components/PerfilAlbunsNotas";
 import { PerfilExtremosCompatibilidade } from "@/components/PerfilExtremosCompatibilidade";
+import { SeguirPadrinho } from "@/components/SeguirPadrinho";
 import { getSession } from "@/lib/auth";
 import {
   carregarPerfilPublico,
@@ -236,6 +237,13 @@ export default async function PadrinhoPerfilPage({ params }: PageProps) {
               >
                 Editar perfil
               </Link>
+            )}
+            {!ehDono && (
+              <SeguirPadrinho
+                alvoId={perfil.id}
+                nome={perfil.nome}
+                autenticado={Boolean(session)}
+              />
             )}
           </div>
         </div>

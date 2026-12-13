@@ -222,7 +222,8 @@ create table if not exists public.notificacoes (
       'compatibilidade',
       'top5_comum',
       'ranking_movimento',
-      'batalha_recado'
+      'batalha_recado',
+      'seguindo'
     )
   ),
   texto text not null check (char_length(texto) between 1 and 280),
@@ -318,6 +319,32 @@ grant all on public.comentarios to service_role;
 grant all on public.comentario_reacoes to service_role;
 grant all on public.notificacoes to service_role;
 grant all on public.ranking_posicoes to service_role;
+
+create table if not exists public.seguindo (
+  seguidor_id uuid not null references public.padrinhos (id) on delete cascade,
+  seguido_id uuid not null references public.padrinhos (id) on delete cascade,
+  notas boolean not null default true,
+  tops boolean not null default true,
+  comentarios_album boolean not null default true,
+  mural boolean not null default true,
+  batalha_voto boolean not null default true,
+  batalha_comentario boolean not null default true,
+  criado_em timestamptz not null default now(),
+  atualizado_em timestamptz not null default now(),
+  primary key (seguidor_id, seguido_id),
+  check (seguidor_id <> seguido_id)
+);
+
+create index if not exists seguindo_seguido_idx on public.seguindo (seguido_id);
+
+drop trigger if exists seguindo_atualizado_em on public.seguindo;
+create trigger seguindo_atualizado_em
+  before update on public.seguindo
+  for each row execute function public.set_atualizado_em();
+
+alter table public.seguindo enable row level security;
+revoke all on public.seguindo from anon, authenticated;
+grant all on public.seguindo to service_role;
 
 -- Batalhas: 24 → 12 → 6 → top 3 por votos → 1 campeão (final tripla)
 

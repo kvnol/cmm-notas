@@ -10,6 +10,10 @@ import {
   textoRecadoBatalha,
   textoRespostaBatalha,
 } from "@/lib/notificacoes";
+import {
+  notificarSeguidores,
+  textoSeguindoBatalhaComentario,
+} from "@/lib/seguir";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import {
   comentarioSchema,
@@ -198,6 +202,14 @@ export async function POST(
     });
 
     const href = `/batalhas/${batalha.slug}#comentario-${data.id}`;
+    await notificarSeguidores({
+      seguidoId: session.sub,
+      atorNome: session.nome,
+      acao: "batalha_comentario",
+      texto: textoSeguindoBatalhaComentario(session.nome, batalha.titulo),
+      href,
+      recursoId: `cbat:${data.id}`,
+    });
     if (destinatarioResposta) {
       await criarNotificacao({
         destinatarioId: destinatarioResposta,

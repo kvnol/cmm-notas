@@ -6,6 +6,10 @@ import {
   registrarVoto,
 } from "@/lib/batalhas-service";
 import { supabaseConfigured } from "@/lib/supabase";
+import {
+  notificarSeguidores,
+  textoSeguindoBatalhaVoto,
+} from "@/lib/seguir";
 import { batalhaVotoSchema } from "@/lib/validators";
 
 export const dynamic = "force-dynamic";
@@ -57,6 +61,28 @@ export async function PUT(req: Request, { params }: Ctx) {
       (await carregarBatalhaPorSlug(params.slug)) ?? batalha;
     const detalhe = await montarDetalhe(atualizada, session.sub);
     const confronto = detalhe.confrontos.find((c) => c.id === params.id);
+    const escolhido =
+      confronto?.item_a.id === parsed.data.item_id
+        ? confronto.item_a
+        : confronto?.item_b.id === parsed.data.item_id
+          ? confronto.item_b
+          : confronto?.item_c?.id === parsed.data.item_id
+            ? confronto.item_c
+            : null;
+    if (escolhido) {
+      await notificarSeguidores({
+        seguidoId: session.sub,
+        atorNome: session.nome,
+        acao: "batalha_voto",
+        texto: textoSeguindoBatalhaVoto(
+          session.nome,
+          escolhido.titulo,
+          batalha.titulo
+        ),
+        href: `/batalhas/${params.slug}`,
+        recursoId: `bvoto:${params.id}`,
+      });
+    }
 
     return NextResponse.json({ ok: true, confronto });
   } catch (e) {

@@ -17,6 +17,7 @@ export const TIPOS_NOTIFICACAO = [
   "top5_comum",
   "ranking_movimento",
   "batalha_recado",
+  "seguindo",
 ] as const;
 
 export type TipoNotificacao = (typeof TIPOS_NOTIFICACAO)[number];

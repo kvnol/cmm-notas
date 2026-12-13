@@ -17,6 +17,7 @@ import {
   prepararRedes,
 } from "@/lib/padrinhos-perfil";
 import { notificarEngajamentoTops } from "@/lib/notificacoes-engajamento";
+import { notificarSeguidores, textoSeguindoTops } from "@/lib/seguir";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import { perfilCompletoSchema } from "@/lib/validators";
 
@@ -263,21 +264,34 @@ export async function PATCH(req: Request) {
     });
 
     if (topsMudaram) {
+      const depois = {
+        top_bandas: Array.isArray(update.top_bandas)
+          ? (update.top_bandas as string[])
+          : topsAntes.top_bandas,
+        top_albuns: Array.isArray(update.top_albuns)
+          ? (update.top_albuns as string[])
+          : topsAntes.top_albuns,
+        top_musicas: Array.isArray(update.top_musicas)
+          ? (update.top_musicas as string[])
+          : topsAntes.top_musicas,
+      };
+      const mudouDeVerdade =
+        JSON.stringify(topsAntes) !== JSON.stringify(depois);
+      if (mudouDeVerdade) {
+        await notificarSeguidores({
+          seguidoId: session.sub,
+          atorNome: data.nome,
+          acao: "tops",
+          texto: textoSeguindoTops(data.nome),
+          href: `/padrinho/${perfil?.nickname || data.id}`,
+          recursoId: `tops:${data.id}`,
+        });
+      }
       await notificarEngajamentoTops({
         autorId: session.sub,
         autorNome: data.nome,
         antes: topsAntes,
-        depois: {
-          top_bandas: Array.isArray(update.top_bandas)
-            ? (update.top_bandas as string[])
-            : topsAntes.top_bandas,
-          top_albuns: Array.isArray(update.top_albuns)
-            ? (update.top_albuns as string[])
-            : topsAntes.top_albuns,
-          top_musicas: Array.isArray(update.top_musicas)
-            ? (update.top_musicas as string[])
-            : topsAntes.top_musicas,
-        },
+        depois,
       });
     }
 

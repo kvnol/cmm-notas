@@ -3,6 +3,10 @@ import { logAcao } from "@/lib/acao-log";
 import { getSession } from "@/lib/auth";
 import { criarNotificacao, textoRespostaComentario } from "@/lib/notificacoes";
 import { notificarDiscussaoAlbum } from "@/lib/notificacoes-engajamento";
+import {
+  notificarSeguidores,
+  textoSeguindoComentarioAlbum,
+} from "@/lib/seguir";
 import { carregarArvoreComentarios } from "@/lib/comentarios";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import {
@@ -181,6 +185,14 @@ export async function POST(
         recursoId: data.id,
       });
     }
+    await notificarSeguidores({
+      seguidoId: session.sub,
+      atorNome: session.nome,
+      acao: "comentarios_album",
+      texto: textoSeguindoComentarioAlbum(session.nome, rotulo),
+      href: `/album/${album.slug}#comentario-${data.id}`,
+      recursoId: `calbum:${data.id}`,
+    });
     await notificarDiscussaoAlbum({
       albumId: album.id,
       slug: album.slug,
