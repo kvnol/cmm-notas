@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { DIAS_GRACE_EXCLUSAO } from "@/lib/excluir-conta";
@@ -46,8 +47,16 @@ export function ContaExclusao() {
       <p className="text-sm text-cmm-muted">
         Ao excluir, a conta fica desativada por {DIAS_GRACE_EXCLUSAO} dias. Se
         você entrar de novo nesse período, a exclusão é cancelada e nada se
-        perde. Depois disso, perfil, notas, comentários e demais dados são
-        apagados de forma permanente.
+        perde.         Depois disso, perfil, notas, comentários e demais dados são
+        apagados de forma permanente. O que entra e o que sai está na{" "}
+        <Link href="/privacidade" className="text-cmm-red hover:text-cmm-red-hover">
+          privacidade
+        </Link>{" "}
+        e nos{" "}
+        <Link href="/termos" className="text-cmm-red hover:text-cmm-red-hover">
+          termos
+        </Link>
+        .
       </p>
 
       {!aberto ? (
