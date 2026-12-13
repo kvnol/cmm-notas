@@ -5,6 +5,7 @@ import {
   textoCurtidaComentario,
   textoNotaMenor,
   textoNotaTop,
+  textoNovoPadrinho,
   textoRecadoPerfil,
   textoRespostaComentario,
   textoRespostaMural,
@@ -29,6 +30,9 @@ describe("textos de notificação", () => {
     );
     expect(textoRespostaMural("Ana")).toBe(
       "Ana respondeu seu recado no mural"
+    );
+    expect(textoNovoPadrinho("Ana")).toBe(
+      "Ana se cadastrou no Padrinhos CMM"
     );
   });
 

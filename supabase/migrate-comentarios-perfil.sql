@@ -33,7 +33,8 @@ begin
           'comentario_curtida',
           'top_nota',
           'voto_menor',
-          'perfil_recado'
+          'perfil_recado',
+          'novo_padrinho'
         )
       );
   end if;

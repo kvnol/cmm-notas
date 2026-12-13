@@ -52,6 +52,7 @@ cp .env.example .env.local
    - notificações in-app → `supabase/migrate-notificacoes.sql`
      (se a tabela já existir: `supabase/migrate-notificacoes-voto-menor.sql`)
    - mural no perfil → `supabase/migrate-comentarios-perfil.sql`
+   - aviso de novo padrinho → `supabase/migrate-notificacoes-novo-padrinho.sql`
 6. Em **Project Settings → API**, copie:
    - **Project URL** → vai em `SUPABASE_URL`
    - **service_role** (`secret`) → vai em `SUPABASE_SERVICE_ROLE_KEY`  

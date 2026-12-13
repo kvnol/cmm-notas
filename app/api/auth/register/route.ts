@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { codigoAcessoValido, exigeCodigoAcesso } from "@/lib/access-code";
 import { logAcao } from "@/lib/acao-log";
+import { notificarCadastroNovoPadrinho } from "@/lib/notificacoes";
 import { criarSessaoResposta, ipFrom } from "@/lib/auth-helpers";
 import { checarRateLimit } from "@/lib/rate-limit";
 import { colunaSegurancaAusente } from "@/lib/seguranca";
@@ -129,6 +130,11 @@ export async function POST(req: Request) {
       resultado: "sucesso",
       detalhe: "Nova conta de padrinho",
       ator: { tipo: "padrinho", id: criado.id, nome: criado.nome },
+    });
+
+    await notificarCadastroNovoPadrinho({
+      id: criado.id,
+      nome: criado.nome,
     });
 
     return criarSessaoResposta(criado, { existe: false, criado: true });

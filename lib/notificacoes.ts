@@ -1,3 +1,4 @@
+import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import { getSupabase } from "@/lib/supabase";
 
 export const TIPOS_NOTIFICACAO = [
@@ -6,6 +7,7 @@ export const TIPOS_NOTIFICACAO = [
   "top_nota",
   "voto_menor",
   "perfil_recado",
+  "novo_padrinho",
 ] as const;
 
 export type TipoNotificacao = (typeof TIPOS_NOTIFICACAO)[number];
@@ -81,6 +83,10 @@ export function textoCurtidaMural(atorNome: string): string {
   return `${atorNome} curtiu seu recado no mural`;
 }
 
+export function textoNovoPadrinho(nome: string): string {
+  return `${nome} se cadastrou no Padrinhos CMM`;
+}
+
 export function textoNotaMenor(atorNome: string, album: string): string {
   return `${atorNome} deu uma nota menor que a sua no álbum ${album}`;
 }
@@ -128,5 +134,56 @@ export async function criarNotificacao(
     }
   } catch (e) {
     console.error("[notificacoes] falha ao criar", e);
+  }
+}
+
+/** Avisa todos os padrinhos ativos (exceto o recém-cadastrado). */
+export async function notificarCadastroNovoPadrinho(opts: {
+  id: string;
+  nome: string;
+}): Promise<void> {
+  try {
+    const supabase = getSupabase();
+    const texto = textoNovoPadrinho(opts.nome).slice(0, 280);
+    const href = perfilHref(opts.id);
+    const agora = new Date().toISOString();
+    const ids: string[] = [];
+    const pagina = 1000;
+    for (let from = 0; ; from += pagina) {
+      const { data, error } = await supabase
+        .from("padrinhos")
+        .select("id")
+        .eq("ativo", true)
+        .neq("id", opts.id)
+        .range(from, from + pagina - 1);
+      if (error) {
+        console.error("[notificacoes] listar padrinhos", error);
+        return;
+      }
+      if (!data?.length) break;
+      ids.push(...data.map((d) => d.id));
+      if (data.length < pagina) break;
+    }
+
+    const lote = 100;
+    for (let i = 0; i < ids.length; i += lote) {
+      const linhas = ids.slice(i, i + lote).map((destinatario_id) => ({
+        destinatario_id,
+        ator_id: opts.id,
+        ator_nome: opts.nome.slice(0, 80),
+        tipo: "novo_padrinho" as const,
+        texto,
+        href,
+        recurso_id: opts.id,
+        lida_em: null,
+        criado_em: agora,
+      }));
+      const { error } = await supabase.from("notificacoes").insert(linhas);
+      if (error && !colunaNotificacoesAusente(error)) {
+        console.error("[notificacoes] cadastro em lote", error);
+      }
+    }
+  } catch (e) {
+    console.error("[notificacoes] cadastro", e);
   }
 }

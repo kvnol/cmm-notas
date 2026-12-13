@@ -11,7 +11,8 @@ create table if not exists public.notificacoes (
       'comentario_curtida',
       'top_nota',
       'voto_menor',
-      'perfil_recado'
+      'perfil_recado',
+      'novo_padrinho'
     )
   ),
   texto text not null check (char_length(texto) between 1 and 280),
