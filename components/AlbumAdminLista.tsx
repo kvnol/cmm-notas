@@ -21,6 +21,59 @@ type CampoCelula =
 
 type CelulaAtiva = { slug: string; campo: CampoCelula };
 
+export type OrdemAlbumAdmin =
+  | "episodio"
+  | "titulo"
+  | "nota_podcast"
+  | "ano"
+  | "ativo"
+  | "slug"
+  | "banda"
+  | "album"
+  | "capa_url"
+  | "capa_fonte"
+  | "generos"
+  | "deezer_album_id";
+
+export type DirecaoOrdem = "asc" | "desc";
+
+function CabecalhoOrdenavel({
+  campo,
+  label,
+  ordem,
+  dir,
+  onOrdenar,
+  className = "",
+}: {
+  campo: OrdemAlbumAdmin;
+  label: string;
+  ordem: OrdemAlbumAdmin;
+  dir: DirecaoOrdem;
+  onOrdenar: (campo: OrdemAlbumAdmin) => void;
+  className?: string;
+}) {
+  const ativo = ordem === campo;
+  return (
+    <th className={`px-3 py-2 font-medium ${className}`}>
+      <button
+        type="button"
+        onClick={() => onOrdenar(campo)}
+        className={`inline-flex items-center gap-1 uppercase tracking-wide transition hover:text-cmm-red ${
+          ativo ? "text-cmm-text" : "text-cmm-muted"
+        }`}
+        aria-label={`Ordenar por ${label}${
+          ativo ? `, ${dir === "asc" ? "crescente" : "decrescente"}` : ""
+        }`}
+      >
+        {label}
+        <span className="font-normal normal-case tracking-normal" aria-hidden>
+          {ativo ? (dir === "asc" ? "↑" : "↓") : "↕"}
+        </span>
+      </button>
+    </th>
+  );
+}
+
 function rotuloNota(nota: number | string | null | undefined): string {
   if (nota == null || nota === "") return "—";
   const n = Number(nota);
@@ -221,6 +274,9 @@ export function AlbumAdminLista({
   pageSize,
   total,
   onPageChange,
+  ordem,
+  dir,
+  onOrdenar,
 }: {
   albuns: AlbumEditavel[];
   senha: string;
@@ -233,6 +289,9 @@ export function AlbumAdminLista({
   pageSize: number;
   total: number;
   onPageChange: (page: number) => void;
+  ordem: OrdemAlbumAdmin;
+  dir: DirecaoOrdem;
+  onOrdenar: (campo: OrdemAlbumAdmin) => void;
 }) {
   const [celula, setCelula] = useState<CelulaAtiva | null>(null);
   const [salvando, setSalvando] = useState(false);
@@ -342,23 +401,103 @@ export function AlbumAdminLista({
       <div className="overflow-x-auto rounded border border-cmm-border">
         <table className="w-full min-w-[72rem] border-collapse text-left text-sm">
           <thead>
-            <tr className="border-b border-cmm-border bg-cmm-bg text-[11px] uppercase tracking-wide text-cmm-muted">
-              <th className="whitespace-nowrap px-3 py-2 font-medium">Ep.</th>
-              <th className="min-w-[14rem] px-3 py-2 font-medium">Título</th>
-              <th className="whitespace-nowrap px-3 py-2 font-medium">Nota</th>
-              <th className="whitespace-nowrap px-3 py-2 font-medium">Ano</th>
-              <th className="whitespace-nowrap px-3 py-2 font-medium">Status</th>
-              <th className="min-w-[10rem] px-3 py-2 font-medium">Slug</th>
-              <th className="min-w-[8rem] px-3 py-2 font-medium">Banda</th>
-              <th className="min-w-[8rem] px-3 py-2 font-medium">Álbum</th>
-              <th className="min-w-[12rem] px-3 py-2 font-medium">Capa URL</th>
-              <th className="whitespace-nowrap px-3 py-2 font-medium">
-                Fonte capa
-              </th>
-              <th className="min-w-[10rem] px-3 py-2 font-medium">Gêneros</th>
-              <th className="whitespace-nowrap px-3 py-2 font-medium">
-                Deezer ID
-              </th>
+            <tr className="border-b border-cmm-border bg-cmm-bg text-[11px]">
+              <CabecalhoOrdenavel
+                campo="episodio"
+                label="Ep."
+                ordem={ordem}
+                dir={dir}
+                onOrdenar={onOrdenar}
+                className="whitespace-nowrap"
+              />
+              <CabecalhoOrdenavel
+                campo="titulo"
+                label="Título"
+                ordem={ordem}
+                dir={dir}
+                onOrdenar={onOrdenar}
+                className="min-w-[14rem]"
+              />
+              <CabecalhoOrdenavel
+                campo="nota_podcast"
+                label="Nota"
+                ordem={ordem}
+                dir={dir}
+                onOrdenar={onOrdenar}
+                className="whitespace-nowrap"
+              />
+              <CabecalhoOrdenavel
+                campo="ano"
+                label="Ano"
+                ordem={ordem}
+                dir={dir}
+                onOrdenar={onOrdenar}
+                className="whitespace-nowrap"
+              />
+              <CabecalhoOrdenavel
+                campo="ativo"
+                label="Status"
+                ordem={ordem}
+                dir={dir}
+                onOrdenar={onOrdenar}
+                className="whitespace-nowrap"
+              />
+              <CabecalhoOrdenavel
+                campo="slug"
+                label="Slug"
+                ordem={ordem}
+                dir={dir}
+                onOrdenar={onOrdenar}
+                className="min-w-[10rem]"
+              />
+              <CabecalhoOrdenavel
+                campo="banda"
+                label="Banda"
+                ordem={ordem}
+                dir={dir}
+                onOrdenar={onOrdenar}
+                className="min-w-[8rem]"
+              />
+              <CabecalhoOrdenavel
+                campo="album"
+                label="Álbum"
+                ordem={ordem}
+                dir={dir}
+                onOrdenar={onOrdenar}
+                className="min-w-[8rem]"
+              />
+              <CabecalhoOrdenavel
+                campo="capa_url"
+                label="Capa URL"
+                ordem={ordem}
+                dir={dir}
+                onOrdenar={onOrdenar}
+                className="min-w-[12rem]"
+              />
+              <CabecalhoOrdenavel
+                campo="capa_fonte"
+                label="Fonte capa"
+                ordem={ordem}
+                dir={dir}
+                onOrdenar={onOrdenar}
+                className="whitespace-nowrap"
+              />
+              <CabecalhoOrdenavel
+                campo="generos"
+                label="Gêneros"
+                ordem={ordem}
+                dir={dir}
+                onOrdenar={onOrdenar}
+                className="min-w-[10rem]"
+              />
+              <CabecalhoOrdenavel
+                campo="deezer_album_id"
+                label="Deezer ID"
+                ordem={ordem}
+                dir={dir}
+                onOrdenar={onOrdenar}
+                className="whitespace-nowrap"
+              />
             </tr>
           </thead>
           <tbody>

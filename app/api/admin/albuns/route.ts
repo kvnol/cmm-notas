@@ -53,13 +53,41 @@ export async function GET(req: Request) {
     const from = (page - 1) * pageSize;
     const to = from + pageSize - 1;
 
+    const ordemRaw = (searchParams.get("ordem") ?? "episodio").trim();
+    const dirRaw = (searchParams.get("dir") ?? "desc").trim().toLowerCase();
+    const colunasOrdem = new Set([
+      "episodio",
+      "titulo",
+      "banda",
+      "album",
+      "nota_podcast",
+      "ano",
+      "ativo",
+      "slug",
+      "capa_url",
+      "capa_fonte",
+      "genero",
+      "generos",
+      "deezer_album_id",
+    ]);
+    const ordem = colunasOrdem.has(ordemRaw) ? ordemRaw : "episodio";
+    const ascending = dirRaw === "asc";
+    const ordemDb =
+      ordem === "titulo" ? "banda" : ordem === "generos" ? "genero" : ordem;
+
     const supabase = getSupabase();
     let query = supabase
       .from("albuns")
       .select(CAMPOS, { count: "exact" })
-      .order("episodio", { ascending: false, nullsFirst: false })
-      .order("banda", { ascending: true })
-      .range(from, to);
+      .order(ordemDb, { ascending, nullsFirst: false });
+
+    if (ordem === "titulo") {
+      query = query.order("album", { ascending, nullsFirst: false });
+    } else if (ordemDb !== "banda") {
+      query = query.order("banda", { ascending: true });
+    }
+
+    query = query.range(from, to);
 
     if (busca.length >= 1) {
       const termo = busca.replace(/[%_,()]/g, " ");
@@ -89,6 +117,8 @@ export async function GET(req: Request) {
       total: count ?? 0,
       page,
       pageSize,
+      ordem,
+      dir: ascending ? "asc" : "desc",
     });
   } catch (e) {
     console.error(e);

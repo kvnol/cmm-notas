@@ -8,7 +8,11 @@ import {
   AlbumAdminEditor,
   type AlbumEditavel,
 } from "@/components/AlbumAdminEditor";
-import { AlbumAdminLista } from "@/components/AlbumAdminLista";
+import {
+  AlbumAdminLista,
+  type DirecaoOrdem,
+  type OrdemAlbumAdmin,
+} from "@/components/AlbumAdminLista";
 import { useToast } from "@/components/Toast";
 
 type SyncLog = {
@@ -103,6 +107,9 @@ export default function AdminPage() {
   const [listaAlbuns, setListaAlbuns] = useState<AlbumAdmin[]>([]);
   const [albunsTotal, setAlbunsTotal] = useState(0);
   const [albunsPage, setAlbunsPage] = useState(1);
+  const [albunsOrdem, setAlbunsOrdem] =
+    useState<OrdemAlbumAdmin>("episodio");
+  const [albunsDir, setAlbunsDir] = useState<DirecaoOrdem>("desc");
   const [buscandoCapa, setBuscandoCapa] = useState(false);
   const [slugEditando, setSlugEditando] = useState<string | null>(null);
   const [modalCadastrar, setModalCadastrar] = useState(false);
@@ -175,15 +182,25 @@ export default function AdminPage() {
   const carregarAlbuns = useCallback(
     async (
       secret: string,
-      opts?: { busca?: string; page?: number; silencioso?: boolean }
+      opts?: {
+        busca?: string;
+        page?: number;
+        ordem?: OrdemAlbumAdmin;
+        dir?: DirecaoOrdem;
+        silencioso?: boolean;
+      }
     ) => {
       const page = opts?.page ?? 1;
       const busca = (opts?.busca ?? "").trim();
+      const ordem = opts?.ordem ?? "episodio";
+      const dir = opts?.dir ?? "desc";
       if (!opts?.silencioso) setBuscandoCapa(true);
       try {
         const params: Record<string, string> = {
           page: String(page),
           pageSize: String(ALBUNS_PAGE_SIZE),
+          ordem,
+          dir,
           _: String(Date.now()),
         };
         if (busca) params.busca = busca;
@@ -200,6 +217,8 @@ export default function AdminPage() {
         setListaAlbuns((data.albuns ?? []) as AlbumAdmin[]);
         setAlbunsTotal(Number(data.total ?? 0));
         setAlbunsPage(Number(data.page ?? page));
+        if (data.ordem) setAlbunsOrdem(data.ordem as OrdemAlbumAdmin);
+        if (data.dir === "asc" || data.dir === "desc") setAlbunsDir(data.dir);
         setSlugEditando(null);
       } catch {
         if (!opts?.silencioso) toast("Erro de rede ao carregar álbuns.", "erro");
@@ -243,10 +262,14 @@ export default function AdminPage() {
       void carregarAlbuns(senha, {
         busca: termo,
         page: 1,
+        ordem: albunsOrdem,
+        dir: albunsDir,
         silencioso: true,
       });
     }, 280);
     return () => window.clearTimeout(timer);
+    // Ordenação muda via clique e recarrega na hora; aqui só a busca.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- evita refetch ao ordenar
   }, [buscaCapa, autenticado, senha, carregarAlbuns]);
 
   useEffect(() => {
@@ -378,7 +401,12 @@ export default function AdminPage() {
       setAba("capas");
       setBuscaCapa(album.slug);
       setAlbunsPage(1);
-      await carregarAlbuns(senha, { busca: album.slug, page: 1 });
+      await carregarAlbuns(senha, {
+        busca: album.slug,
+        page: 1,
+        ordem: albunsOrdem,
+        dir: albunsDir,
+      });
       setSlugEditando(album.slug);
     } catch {
       toast("Erro de rede ao abrir álbum.", "erro");
@@ -832,6 +860,31 @@ export default function AdminPage() {
                     void carregarAlbuns(senha, {
                       busca: buscaCapa.trim(),
                       page,
+                      ordem: albunsOrdem,
+                      dir: albunsDir,
+                    });
+                  }}
+                  ordem={albunsOrdem}
+                  dir={albunsDir}
+                  onOrdenar={(campo) => {
+                    const proximaDir: DirecaoOrdem =
+                      albunsOrdem === campo
+                        ? albunsDir === "asc"
+                          ? "desc"
+                          : "asc"
+                        : campo === "episodio" ||
+                            campo === "nota_podcast" ||
+                            campo === "ano" ||
+                            campo === "deezer_album_id"
+                          ? "desc"
+                          : "asc";
+                    setAlbunsOrdem(campo);
+                    setAlbunsDir(proximaDir);
+                    void carregarAlbuns(senha, {
+                      busca: buscaCapa.trim(),
+                      page: 1,
+                      ordem: campo,
+                      dir: proximaDir,
                     });
                   }}
                 />
@@ -1221,7 +1274,11 @@ export default function AdminPage() {
                   setSlugEditando(null);
                   setModalCadastrar(false);
                   setBuscaCapa("");
-                  void carregarAlbuns(senha, { page: 1 });
+                  void carregarAlbuns(senha, {
+                    page: 1,
+                    ordem: albunsOrdem,
+                    dir: albunsDir,
+                  });
                   void carregarStatus(senha).catch(() => undefined);
                 }}
                 onCancel={() => setModalCadastrar(false)}
