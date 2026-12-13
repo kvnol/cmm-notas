@@ -3,7 +3,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import Script from "next/script";
 import { Suspense, useEffect } from "react";
-import { gaMeasurementId, trackPageView } from "@/lib/analytics";
+import { avisarGtagPronto, gaMeasurementId, trackPageView } from "@/lib/analytics";
 
 function PageViewTracker() {
   const pathname = usePathname();
@@ -29,6 +29,7 @@ export function GoogleAnalytics() {
       <Script
         src={`https://www.googletagmanager.com/gtag/js?id=${id}`}
         strategy="afterInteractive"
+        onReady={() => avisarGtagPronto()}
       />
       <Script id="ga4-init" strategy="afterInteractive">
         {`

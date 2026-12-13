@@ -22,6 +22,7 @@ const PADRINHOS_VAZIO: RankingPadrinhos = {
   mais_notas: [],
   maiores_medias: [],
   menores_medias: [],
+  mais_seguidores: [],
 };
 
 const MEDIAS_TOPS_VAZIO: RankingMediasTops = {
@@ -263,7 +264,7 @@ function PadrinhoBlock({
   subtitulo: string;
   itens: PadrinhoRanking[];
   empty: string;
-  valor: "qtd" | "media";
+  valor: "qtd" | "media" | "seguidores";
 }) {
   const { slice, temMais, scrollRef, sentinelRef } = useInfiniteSlice(itens);
 
@@ -287,7 +288,7 @@ function PadrinhoBlock({
               </span>
               <span className="min-w-0">
                 <Link
-                  href={perfilHref(p.id)}
+                  href={perfilHref(p.id, p.nickname)}
                   className="block truncate text-sm text-cmm-text transition hover:text-cmm-red"
                 >
                   {p.nome}
@@ -295,6 +296,11 @@ function PadrinhoBlock({
                 {valor === "media" ? (
                   <span className="text-xs text-cmm-muted">
                     {p.qtd} {p.qtd === 1 ? "nota" : "notas"}
+                  </span>
+                ) : null}
+                {valor === "seguidores" ? (
+                  <span className="text-xs text-cmm-muted">
+                    {p.qtd === 1 ? "seguidor" : "seguidores"}
                   </span>
                 ) : null}
               </span>
@@ -450,6 +456,13 @@ export function RankingClient() {
             itens={padrinhos.mais_notas}
             empty="Ainda sem votos de padrinhos."
             valor="qtd"
+          />
+          <PadrinhoBlock
+            titulo="Padrinhos com mais seguidores"
+            subtitulo="Quem mais pessoas escolheram acompanhar."
+            itens={padrinhos.mais_seguidores}
+            empty="Ainda ninguém segue padrinhos."
+            valor="seguidores"
           />
           <PadrinhoBlock
             titulo="Padrinhos com maiores notas"

@@ -8,6 +8,18 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.16.1] — 2026-12-13
+
+### Corrigido
+
+- Pageviews do Google Analytics na primeira carga (o tracker não esperava o `gtag` carregar)
+
+## [1.16.0] — 2026-12-13
+
+### Adicionado
+
+- No ranking, bloco de padrinhos com mais seguidores
+
 ## [1.15.0] — 2026-12-13
 
 ### Adicionado

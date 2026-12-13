@@ -31,29 +31,66 @@ function limparParams(params?: GaParams): Record<string, string | number | boole
   return out;
 }
 
+const filaGtag: Array<() => void> = [];
+let esperaGtag: ReturnType<typeof setInterval> | null = null;
+
+function gtagDisponivel(): boolean {
+  return typeof window !== "undefined" && typeof window.gtag === "function";
+}
+
+/** O stub do gtag só existe depois do Script afterInteractive — a 1ª pageview enfileira. */
+export function avisarGtagPronto(): void {
+  if (!gtagDisponivel()) return;
+  if (esperaGtag) {
+    clearInterval(esperaGtag);
+    esperaGtag = null;
+  }
+  const pendentes = filaGtag.splice(0, filaGtag.length);
+  for (const fn of pendentes) fn();
+}
+
+function comGtag(fn: () => void): void {
+  if (gtagDisponivel()) {
+    fn();
+    return;
+  }
+  if (typeof window === "undefined") return;
+  filaGtag.push(fn);
+  if (esperaGtag) return;
+  esperaGtag = setInterval(() => {
+    if (gtagDisponivel()) avisarGtagPronto();
+  }, 80);
+  setTimeout(() => {
+    if (esperaGtag) {
+      clearInterval(esperaGtag);
+      esperaGtag = null;
+    }
+  }, 8000);
+}
+
 /** Pageview SPA (App Router). */
 export function trackPageView(path: string, title?: string) {
   const id = gaMeasurementId();
-  if (!id || typeof window === "undefined" || typeof window.gtag !== "function") {
-    return;
-  }
-  window.gtag("event", "page_view", {
-    page_path: path,
-    page_title: title ?? document.title,
-    page_location: window.location.href,
-    send_to: id,
+  if (!id || typeof window === "undefined") return;
+  comGtag(() => {
+    window.gtag?.("event", "page_view", {
+      page_path: path,
+      page_title: title ?? window.document.title,
+      page_location: window.location.href,
+      send_to: id,
+    });
   });
 }
 
 /** Evento genérico GA4. */
 export function trackEvent(name: string, params?: GaParams) {
   const id = gaMeasurementId();
-  if (!id || typeof window === "undefined" || typeof window.gtag !== "function") {
-    return;
-  }
-  window.gtag("event", name, {
-    ...limparParams(params),
-    send_to: id,
+  if (!id || typeof window === "undefined") return;
+  comGtag(() => {
+    window.gtag?.("event", name, {
+      ...limparParams(params),
+      send_to: id,
+    });
   });
 }
 
