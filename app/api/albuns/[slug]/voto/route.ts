@@ -7,6 +7,7 @@ import {
   idsComNotaMaior,
   textoNotaMenor,
 } from "@/lib/notificacoes";
+import { notificarRankingSeMudou } from "@/lib/notificacoes-engajamento";
 import { getSupabase } from "@/lib/supabase";
 import { montarUpsertVoto } from "@/lib/votos";
 import { notaSchema } from "@/lib/validators";
@@ -15,7 +16,7 @@ async function getAlbum(slug: string) {
   const supabase = getSupabase();
   const { data } = await supabase
     .from("albuns")
-    .select("id, album")
+    .select("id, album, ano, genero, generos")
     .eq("slug", slug)
     .eq("ativo", true)
     .maybeSingle();
@@ -123,6 +124,18 @@ export async function PUT(
         })
       )
     );
+
+    const generoLista = Array.isArray(album.generos)
+      ? (album.generos as string[])
+      : [];
+    await notificarRankingSeMudou({
+      albumId: album.id,
+      slug: params.slug,
+      rotulo: album.album,
+      ano: album.ano ?? null,
+      genero: generoLista[0] ?? album.genero ?? null,
+      autorId: session.sub,
+    });
 
     return NextResponse.json({ ok: true, nota: Number(data.nota) });
   } catch (e) {

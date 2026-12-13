@@ -8,6 +8,16 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.12.0] — 2026-12-13
+
+### Adicionado
+
+- Notificações de batalha (nova, rodada/encerramento, avançou/eliminado para quem votou)
+- Aviso de comentário no álbum que você já votou (no máximo a cada 8 horas por álbum)
+- Aviso de compatibilidade alta e de item em comum no Top 5
+- Aviso de movimento no ranking do ano ou do gênero (no máximo 1 por dia por recorte)
+- Migração `supabase/migrate-notificacoes-engajamento.sql`
+
 ## [1.11.0] — 2026-12-13
 
 ### Adicionado

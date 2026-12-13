@@ -11,6 +11,17 @@ import {
   textoRespostaComentario,
   textoRespostaMural,
 } from "@/lib/notificacoes";
+import {
+  textoBatalhaEliminado,
+  textoBatalhaEncerrada,
+  textoBatalhaNova,
+  textoBatalhaRodada,
+  textoBatalhaVenceu,
+  textoCompatibilidade,
+  textoDiscussaoAlbum,
+  textoRanking,
+  textoTop5Comum,
+} from "@/lib/notificacoes-engajamento";
 
 describe("textos de notificação", () => {
   it("monta mensagens concretas sem dados sigilosos", () => {
@@ -37,6 +48,34 @@ describe("textos de notificação", () => {
     );
     expect(textoNovoAlbum("Slayer", "Reign in Blood")).toBe(
       "Novo álbum no catálogo: Slayer — Reign in Blood"
+    );
+    expect(textoBatalhaNova("Thrash clássico")).toBe(
+      "Nova batalha no ar: Thrash clássico"
+    );
+    expect(textoBatalhaRodada("Thrash clássico", 2)).toMatch(/Thrash clássico/);
+    expect(textoBatalhaEncerrada("Thrash clássico", "Reign in Blood")).toBe(
+      "A batalha Thrash clássico encerrou. Campeão: Reign in Blood"
+    );
+    expect(textoBatalhaVenceu("Reign in Blood", "Thrash clássico")).toBe(
+      "Reign in Blood avançou na batalha Thrash clássico"
+    );
+    expect(textoBatalhaEliminado("South of Heaven", "Thrash clássico")).toBe(
+      "South of Heaven foi eliminado na batalha Thrash clássico"
+    );
+    expect(textoDiscussaoAlbum("Ana", "Slayer — Reign in Blood")).toBe(
+      "Ana comentou em Slayer — Reign in Blood, que você já votou"
+    );
+    expect(textoCompatibilidade("Ana", 72)).toBe(
+      "Ana combinou 72% com você"
+    );
+    expect(textoTop5Comum("Ana", "Slayer", "bandas")).toBe(
+      "Ana colocou Slayer no Top 5 de bandas (você também tem)"
+    );
+    expect(textoRanking("Reign in Blood", "de 1986", 4, 2)).toBe(
+      "Reign in Blood subiu no ranking de 1986 (4º → 2º)"
+    );
+    expect(textoRanking("Reign in Blood", "de 1986", 2, 5)).toBe(
+      "Reign in Blood desceu no ranking de 1986 (2º → 5º)"
     );
   });
 

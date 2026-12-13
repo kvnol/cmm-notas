@@ -16,6 +16,7 @@ import {
   normalizarNickname,
   prepararRedes,
 } from "@/lib/padrinhos-perfil";
+import { notificarEngajamentoTops } from "@/lib/notificacoes-engajamento";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import { perfilCompletoSchema } from "@/lib/validators";
 
@@ -148,6 +149,29 @@ export async function PATCH(req: Request) {
     }
 
     const supabase = getSupabase();
+    const topsMudaram = !!(
+      update.top_bandas ||
+      update.top_albuns ||
+      update.top_musicas
+    );
+    let topsAntes = {
+      top_bandas: [] as string[],
+      top_albuns: [] as string[],
+      top_musicas: [] as string[],
+    };
+    if (topsMudaram) {
+      const atual = await supabase
+        .from("padrinhos")
+        .select("top_bandas, top_albuns, top_musicas")
+        .eq("id", session.sub)
+        .maybeSingle();
+      topsAntes = {
+        top_bandas: limparTopLista(atual.data?.top_bandas),
+        top_albuns: limparTopLista(atual.data?.top_albuns),
+        top_musicas: limparTopLista(atual.data?.top_musicas),
+      };
+    }
+
     let { data, error } = await supabase
       .from("padrinhos")
       .update(update)
@@ -234,13 +258,28 @@ export async function PATCH(req: Request) {
       meta: {
         nickname: !!update.nickname,
         foto: update.foto_url !== undefined,
-        tops: !!(
-          update.top_bandas ||
-          update.top_albuns ||
-          update.top_musicas
-        ),
+        tops: topsMudaram,
       },
     });
+
+    if (topsMudaram) {
+      await notificarEngajamentoTops({
+        autorId: session.sub,
+        autorNome: data.nome,
+        antes: topsAntes,
+        depois: {
+          top_bandas: Array.isArray(update.top_bandas)
+            ? (update.top_bandas as string[])
+            : topsAntes.top_bandas,
+          top_albuns: Array.isArray(update.top_albuns)
+            ? (update.top_albuns as string[])
+            : topsAntes.top_albuns,
+          top_musicas: Array.isArray(update.top_musicas)
+            ? (update.top_musicas as string[])
+            : topsAntes.top_musicas,
+        },
+      });
+    }
 
     const res = NextResponse.json({ ok: true, perfil });
     setSessionCookie(res, token);

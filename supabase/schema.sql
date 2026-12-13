@@ -214,7 +214,14 @@ create table if not exists public.notificacoes (
       'voto_menor',
       'perfil_recado',
       'novo_padrinho',
-      'novo_album'
+      'novo_album',
+      'batalha_nova',
+      'batalha_rodada',
+      'batalha_resultado',
+      'album_discussao',
+      'compatibilidade',
+      'top5_comum',
+      'ranking_movimento'
     )
   ),
   texto text not null check (char_length(texto) between 1 and 280),
@@ -227,6 +234,17 @@ create table if not exists public.notificacoes (
 
 create index if not exists notificacoes_destinatario_idx
   on public.notificacoes (destinatario_id, criado_em desc);
+
+create table if not exists public.ranking_posicoes (
+  recorte text not null,
+  album_id uuid not null references public.albuns (id) on delete cascade,
+  posicao int not null check (posicao > 0),
+  atualizado_em timestamptz not null default now(),
+  primary key (recorte, album_id)
+);
+
+create index if not exists ranking_posicoes_album_idx
+  on public.ranking_posicoes (album_id);
 
 -- Rate limit simples para login (opcional; app também usa memória)
 create table if not exists public.login_rate_limit (
@@ -273,6 +291,7 @@ alter table public.login_rate_limit enable row level security;
 alter table public.comentarios enable row level security;
 alter table public.comentario_reacoes enable row level security;
 alter table public.notificacoes enable row level security;
+alter table public.ranking_posicoes enable row level security;
 
 -- Revoga acesso anônimo/authenticated nas tabelas (service_role bypassa RLS)
 revoke all on public.albuns from anon, authenticated;
@@ -285,6 +304,7 @@ revoke all on public.albuns_com_stats from anon, authenticated;
 revoke all on public.comentarios from anon, authenticated;
 revoke all on public.comentario_reacoes from anon, authenticated;
 revoke all on public.notificacoes from anon, authenticated;
+revoke all on public.ranking_posicoes from anon, authenticated;
 
 grant all on public.albuns to service_role;
 grant all on public.padrinhos to service_role;
@@ -296,6 +316,7 @@ grant select on public.albuns_com_stats to service_role;
 grant all on public.comentarios to service_role;
 grant all on public.comentario_reacoes to service_role;
 grant all on public.notificacoes to service_role;
+grant all on public.ranking_posicoes to service_role;
 
 -- Batalhas: 24 → 12 → 6 → top 3 por votos → 1 campeão (final tripla)
 

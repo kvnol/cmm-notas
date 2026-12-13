@@ -9,6 +9,13 @@ export const TIPOS_NOTIFICACAO = [
   "perfil_recado",
   "novo_padrinho",
   "novo_album",
+  "batalha_nova",
+  "batalha_rodada",
+  "batalha_resultado",
+  "album_discussao",
+  "compatibilidade",
+  "top5_comum",
+  "ranking_movimento",
 ] as const;
 
 export type TipoNotificacao = (typeof TIPOS_NOTIFICACAO)[number];
@@ -41,6 +48,32 @@ export function colunaNotificacoesAusente(
     return /notificacoes/i.test(mensagem);
   }
   return /notificacoes|relation.*notificacoes.*does not exist/i.test(mensagem);
+}
+
+export async function jaNotificouRecentemente(opts: {
+  destinatarioId: string;
+  tipo: TipoNotificacao;
+  recursoId: string;
+  horas: number;
+}): Promise<boolean> {
+  try {
+    const desde = new Date(Date.now() - opts.horas * 3600 * 1000).toISOString();
+    const { data, error } = await getSupabase()
+      .from("notificacoes")
+      .select("id")
+      .eq("destinatario_id", opts.destinatarioId)
+      .eq("tipo", opts.tipo)
+      .eq("recurso_id", opts.recursoId)
+      .gte("criado_em", desde)
+      .limit(1);
+    if (error) {
+      if (!colunaNotificacoesAusente(error)) console.error(error);
+      return false;
+    }
+    return Boolean(data?.length);
+  } catch {
+    return false;
+  }
 }
 
 export function rotuloTipoTop(tipo: string): string {
@@ -165,7 +198,7 @@ async function idsPadrinhosAtivos(excetoId?: string): Promise<string[]> {
   return ids;
 }
 
-async function notificarTodosPadrinhos(opts: {
+export async function notificarTodosPadrinhos(opts: {
   tipo: TipoNotificacao;
   texto: string;
   href: string;

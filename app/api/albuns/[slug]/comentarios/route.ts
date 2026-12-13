@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { logAcao } from "@/lib/acao-log";
 import { getSession } from "@/lib/auth";
 import { criarNotificacao, textoRespostaComentario } from "@/lib/notificacoes";
+import { notificarDiscussaoAlbum } from "@/lib/notificacoes-engajamento";
 import { carregarArvoreComentarios } from "@/lib/comentarios";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import {
@@ -168,8 +169,8 @@ export async function POST(
       meta: { comentario_id: data.id },
     });
 
+    const rotulo = `${album.banda} — ${album.album}`;
     if (destinatarioResposta) {
-      const rotulo = `${album.banda} — ${album.album}`;
       await criarNotificacao({
         destinatarioId: destinatarioResposta,
         atorId: session.sub,
@@ -180,6 +181,15 @@ export async function POST(
         recursoId: data.id,
       });
     }
+    await notificarDiscussaoAlbum({
+      albumId: album.id,
+      slug: album.slug,
+      rotulo,
+      autorId: session.sub,
+      autorNome: session.nome,
+      comentarioId: data.id,
+      excetoIds: destinatarioResposta ? [destinatarioResposta] : [],
+    });
 
     return NextResponse.json({
       ok: true,

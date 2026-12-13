@@ -10,6 +10,11 @@ import {
   slugDeTitulo,
   type Rodada,
 } from "@/lib/batalhas";
+import {
+  notificarBatalhaNova,
+  notificarBatalhaResultados,
+  notificarBatalhaRodada,
+} from "@/lib/notificacoes-engajamento";
 import { getSupabase } from "@/lib/supabase";
 
 export type BatalhaRow = {
@@ -172,7 +177,13 @@ export async function criarBatalha(opts: {
     throw new Error("Não foi possível montar os confrontos.");
   }
 
-  return batalha as BatalhaRow;
+  const criada = batalha as BatalhaRow;
+  await notificarBatalhaNova({
+    slug: criada.slug,
+    titulo: criada.titulo,
+    criadorId: criada.criador_id,
+  });
+  return criada;
 }
 
 async function contarVotosConfronto(
@@ -216,7 +227,34 @@ async function contarVotosTotaisBatalha(
   return map;
 }
 
-async function fecharRodadaAtual(batalha: BatalhaRow): Promise<string[]> {
+type FechamentoRodada = {
+  vencedores: string[];
+  novos: Array<{
+    confrontoId: string;
+    vencedorId: string;
+    candidatos: string[];
+    titulos: Record<string, string>;
+  }>;
+};
+
+async function mapaTitulosItens(
+  ids: string[]
+): Promise<Record<string, string>> {
+  if (!ids.length) return {};
+  const { data } = await getSupabase()
+    .from("batalha_itens")
+    .select("id, titulo")
+    .in("id", ids);
+  const map: Record<string, string> = {};
+  for (const row of data ?? []) {
+    map[row.id] = row.titulo;
+  }
+  return map;
+}
+
+async function fecharRodadaAtual(
+  batalha: BatalhaRow
+): Promise<FechamentoRodada> {
   const supabase = getSupabase();
   const { data: confrontos, error } = await supabase
     .from("batalha_confrontos")
@@ -232,6 +270,7 @@ async function fecharRodadaAtual(batalha: BatalhaRow): Promise<string[]> {
   const totais = await contarVotosTotaisBatalha(batalha.id);
 
   const vencedores: string[] = [];
+  const novos: FechamentoRodada["novos"] = [];
   for (const c of confrontos as ConfrontoRow[]) {
     if (c.vencedor_id) {
       vencedores.push(c.vencedor_id);
@@ -252,8 +291,42 @@ async function fecharRodadaAtual(batalha: BatalhaRow): Promise<string[]> {
       throw new Error("Erro ao definir vencedor.");
     }
     vencedores.push(vencedor);
+    const candidatos = candidatosDoConfronto(c);
+    novos.push({
+      confrontoId: c.id,
+      vencedorId: vencedor,
+      candidatos,
+      titulos: await mapaTitulosItens(candidatos),
+    });
   }
-  return vencedores;
+  return { vencedores, novos };
+}
+
+async function avisarFechamentoRodada(
+  batalha: BatalhaRow,
+  fechamento: FechamentoRodada,
+  opts: { encerrada: boolean; rodadaAberta?: number }
+): Promise<void> {
+  if (!fechamento.novos.length) return;
+  await notificarBatalhaResultados({
+    slug: batalha.slug,
+    titulo: batalha.titulo,
+    criadorId: batalha.criador_id,
+    confrontos: fechamento.novos,
+  });
+  let campeao: string | undefined;
+  if (opts.encerrada && fechamento.vencedores.length === 1) {
+    const titulos = await mapaTitulosItens(fechamento.vencedores);
+    campeao = titulos[fechamento.vencedores[0]];
+  }
+  await notificarBatalhaRodada({
+    slug: batalha.slug,
+    titulo: batalha.titulo,
+    criadorId: batalha.criador_id,
+    rodada: opts.rodadaAberta ?? batalha.rodada_atual,
+    encerrada: opts.encerrada,
+    campeao,
+  });
 }
 
 async function abrirProximaRodada(
@@ -361,13 +434,22 @@ export async function adiantarRodada(
     throw new Error("Esta batalha já encerrou.");
   }
 
-  const vencedores = await fecharRodadaAtual(atual);
+  const fechamento = await fecharRodadaAtual(atual);
 
   if (atual.rodada_atual >= TOTAL_RODADAS) {
-    return encerrarBatalha(atual);
+    const encerrada = await encerrarBatalha(atual);
+    await avisarFechamentoRodada(atual, fechamento, { encerrada: true });
+    return encerrada;
   }
 
-  return abrirProximaRodada(atual, vencedores, { inicioImediato: true });
+  const proxima = await abrirProximaRodada(atual, fechamento.vencedores, {
+    inicioImediato: true,
+  });
+  await avisarFechamentoRodada(atual, fechamento, {
+    encerrada: false,
+    rodadaAberta: proxima.rodada_atual,
+  });
+  return proxima;
 }
 
 async function encerrarBatalha(batalha: BatalhaRow): Promise<BatalhaRow> {
@@ -399,14 +481,21 @@ export async function garantirAvanco(batalha: BatalhaRow): Promise<BatalhaRow> {
 
     if (agora < fimRodada && agora < fimGeral) break;
 
-    const vencedores = await fecharRodadaAtual(atual);
+    const fechamento = await fecharRodadaAtual(atual);
 
     if (atual.rodada_atual >= TOTAL_RODADAS || agora >= fimGeral) {
-      atual = await encerrarBatalha(atual);
+      const encerrada = await encerrarBatalha(atual);
+      await avisarFechamentoRodada(atual, fechamento, { encerrada: true });
+      atual = encerrada;
       break;
     }
 
-    atual = await abrirProximaRodada(atual, vencedores);
+    const anterior = atual;
+    atual = await abrirProximaRodada(atual, fechamento.vencedores);
+    await avisarFechamentoRodada(anterior, fechamento, {
+      encerrada: false,
+      rodadaAberta: atual.rodada_atual,
+    });
 
     // Evita loop infinito se relógio/dados inconsistentes
     const { data: fresh } = await supabase

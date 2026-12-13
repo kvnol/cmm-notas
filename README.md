@@ -54,6 +54,7 @@ cp .env.example .env.local
    - mural no perfil → `supabase/migrate-comentarios-perfil.sql`
    - aviso de novo padrinho → `supabase/migrate-notificacoes-novo-padrinho.sql`
    - aviso de novo álbum → `supabase/migrate-notificacoes-novo-album.sql`
+   - avisos de batalha, discussão, compatibilidade e ranking → `supabase/migrate-notificacoes-engajamento.sql`
 6. Em **Project Settings → API**, copie:
    - **Project URL** → vai em `SUPABASE_URL`
    - **service_role** (`secret`) → vai em `SUPABASE_SERVICE_ROLE_KEY`  
