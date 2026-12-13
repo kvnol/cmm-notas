@@ -8,6 +8,17 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.7.0] — 2026-12-13
+
+Notificações in-app no header.
+
+### Adicionado
+
+- Sino no header (ao lado da conta) com lista de notificações e badge de não lidas
+- Aviso quando alguém responde ou curte um comentário seu
+- Aviso quando alguém dá nota em um top do seu perfil
+- Migração `supabase/migrate-notificacoes.sql`
+
 ## [1.6.0] — 2026-12-13
 
 Ordenação das notas no perfil público.
@@ -109,6 +120,7 @@ MVP em produção: catálogo dos padrinhos.
 
 - Refetch, scroll de loading, match de capas, cores do card, cache-control, títulos
 
+[1.7.0]: https://padrinhoscmm.com.br/
 [1.6.0]: https://padrinhoscmm.com.br/
 [1.5.0]: https://padrinhoscmm.com.br/
 [1.4.0]: https://padrinhoscmm.com.br/

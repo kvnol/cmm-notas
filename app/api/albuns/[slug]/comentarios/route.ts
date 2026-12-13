@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { logAcao } from "@/lib/acao-log";
 import { getSession } from "@/lib/auth";
+import { criarNotificacao, textoRespostaComentario } from "@/lib/notificacoes";
 import {
   montarArvoreComentarios,
   type ComentarioRow,
@@ -13,15 +14,15 @@ import {
 
 export const dynamic = "force-dynamic";
 
-async function getAlbumId(slug: string) {
+async function getAlbum(slug: string) {
   const supabase = getSupabase();
   const { data } = await supabase
     .from("albuns")
-    .select("id")
+    .select("id, banda, album, slug")
     .eq("slug", slug)
     .eq("ativo", true)
     .maybeSingle();
-  return data?.id ?? null;
+  return data;
 }
 
 export async function GET(
@@ -44,8 +45,8 @@ export async function GET(
       );
     }
 
-    const albumId = await getAlbumId(params.slug);
-    if (!albumId) {
+    const album = await getAlbum(params.slug);
+    if (!album) {
       return NextResponse.json(
         { erro: "Álbum não encontrado." },
         { status: 404 }
@@ -58,7 +59,7 @@ export async function GET(
       .select(
         "id, album_id, padrinho_id, parent_id, texto, sessao_jti, criado_em, atualizado_em, editado, padrinhos(nome)"
       )
-      .eq("album_id", albumId);
+      .eq("album_id", album.id);
 
     if (error) {
       console.error(error);
@@ -137,8 +138,8 @@ export async function POST(
       );
     }
 
-    const albumId = await getAlbumId(params.slug);
-    if (!albumId) {
+    const album = await getAlbum(params.slug);
+    if (!album) {
       return NextResponse.json(
         { erro: "Álbum não encontrado." },
         { status: 404 }
@@ -147,20 +148,22 @@ export async function POST(
 
     const supabase = getSupabase();
     let parentId = parsed.data.parent_id ?? null;
+    let destinatarioResposta: string | null = null;
 
     if (parentId) {
       const { data: parent } = await supabase
         .from("comentarios")
-        .select("id, album_id, parent_id")
+        .select("id, album_id, parent_id, padrinho_id")
         .eq("id", parentId)
         .maybeSingle();
 
-      if (!parent || parent.album_id !== albumId) {
+      if (!parent || parent.album_id !== album.id) {
         return NextResponse.json(
           { erro: "Comentário pai inválido." },
           { status: 400 }
         );
       }
+      destinatarioResposta = parent.padrinho_id;
       // Flatten: resposta a uma resposta fica no mesmo nível do pai raiz
       if (parent.parent_id) parentId = parent.parent_id;
     }
@@ -168,7 +171,7 @@ export async function POST(
     const { data, error } = await supabase
       .from("comentarios")
       .insert({
-        album_id: albumId,
+        album_id: album.id,
         padrinho_id: session.sub,
         parent_id: parentId,
         texto: parsed.data.texto.trim(),
@@ -205,6 +208,19 @@ export async function POST(
       alvo: { tipo: "album", rotulo: params.slug },
       meta: { comentario_id: data.id },
     });
+
+    if (destinatarioResposta) {
+      const rotulo = `${album.banda} — ${album.album}`;
+      await criarNotificacao({
+        destinatarioId: destinatarioResposta,
+        atorId: session.sub,
+        atorNome: session.nome,
+        tipo: "comentario_resposta",
+        texto: textoRespostaComentario(session.nome, rotulo),
+        href: `/album/${album.slug}#comentario-${data.id}`,
+        recursoId: data.id,
+      });
+    }
 
     return NextResponse.json({
       ok: true,

@@ -1,6 +1,8 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
+import { criarNotificacao, textoNotaTop } from "@/lib/notificacoes";
+import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import {
   carregarPerfilPublico,
   resolverIdPadrinho,
@@ -165,6 +167,17 @@ export async function PUT(
 
     revalidatePath(`/padrinho/${alvoId}`);
     if (alvo.nickname) revalidatePath(`/padrinho/${alvo.nickname}`);
+
+    await criarNotificacao({
+      destinatarioId: alvoId,
+      atorId: session.sub,
+      atorNome: session.nome,
+      tipo: "top_nota",
+      texto: textoNotaTop(session.nome, Number(data.nota), tipo),
+      href: perfilHref(alvoId, alvo.nickname),
+      recursoId: `${alvoId}:${tipo}`,
+    });
+
     return NextResponse.json({ ok: true, nota: Number(data.nota) });
   } catch (e) {
     console.error(e);

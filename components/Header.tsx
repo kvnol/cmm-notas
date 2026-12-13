@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import { trackNavClick } from "@/lib/analytics";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import { useAuthModal } from "./AuthProvider";
+import { HeaderNotificacoes } from "./HeaderNotificacoes";
 import { useInstalarApp } from "./InstalarApp";
 import { useToast } from "./Toast";
 
@@ -333,36 +334,40 @@ export function Header({ padrinho }: Props) {
               {item.label}
             </Link>
           ))}
+          {conta && <HeaderNotificacoes />}
           {blocoConta}
         </div>
 
-        <button
-          type="button"
-          className="inline-flex h-10 w-10 items-center justify-center rounded border border-cmm-border text-cmm-text md:hidden"
-          aria-label={drawerAberto ? "Fechar menu" : "Abrir menu"}
-          aria-expanded={drawerAberto}
-          aria-controls="menu-mobile"
-          onClick={() => setDrawerAberto((v) => !v)}
-        >
-          <span className="sr-only">Menu</span>
-          <span className="flex w-5 flex-col gap-1.5" aria-hidden>
-            <span
-              className={`h-0.5 w-full bg-current transition ${
-                drawerAberto ? "translate-y-2 rotate-45" : ""
-              }`}
-            />
-            <span
-              className={`h-0.5 w-full bg-current transition ${
-                drawerAberto ? "opacity-0" : ""
-              }`}
-            />
-            <span
-              className={`h-0.5 w-full bg-current transition ${
-                drawerAberto ? "-translate-y-2 -rotate-45" : ""
-              }`}
-            />
-          </span>
-        </button>
+        <div className="flex items-center gap-2 md:hidden">
+          {conta && <HeaderNotificacoes />}
+          <button
+            type="button"
+            className="inline-flex h-10 w-10 items-center justify-center rounded border border-cmm-border text-cmm-text"
+            aria-label={drawerAberto ? "Fechar menu" : "Abrir menu"}
+            aria-expanded={drawerAberto}
+            aria-controls="menu-mobile"
+            onClick={() => setDrawerAberto((v) => !v)}
+          >
+            <span className="sr-only">Menu</span>
+            <span className="flex w-5 flex-col gap-1.5" aria-hidden>
+              <span
+                className={`h-0.5 w-full bg-current transition ${
+                  drawerAberto ? "translate-y-2 rotate-45" : ""
+                }`}
+              />
+              <span
+                className={`h-0.5 w-full bg-current transition ${
+                  drawerAberto ? "opacity-0" : ""
+                }`}
+              />
+              <span
+                className={`h-0.5 w-full bg-current transition ${
+                  drawerAberto ? "-translate-y-2 -rotate-45" : ""
+                }`}
+              />
+            </span>
+          </button>
+        </div>
       </div>
 
       {montado &&

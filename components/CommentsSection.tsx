@@ -397,7 +397,10 @@ function CommentItem({
   }
 
   return (
-    <li className={`${profundidade > 0 ? "ml-6 border-l border-cmm-border pl-4 sm:ml-10" : ""}`}>
+    <li
+      id={`comentario-${local.id}`}
+      className={`${profundidade > 0 ? "ml-6 border-l border-cmm-border pl-4 sm:ml-10" : ""} scroll-mt-20`}
+    >
       <div className="flex gap-3 py-3">
         <VoteArrows
           likes={local.likes}
@@ -531,6 +534,14 @@ export function CommentsSection({ slug, autenticado }: Props) {
   useEffect(() => {
     void carregar();
   }, [carregar]);
+
+  useEffect(() => {
+    if (carregando) return;
+    const hash = window.location.hash.replace(/^#/, "");
+    if (!hash.startsWith("comentario-")) return;
+    const el = document.getElementById(hash);
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [carregando, comentarios]);
 
   useEffect(() => {
     function onSynced() {

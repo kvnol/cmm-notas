@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
+import { criarNotificacao, textoCurtidaComentario } from "@/lib/notificacoes";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import { comentarioReacaoSchema } from "@/lib/validators";
 
@@ -35,7 +36,7 @@ export async function PUT(
     const supabase = getSupabase();
     const { data: comentario } = await supabase
       .from("comentarios")
-      .select("id")
+      .select("id, padrinho_id, albuns(slug, banda, album)")
       .eq("id", params.id)
       .maybeSingle();
 
@@ -81,6 +82,30 @@ export async function PUT(
     for (const r of reacoes ?? []) {
       if (r.valor === 1) likes += 1;
       else if (r.valor === -1) dislikes += 1;
+    }
+
+    if (parsed.data.valor === 1 && comentario.padrinho_id) {
+      const albumJoin = comentario.albuns as
+        | { slug?: string; banda?: string; album?: string }
+        | { slug?: string; banda?: string; album?: string }[]
+        | null;
+      const album = Array.isArray(albumJoin) ? albumJoin[0] : albumJoin;
+      const slug = album?.slug;
+      const rotulo =
+        album?.banda && album?.album
+          ? `${album.banda} — ${album.album}`
+          : "um álbum";
+      if (slug) {
+        await criarNotificacao({
+          destinatarioId: comentario.padrinho_id,
+          atorId: session.sub,
+          atorNome: session.nome,
+          tipo: "comentario_curtida",
+          texto: textoCurtidaComentario(session.nome, rotulo),
+          href: `/album/${slug}#comentario-${comentario.id}`,
+          recursoId: comentario.id,
+        });
+      }
     }
 
     return NextResponse.json({
