@@ -140,7 +140,7 @@ export async function carregarArvoreComentarios(opts: {
   const { data: rows, error } = await supabase
     .from("comentarios")
     .select(
-      "id, album_id, padrinho_id, parent_id, texto, sessao_jti, criado_em, atualizado_em, editado, padrinhos(nome)"
+      "id, album_id, padrinho_id, parent_id, texto, sessao_jti, criado_em, atualizado_em, editado, padrinhos!padrinho_id(nome)"
     )
     .eq(opts.campo, opts.alvoId);
 

@@ -8,6 +8,12 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.9.1] — 2026-12-13
+
+### Corrigido
+
+- Mural do perfil: listagem quebrava porque o comentário aponta para o autor e para o dono do perfil (join explícito em `padrinho_id`)
+
 ## [1.9.0] — 2026-12-13
 
 ### Adicionado
@@ -135,6 +141,7 @@ MVP em produção: catálogo dos padrinhos.
 
 - Refetch, scroll de loading, match de capas, cores do card, cache-control, títulos
 
+[1.9.1]: https://padrinhoscmm.com.br/
 [1.9.0]: https://padrinhoscmm.com.br/
 [1.8.0]: https://padrinhoscmm.com.br/
 [1.7.0]: https://padrinhoscmm.com.br/
