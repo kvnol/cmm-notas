@@ -3,16 +3,114 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Notificacao } from "@/lib/notificacoes";
 
 const MQ_COMPACTA = "(max-width: 559px)";
+
+function PainelNotificacoes({
+  itens,
+  naoLidas,
+  compacta,
+  onFechar,
+  onMarcar,
+}: {
+  itens: Notificacao[];
+  naoLidas: number;
+  compacta: boolean;
+  onFechar: () => void;
+  onMarcar: (id?: string, todas?: boolean) => void;
+}) {
+  return (
+    <div
+      className={
+        compacta
+          ? "fixed inset-0 z-[70] flex flex-col overflow-hidden bg-cmm-card"
+          : "absolute right-0 z-50 mt-2 flex w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-lg border border-cmm-border bg-cmm-card shadow-red-glow"
+      }
+      role="dialog"
+      aria-label="Lista de notificações"
+      aria-modal={compacta ? true : undefined}
+    >
+      <div
+        className={`flex shrink-0 items-center justify-between gap-2 border-b border-cmm-border ${
+          compacta ? "px-4 py-3" : "px-3 py-2"
+        }`}
+      >
+        <p className="text-sm font-medium">Notificações</p>
+        <div className="flex items-center gap-3">
+          {naoLidas > 0 && (
+            <button
+              type="button"
+              onClick={() => onMarcar(undefined, true)}
+              className="text-xs text-cmm-muted hover:text-cmm-red"
+            >
+              Marcar todas como lidas
+            </button>
+          )}
+          {compacta && (
+            <button
+              type="button"
+              onClick={onFechar}
+              className="text-sm text-cmm-muted hover:text-cmm-red"
+              aria-label="Fechar notificações"
+            >
+              Fechar
+            </button>
+          )}
+        </div>
+      </div>
+      {itens.length === 0 ? (
+        <p
+          className={`px-3 py-6 text-center text-sm text-cmm-muted ${
+            compacta ? "flex-1 px-4" : ""
+          }`}
+        >
+          Nada por aqui ainda.
+        </p>
+      ) : (
+        <ul
+          className={`overflow-y-auto overscroll-contain ${
+            compacta ? "min-h-0 flex-1" : "max-h-80"
+          }`}
+        >
+          {itens.map((n) => (
+            <li key={n.id} className={n.lida ? "" : "bg-cmm-bg/80"}>
+              <Link
+                href={n.href}
+                onClick={() => {
+                  onFechar();
+                  if (!n.lida) onMarcar(n.id);
+                }}
+                className={`block text-sm hover:bg-cmm-bg ${
+                  compacta ? "px-4 py-3" : "px-3 py-2.5"
+                }`}
+              >
+                <p className="break-words text-cmm-text">{n.texto}</p>
+                <time
+                  className="mt-0.5 block text-[11px] text-cmm-muted"
+                  dateTime={n.criado_em}
+                >
+                  {new Date(n.criado_em).toLocaleString("pt-BR")}
+                </time>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 export function HeaderNotificacoes() {
   const pathname = usePathname();
   const [aberto, setAberto] = useState(false);
   const [itens, setItens] = useState<Notificacao[]>([]);
   const [naoLidas, setNaoLidas] = useState(0);
+  const [compacta, setCompacta] = useState(false);
+  const [montado, setMontado] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
+  const painelCompacto = useRef<HTMLDivElement>(null);
 
   const carregar = useCallback(async () => {
     try {
@@ -32,6 +130,17 @@ export function HeaderNotificacoes() {
   }, []);
 
   useEffect(() => {
+    setMontado(true);
+    const mq = window.matchMedia(MQ_COMPACTA);
+    setCompacta(mq.matches);
+    function onChange() {
+      setCompacta(mq.matches);
+    }
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
     void carregar();
   }, [carregar, pathname]);
 
@@ -41,38 +150,33 @@ export function HeaderNotificacoes() {
   }, [carregar]);
 
   useEffect(() => {
-    function fora(e: MouseEvent) {
-      if (!caixa.current?.contains(e.target as Node)) setAberto(false);
-    }
-    document.addEventListener("mousedown", fora);
-    return () => document.removeEventListener("mousedown", fora);
-  }, []);
-
-  useEffect(() => {
     if (!aberto) return;
+
+    function fora(e: MouseEvent) {
+      const alvo = e.target as Node;
+      if (caixa.current?.contains(alvo)) return;
+      if (painelCompacto.current?.contains(alvo)) return;
+      setAberto(false);
+    }
 
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") setAberto(false);
     }
+
+    document.addEventListener("mousedown", fora);
     window.addEventListener("keydown", onKey);
 
-    const mq = window.matchMedia(MQ_COMPACTA);
     const anterior = document.body.style.overflow;
-    if (mq.matches) {
+    if (compacta) {
       document.body.style.overflow = "hidden";
     }
 
-    function onResize() {
-      document.body.style.overflow = mq.matches && aberto ? "hidden" : anterior;
-    }
-    mq.addEventListener("change", onResize);
-
     return () => {
       document.body.style.overflow = anterior;
+      document.removeEventListener("mousedown", fora);
       window.removeEventListener("keydown", onKey);
-      mq.removeEventListener("change", onResize);
     };
-  }, [aberto]);
+  }, [aberto, compacta]);
 
   async function marcar(id?: string, todas = false) {
     try {
@@ -89,6 +193,16 @@ export function HeaderNotificacoes() {
 
   const badge =
     naoLidas > 9 ? "9+" : naoLidas > 0 ? String(naoLidas) : null;
+
+  const painel = (
+    <PainelNotificacoes
+      itens={itens}
+      naoLidas={naoLidas}
+      compacta={compacta}
+      onFechar={() => setAberto(false)}
+      onMarcar={(id, todas) => void marcar(id, todas)}
+    />
+  );
 
   return (
     <div className="relative" ref={caixa}>
@@ -124,65 +238,16 @@ export function HeaderNotificacoes() {
           </span>
         )}
       </button>
-      {aberto && (
-        <div
-          className="z-50 flex flex-col overflow-hidden border border-cmm-border bg-cmm-card shadow-red-glow max-[559px]:fixed max-[559px]:inset-0 max-[559px]:rounded-none max-[559px]:border-0 min-[560px]:absolute min-[560px]:right-0 min-[560px]:mt-2 min-[560px]:w-[min(22rem,calc(100vw-2rem))] min-[560px]:rounded-lg"
-          role="dialog"
-          aria-label="Lista de notificações"
-          aria-modal="true"
-        >
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-cmm-border px-3 py-2 max-[559px]:px-4 max-[559px]:py-3">
-            <p className="text-sm font-medium">Notificações</p>
-            <div className="flex items-center gap-3">
-              {naoLidas > 0 && (
-                <button
-                  type="button"
-                  onClick={() => void marcar(undefined, true)}
-                  className="text-xs text-cmm-muted hover:text-cmm-red"
-                >
-                  Marcar todas como lidas
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setAberto(false)}
-                className="text-sm text-cmm-muted hover:text-cmm-red min-[560px]:hidden"
-                aria-label="Fechar notificações"
-              >
-                Fechar
-              </button>
-            </div>
-          </div>
-          {itens.length === 0 ? (
-            <p className="px-3 py-6 text-center text-sm text-cmm-muted max-[559px]:flex-1 max-[559px]:px-4">
-              Nada por aqui ainda.
-            </p>
-          ) : (
-            <ul className="overflow-y-auto overscroll-contain min-[560px]:max-h-80 max-[559px]:min-h-0 max-[559px]:flex-1">
-              {itens.map((n) => (
-                <li key={n.id} className={n.lida ? "" : "bg-cmm-bg/80"}>
-                  <Link
-                    href={n.href}
-                    onClick={() => {
-                      setAberto(false);
-                      if (!n.lida) void marcar(n.id);
-                    }}
-                    className="block px-3 py-2.5 text-sm hover:bg-cmm-bg max-[559px]:px-4 max-[559px]:py-3"
-                  >
-                    <p className="break-words text-cmm-text">{n.texto}</p>
-                    <time
-                      className="mt-0.5 block text-[11px] text-cmm-muted"
-                      dateTime={n.criado_em}
-                    >
-                      {new Date(n.criado_em).toLocaleString("pt-BR")}
-                    </time>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+      {aberto &&
+        !compacta &&
+        painel}
+      {aberto &&
+        compacta &&
+        montado &&
+        createPortal(
+          <div ref={painelCompacto}>{painel}</div>,
+          document.body
+        )}
     </div>
   );
 }
