@@ -6,10 +6,12 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { trackA2hs } from "@/lib/analytics";
 
 const STORAGE_DISMISS = "cmm_a2hs_dismissed";
 const EVENT_BANNER = "cmm-a2hs-banner";
@@ -102,6 +104,7 @@ export function InstalarAppProvider({ children }: { children: ReactNode }) {
       setInstalado(true);
       setPromptEvent(null);
       setIosModal(false);
+      trackA2hs("install");
       try {
         localStorage.removeItem(STORAGE_DISMISS);
       } catch {
@@ -121,6 +124,7 @@ export function InstalarAppProvider({ children }: { children: ReactNode }) {
 
   const bannerVisivel = montado && !instalado && !dismissed && mobile;
   const menuVisivel = montado && !instalado && dismissed;
+  const bannerViewed = useRef(false);
 
   useEffect(() => {
     document.documentElement.style.setProperty(
@@ -130,11 +134,16 @@ export function InstalarAppProvider({ children }: { children: ReactNode }) {
     window.dispatchEvent(
       new CustomEvent(EVENT_BANNER, { detail: { visivel: bannerVisivel } })
     );
+    if (bannerVisivel && !bannerViewed.current) {
+      bannerViewed.current = true;
+      trackA2hs("view");
+    }
   }, [bannerVisivel]);
 
   const dispensar = useCallback(() => {
     setDismissed(true);
     setIosModal(false);
+    trackA2hs("dismiss");
     try {
       localStorage.setItem(STORAGE_DISMISS, "1");
     } catch {
@@ -143,6 +152,7 @@ export function InstalarAppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const instalar = useCallback(() => {
+    trackA2hs(dismissed ? "menu" : "click");
     if (promptEvent) {
       void promptEvent
         .prompt()
@@ -162,7 +172,7 @@ export function InstalarAppProvider({ children }: { children: ReactNode }) {
     }
     // Sem prompt nativo: instrução genérica no modal iOS-style
     setIosModal(true);
-  }, [promptEvent]);
+  }, [promptEvent, dismissed]);
 
   const value = useMemo(
     () => ({

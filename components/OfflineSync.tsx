@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { trackOfflineSynced } from "@/lib/analytics";
 import {
   EVENTO_FILA,
   contarFila,
@@ -44,6 +45,7 @@ export function OfflineSync() {
       try {
         const r = await sincronizarFila();
         if (r.publicados > 0) {
+          trackOfflineSynced(r.publicados);
           toast(
             r.publicados === 1
               ? "1 ação offline publicada."
@@ -123,6 +125,7 @@ export function OfflineSync() {
               void sincronizarFila()
                 .then((r) => {
                   if (r.publicados > 0) {
+                    trackOfflineSynced(r.publicados);
                     toast(
                       r.publicados === 1
                         ? "1 ação offline publicada."

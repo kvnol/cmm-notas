@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Bebas_Neue, Inter } from "next/font/google";
 import { AuthProvider } from "@/components/AuthProvider";
 import { AvisoSeguranca } from "@/components/AvisoSeguranca";
+import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { InstalarAppProvider } from "@/components/InstalarApp";
 import { ModoRandom } from "@/components/ModoRandom";
 import { OfflineSync } from "@/components/OfflineSync";
@@ -54,6 +55,7 @@ export default function RootLayout({
   return (
     <html lang="pt-BR" className={`${display.variable} ${sans.variable}`}>
       <body>
+        <GoogleAnalytics />
         <ToastProvider>
           <AuthProvider>
             <InstalarAppProvider>

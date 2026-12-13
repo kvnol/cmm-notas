@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { trackNavClick } from "@/lib/analytics";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import { useAuthModal } from "./AuthProvider";
 import { useInstalarApp } from "./InstalarApp";
@@ -323,7 +324,12 @@ export function Header({ padrinho }: Props) {
 
         <div className="hidden items-center gap-2 md:flex">
           {NAV.map((item) => (
-            <Link key={item.href} href={item.href} className={linkNav}>
+            <Link
+              key={item.href}
+              href={item.href}
+              className={linkNav}
+              onClick={() => trackNavClick(item.href, "header")}
+            >
               {item.label}
             </Link>
           ))}
@@ -444,7 +450,10 @@ export function Header({ padrinho }: Props) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  onClick={() => setDrawerAberto(false)}
+                  onClick={() => {
+                    trackNavClick(item.href, "drawer");
+                    setDrawerAberto(false);
+                  }}
                   className={linkDrawer}
                 >
                   {item.label}

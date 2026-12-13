@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { trackVote } from "@/lib/analytics";
 import { mutacaoPadrinho, pedirBackgroundSync } from "@/lib/offline-fila";
 import { useAuthModal } from "./AuthProvider";
 import { useToast } from "./Toast";
@@ -45,6 +46,8 @@ export function VoteControl({ slug, autenticado, notaInicial }: Props) {
       toast(r.erro ?? "Erro ao salvar voto.", "erro");
       return;
     }
+    const acao = anterior == null ? "salvar" : "atualizar";
+    trackVote({ slug, nota, acao, offline: r.offline });
     if (r.offline) {
       setPendente(true);
       void pedirBackgroundSync();
@@ -73,6 +76,7 @@ export function VoteControl({ slug, autenticado, notaInicial }: Props) {
       toast(r.erro ?? "Erro ao remover voto.", "erro");
       return;
     }
+    trackVote({ slug, acao: "remover", offline: r.offline });
     if (r.offline) {
       setPendente(true);
       void pedirBackgroundSync();

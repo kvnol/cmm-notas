@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { trackBattleVote } from "@/lib/analytics";
 import { nomeRodada } from "@/lib/batalhas";
 import { mutacaoPadrinho, pedirBackgroundSync } from "@/lib/offline-fila";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
@@ -359,6 +360,7 @@ export function BatalhaDetalheClient({ slug, autenticado }: Props) {
       await carregar();
       return;
     }
+    trackBattleVote({ slug, offline: r.offline });
     if (r.offline) {
       void pedirBackgroundSync();
       toast("Voto guardado. Publica quando ficar online.");

@@ -3,6 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import {
+  trackLoginFail,
+  trackLoginStep,
+  trackLoginSuccess,
+  trackSignUp,
+} from "@/lib/analytics";
 import { mutacaoPadrinho, pedirBackgroundSync } from "@/lib/offline-fila";
 import { mascararTelefone } from "@/lib/telefone";
 import type { PendingVote } from "./AuthProvider";
@@ -95,22 +101,29 @@ export function AuthModal({
     router.refresh();
   }
 
-  async function tratarLogin(data: {
-    precisa_senha?: boolean;
-    precisa_totp?: boolean;
-    desafio?: string;
-  }) {
+  async function tratarLogin(
+    data: {
+      precisa_senha?: boolean;
+      precisa_totp?: boolean;
+      desafio?: string;
+    },
+    method: "telefone" | "senha" | "totp" | "cadastro"
+  ) {
     if (data.precisa_senha) {
       setPasso("senha");
+      trackLoginStep("senha");
       setErro(null);
       return false;
     }
     if (data.precisa_totp && data.desafio) {
       setDesafio(data.desafio);
       setPasso("totp");
+      trackLoginStep("totp");
       setErro(null);
       return false;
     }
+    if (method === "cadastro") trackSignUp();
+    trackLoginSuccess(method);
     return true;
   }
 
@@ -126,18 +139,22 @@ export function AuthModal({
       });
       const data = await res.json();
       if (!res.ok) {
-        setErro(data.erro ?? "Não foi possível verificar o telefone.");
+        const msg = data.erro ?? "Não foi possível verificar o telefone.";
+        setErro(msg);
+        trackLoginFail("telefone", msg);
         return;
       }
       if (data.existe) {
-        const entrou = await tratarLogin(data);
+        const entrou = await tratarLogin(data, "telefone");
         if (entrou) await aposAuth();
         return;
       }
       setExigeCodigo(Boolean(data.exige_codigo));
       setPasso("cadastro");
+      trackLoginStep("cadastro");
     } catch {
       setErro("Falha de rede. Tente novamente.");
+      trackLoginFail("telefone", "rede");
     } finally {
       setCarregando(false);
     }
@@ -159,13 +176,16 @@ export function AuthModal({
       });
       const data = await res.json();
       if (!res.ok) {
-        setErro(data.erro ?? "Não foi possível concluir o cadastro.");
+        const msg = data.erro ?? "Não foi possível concluir o cadastro.";
+        setErro(msg);
+        trackLoginFail("cadastro", msg);
         return;
       }
-      const entrou = await tratarLogin(data);
+      const entrou = await tratarLogin(data, "cadastro");
       if (entrou) await aposAuth();
     } catch {
       setErro("Falha de rede. Tente novamente.");
+      trackLoginFail("cadastro", "rede");
     } finally {
       setCarregando(false);
     }
@@ -183,13 +203,16 @@ export function AuthModal({
       });
       const data = await res.json();
       if (!res.ok) {
-        setErro(data.erro ?? "Não foi possível entrar.");
+        const msg = data.erro ?? "Não foi possível entrar.";
+        setErro(msg);
+        trackLoginFail("senha", msg);
         return;
       }
-      const entrou = await tratarLogin(data);
+      const entrou = await tratarLogin(data, "senha");
       if (entrou) await aposAuth();
     } catch {
       setErro("Falha de rede. Tente novamente.");
+      trackLoginFail("senha", "rede");
     } finally {
       setCarregando(false);
     }
@@ -207,12 +230,16 @@ export function AuthModal({
       });
       const data = await res.json();
       if (!res.ok) {
-        setErro(data.erro ?? "Não foi possível confirmar o código.");
+        const msg = data.erro ?? "Não foi possível confirmar o código.";
+        setErro(msg);
+        trackLoginFail("totp", msg);
         return;
       }
+      trackLoginSuccess("totp");
       await aposAuth();
     } catch {
       setErro("Falha de rede. Tente novamente.");
+      trackLoginFail("totp", "rede");
     } finally {
       setCarregando(false);
     }

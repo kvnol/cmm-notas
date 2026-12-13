@@ -7,6 +7,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { trackLoginStart } from "@/lib/analytics";
 import { AuthModal } from "./AuthModal";
 
 export type PendingVote = { slug: string; nota: number };
@@ -31,6 +32,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setPendingVote(opts?.pendingVote ?? null);
       setOnSuccess(() => opts?.onSuccess ?? null);
       setAberto(true);
+      trackLoginStart(opts?.pendingVote ? "voto_pendente" : "entrar");
     },
     []
   );

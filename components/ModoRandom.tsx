@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import { trackModoRandom } from "@/lib/analytics";
 import { useAuthModal } from "./AuthProvider";
 import { useToast } from "./Toast";
 
@@ -44,6 +45,7 @@ export function ModoRandom() {
         return;
       }
 
+      trackModoRandom(data.slug);
       toast(`Sorteado: ${data.banda} — ${data.album}`);
       router.push(`/album/${data.slug}`);
     } catch {

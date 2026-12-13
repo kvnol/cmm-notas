@@ -69,6 +69,7 @@ SMTP_HOST=                                # alternativa ao Resend
 SMTP_PORT=587
 SMTP_USER=
 SMTP_PASS=
+NEXT_PUBLIC_GA_MEASUREMENT_ID=G-XXXXXXXX  # Google Analytics 4 (opcional)
 ```
 
 Gerar segredos:
@@ -89,6 +90,7 @@ openssl rand -hex 32
 | `RESEND_API_KEY` | Não | Envia o e-mail de recuperação de senha |
 | `EMAIL_FROM` | Não | Remetente no formato `email@dominio.com` ou `Nome <email@dominio.com>` |
 | `SMTP_HOST` | Não | SMTP usado se `RESEND_API_KEY` não estiver definido |
+| `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Não | ID de métrica GA4 (`G-…`). Sem ele, o analytics não carrega |
 
 **Sobre `ACCESS_CODE`**
 
@@ -190,8 +192,20 @@ Em **Project → Settings → Environment Variables**, cadastre as mesmas do `.e
 | `CRON_SECRET` | ✓ | ✓ | opcional |
 | `ACCESS_CODE` | ✓ (se usar) | ✓ | opcional |
 | `DROPBOX_XLSX_URL` | ✓ | ✓ | opcional |
+| `NEXT_PUBLIC_GA_MEASUREMENT_ID` | ✓ | ✓ (se quiser) | opcional |
 
 Use **os mesmos** `SESSION_SECRET`, `ADMIN_SECRET` e `CRON_SECRET` estáveis em Production (trocar `SESSION_SECRET` desloga todo mundo).
+
+**Google Analytics 4**
+
+1. Em [analytics.google.com](https://analytics.google.com) crie uma propriedade GA4 e copie o **Measurement ID** (`G-…`).
+2. Na Vercel: `NEXT_PUBLIC_GA_MEASUREMENT_ID` = esse ID (Production; Preview se quiser).
+3. Redeploy (variáveis `NEXT_PUBLIC_*` entram no build).
+4. Funis sugeridos em **Explorar → Funil**:
+   - Engajamento: `page_view` → `select_content` → `login_start` → `login` → `vote`
+   - Comentário: `select_content` → `login` → `comment`
+   - App: `a2hs` (`view` → `click`/`menu` → `install`)
+5. Eventos principais: `login` / `sign_up` / `login_fail`, `search`, `catalog_filter`, `select_content`, `vote`, `comment`, `battle_vote`, `top_nota`, `modo_random`, `nav_click`, `a2hs`, `offline_queued` / `offline_synced`.
 
 ### 4. Deploy
 

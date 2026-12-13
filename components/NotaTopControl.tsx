@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { trackTopNota } from "@/lib/analytics";
 import { mutacaoPadrinho, pedirBackgroundSync } from "@/lib/offline-fila";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import type { NotaTopAutor, NotaTopResumo, TipoTop } from "@/lib/top-notas";
@@ -104,6 +105,7 @@ export function NotaTopControl({
       toast(r.erro ?? "Erro ao salvar a nota.", "erro");
       return;
     }
+    trackTopNota({ tipo, acao: "salvar", offline: r.offline });
     if (r.offline) {
       void pedirBackgroundSync();
       toast("Nota guardada. Publica quando ficar online.");
@@ -130,6 +132,7 @@ export function NotaTopControl({
       toast(r.erro ?? "Erro ao remover a nota.", "erro");
       return;
     }
+    trackTopNota({ tipo, acao: "remover", offline: r.offline });
     if (r.offline) {
       void pedirBackgroundSync();
       toast("Remoção guardada. Publica quando ficar online.");

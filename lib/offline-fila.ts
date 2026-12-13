@@ -3,6 +3,8 @@
  * Só use no client (IndexedDB).
  */
 
+import { trackOfflineQueued } from "@/lib/analytics";
+
 const DB_NAME = "cmm-offline";
 const DB_VERSION = 1;
 const STORE = "fila";
@@ -165,6 +167,7 @@ export async function enfileirar(opts: {
   const tx = db.transaction(STORE, "readwrite");
   tx.objectStore(STORE).put(item);
   await txDone(tx);
+  trackOfflineQueued(item.label);
   avisarFila();
   return item;
 }

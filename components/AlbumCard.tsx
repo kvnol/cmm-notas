@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { trackSelectAlbum } from "@/lib/analytics";
 import { CATALOG_SCROLL_KEY } from "@/lib/catalog-url";
 import type { AlbumStats } from "@/lib/types";
 import { AlbumCover } from "./AlbumCover";
@@ -20,6 +21,7 @@ export function AlbumCard({ album, catalogQs }: Props) {
     <Link
       href={href}
       onClick={() => {
+        trackSelectAlbum(album.slug, album.banda);
         try {
           sessionStorage.setItem(CATALOG_SCROLL_KEY, String(window.scrollY));
         } catch {

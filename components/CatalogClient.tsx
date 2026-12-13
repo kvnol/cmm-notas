@@ -8,6 +8,7 @@ import {
   useState,
   useTransition,
 } from "react";
+import { trackFilter, trackSearch } from "@/lib/analytics";
 import { CATALOG_SCROLL_KEY } from "@/lib/catalog-url";
 import type { AlbumStats } from "@/lib/types";
 import { AlbumCard } from "./AlbumCard";
@@ -350,6 +351,15 @@ export function CatalogClient({ inicial, autenticado = false }: Props) {
       setDraft(prox);
       setApplied(prox);
       setModalFiltros(false);
+      if (prox.busca.trim()) {
+        trackSearch(prox.busca.trim());
+      }
+      trackFilter({
+        ordem,
+        tem_busca: Boolean(prox.busca.trim()),
+        qtd_filtros: contarFiltros(prox),
+        filtro_nota: prox.filtroNota,
+      });
     } catch {
       // erro já exibido por carregar; mantém o modal aberto
     } finally {
@@ -412,7 +422,16 @@ export function CatalogClient({ inicial, autenticado = false }: Props) {
             Ordenar
             <select
               value={ordem}
-              onChange={(e) => setOrdem(e.target.value)}
+              onChange={(e) => {
+                const v = e.target.value;
+                setOrdem(v);
+                trackFilter({
+                  ordem: v,
+                  tem_busca: Boolean(applied.busca.trim()),
+                  qtd_filtros: contarFiltros(applied),
+                  filtro_nota: applied.filtroNota,
+                });
+              }}
               className="rounded border border-cmm-border bg-cmm-card px-3 py-2 text-sm text-cmm-text"
               aria-label="Ordenação"
             >

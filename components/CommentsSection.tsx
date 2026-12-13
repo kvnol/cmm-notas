@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useId, useState } from "react";
+import { trackComment } from "@/lib/analytics";
 import { markdownLiteParaHtml } from "@/lib/markdown-lite";
 import type { ComentarioDTO } from "@/lib/comentarios";
 import { mutacaoPadrinho, pedirBackgroundSync } from "@/lib/offline-fila";
@@ -278,6 +279,7 @@ function CommentItem({
       toast(r.erro ?? "Erro ao reagir.", "erro");
       return;
     }
+    trackComment({ slug, acao: "reagir", offline: r.offline });
     if (r.offline) {
       void pedirBackgroundSync();
       toast("Reação guardada. Publica quando ficar online.");
@@ -312,6 +314,7 @@ function CommentItem({
       toast(r.erro ?? "Erro ao editar.", "erro");
       return;
     }
+    trackComment({ slug, acao: "editar", offline: r.offline });
     setLocal((prev) => ({
       ...prev,
       texto,
@@ -354,6 +357,7 @@ function CommentItem({
       toast(r.erro ?? "Erro ao remover.", "erro");
       return;
     }
+    trackComment({ slug, acao: "remover", offline: r.offline });
     if (r.offline) {
       void pedirBackgroundSync();
       toast("Remoção guardada. Publica quando ficar online.");
@@ -381,6 +385,7 @@ function CommentItem({
       toast(r.erro ?? "Erro ao responder.", "erro");
       return;
     }
+    trackComment({ slug, acao: "responder", offline: r.offline });
     setRespondendo(false);
     if (r.offline) {
       void pedirBackgroundSync();
@@ -549,6 +554,7 @@ export function CommentsSection({ slug, autenticado }: Props) {
       toast(r.erro ?? "Erro ao publicar.", "erro");
       return;
     }
+    trackComment({ slug, acao: "criar", offline: r.offline });
     if (r.offline) {
       const agora = new Date().toISOString();
       const local: ComentarioDTO = {
