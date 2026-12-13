@@ -47,6 +47,7 @@ cp .env.example .env.local
    - papéis admin/editor → `supabase/migrate-padrinhos-papel.sql`
      (se ainda tiver só o boolean antigo: rode antes `supabase/migrate-padrinhos-admin.sql`)
    - contagem de comentários na listagem → `supabase/migrate-albuns-qtd-comentarios.sql`
+   - exclusão de conta (7 dias) → `supabase/migrate-excluir-conta.sql`
 6. Em **Project Settings → API**, copie:
    - **Project URL** → vai em `SUPABASE_URL`
    - **service_role** (`secret`) → vai em `SUPABASE_SERVICE_ROLE_KEY`  
@@ -228,10 +229,11 @@ Anote a URL (`https://seu-projeto.vercel.app`).
 O arquivo `vercel.json` já agenda:
 
 ```json
-{ "path": "/api/cron/sync", "schedule": "0 8 * * *" }
+{ "path": "/api/cron/sync", "schedule": "0 8 * * *" },
+{ "path": "/api/cron/excluir-contas", "schedule": "30 8 * * *" }
 ```
 
-(08:00 UTC ≈ 05:00 em Brasília no horário padrão.)
+(08:00 UTC ≈ 05:00 em Brasília no horário padrão. O segundo job apaga contas cuja exclusão passou dos 7 dias.)
 
 Na Vercel (Hobby), o cron chama a rota com:
 

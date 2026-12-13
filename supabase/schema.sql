@@ -59,7 +59,8 @@ create table if not exists public.padrinhos (
   totp_secret text,
   totp_pendente text,
   totp_ativo boolean not null default false,
-  papel text check (papel is null or papel in ('admin', 'editor'))
+  papel text check (papel is null or papel in ('admin', 'editor')),
+  exclusao_solicitada_em timestamptz
 );
 
 create unique index if not exists padrinhos_nickname_unique
@@ -72,6 +73,9 @@ create unique index if not exists padrinhos_email_unique
 
 create index if not exists padrinhos_telefone_idx on public.padrinhos (telefone);
 create index if not exists padrinhos_ativo_idx on public.padrinhos (ativo);
+create index if not exists padrinhos_exclusao_solicitada_em_idx
+  on public.padrinhos (exclusao_solicitada_em)
+  where exclusao_solicitada_em is not null;
 
 -- Votos (1 por padrinho por álbum)
 create table if not exists public.votos (
@@ -224,7 +228,7 @@ create table if not exists public.batalhas (
   id uuid primary key default gen_random_uuid(),
   slug text not null unique,
   titulo text not null check (char_length(titulo) between 3 and 120),
-  criador_id uuid not null references public.padrinhos (id) on delete restrict,
+  criador_id uuid references public.padrinhos (id) on delete set null,
   encerramento_em timestamptz not null,
   rodada_atual smallint not null default 1
     check (rodada_atual between 1 and 3),

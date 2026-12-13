@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { exigeCodigoAcesso } from "@/lib/access-code";
 import { criarSessaoResposta, ipFrom } from "@/lib/auth-helpers";
+import {
+  colunaExclusaoAusente,
+  exclusaoEmAndamento,
+} from "@/lib/excluir-conta";
 import { checarRateLimit } from "@/lib/rate-limit";
 import { colunaSegurancaAusente } from "@/lib/seguranca";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
@@ -53,9 +57,17 @@ export async function POST(req: Request) {
     const supabase = getSupabase();
     let consulta = await supabase
       .from("padrinhos")
-      .select("id, nome, telefone, ativo, senha_hash")
+      .select("id, nome, telefone, ativo, senha_hash, exclusao_solicitada_em")
       .eq("telefone", telefone)
       .maybeSingle();
+
+    if (consulta.error && colunaExclusaoAusente(consulta.error)) {
+      consulta = await supabase
+        .from("padrinhos")
+        .select("id, nome, telefone, ativo, senha_hash")
+        .eq("telefone", telefone)
+        .maybeSingle();
+    }
 
     if (consulta.error && colunaSegurancaAusente(consulta.error)) {
       consulta = await supabase
@@ -73,9 +85,18 @@ export async function POST(req: Request) {
       );
     }
 
-    const padrinho = consulta.data;
+    const padrinho = consulta.data as
+      | {
+          id: string;
+          nome: string;
+          telefone: string;
+          ativo: boolean;
+          senha_hash?: string | null;
+          exclusao_solicitada_em?: string | null;
+        }
+      | null;
 
-    if (padrinho && !padrinho.ativo) {
+    if (padrinho && !padrinho.ativo && !exclusaoEmAndamento(padrinho)) {
       return NextResponse.json(
         { erro: "Esta conta está desativada. Fale com o admin." },
         { status: 403 }
@@ -83,10 +104,18 @@ export async function POST(req: Request) {
     }
 
     if (padrinho) {
+      const exclusao = exclusaoEmAndamento(padrinho);
       if ("senha_hash" in padrinho && padrinho.senha_hash) {
-        return NextResponse.json({ existe: true, precisa_senha: true });
+        return NextResponse.json({
+          existe: true,
+          precisa_senha: true,
+          exclusao_pendente: exclusao || undefined,
+        });
       }
-      return criarSessaoResposta(padrinho, { existe: true });
+      return criarSessaoResposta(padrinho, {
+        existe: true,
+        exclusao_pendente: exclusao || undefined,
+      });
     }
 
     return NextResponse.json({

@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 import { criarToken, setSessionCookie } from "@/lib/auth";
+import { reativarContaSeExclusaoPendente } from "@/lib/excluir-conta";
 import { getSupabase } from "@/lib/supabase";
 
 export async function criarSessaoResposta(
   padrinho: { id: string; nome: string; telefone: string },
   extra: Record<string, unknown> = {}
 ) {
+  const { reativada } = await reativarContaSeExclusaoPendente(padrinho.id);
+
   const token = await criarToken({
     sub: padrinho.id,
     nome: padrinho.nome,
@@ -20,6 +23,7 @@ export async function criarSessaoResposta(
   const res = NextResponse.json({
     ok: true,
     padrinho: { id: padrinho.id, nome: padrinho.nome },
+    conta_reativada: reativada || undefined,
     ...extra,
   });
   setSessionCookie(res, token);

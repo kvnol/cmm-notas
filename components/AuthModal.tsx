@@ -89,14 +89,18 @@ export function AuthModal({
     toast("Voto salvo!");
   }
 
-  async function aposAuth() {
+  async function aposAuth(data?: { conta_reativada?: boolean }) {
     try {
       sessionStorage.removeItem("cmm_aviso_seguranca");
     } catch {
       /* ignore */
     }
     await aplicarVotoPendente();
-    toast("Bem-vindo!");
+    toast(
+      data?.conta_reativada
+        ? "Conta reativada. Bem-vindo de volta!"
+        : "Bem-vindo!"
+    );
     onSuccess();
     router.refresh();
   }
@@ -106,6 +110,7 @@ export function AuthModal({
       precisa_senha?: boolean;
       precisa_totp?: boolean;
       desafio?: string;
+      conta_reativada?: boolean;
     },
     method: "telefone" | "senha" | "totp" | "cadastro"
   ) {
@@ -146,7 +151,7 @@ export function AuthModal({
       }
       if (data.existe) {
         const entrou = await tratarLogin(data, "telefone");
-        if (entrou) await aposAuth();
+        if (entrou) await aposAuth(data);
         return;
       }
       setExigeCodigo(Boolean(data.exige_codigo));
@@ -182,7 +187,7 @@ export function AuthModal({
         return;
       }
       const entrou = await tratarLogin(data, "cadastro");
-      if (entrou) await aposAuth();
+      if (entrou) await aposAuth(data);
     } catch {
       setErro("Falha de rede. Tente novamente.");
       trackLoginFail("cadastro", "rede");
@@ -209,7 +214,7 @@ export function AuthModal({
         return;
       }
       const entrou = await tratarLogin(data, "senha");
-      if (entrou) await aposAuth();
+      if (entrou) await aposAuth(data);
     } catch {
       setErro("Falha de rede. Tente novamente.");
       trackLoginFail("senha", "rede");
@@ -236,7 +241,7 @@ export function AuthModal({
         return;
       }
       trackLoginSuccess("totp");
-      await aposAuth();
+      await aposAuth(data);
     } catch {
       setErro("Falha de rede. Tente novamente.");
       trackLoginFail("totp", "rede");

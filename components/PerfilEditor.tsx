@@ -15,6 +15,7 @@ import {
   type PadrinhoPerfilEditavel,
 } from "@/lib/padrinhos-perfil-shared";
 import type { TipoBuscaDeezer } from "@/lib/deezer-busca";
+import { ContaExclusao } from "./ContaExclusao";
 import { DeezerAutocomplete } from "./DeezerAutocomplete";
 import { PadrinhoAvatar } from "./PadrinhoAvatar";
 import { useToast } from "./Toast";
@@ -211,9 +212,10 @@ export function PerfilEditor({ inicial }: Props) {
   }
 
   return (
+    <div className="mx-auto max-w-3xl space-y-8 px-4 py-8 sm:px-6">
     <form
       onSubmit={(e) => void salvar(e)}
-      className="mx-auto max-w-3xl space-y-8 px-4 py-8 sm:px-6"
+      className="space-y-8"
     >
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -413,5 +415,8 @@ export function PerfilEditor({ inicial }: Props) {
         {salvando ? "Salvando…" : "Salvar perfil"}
       </button>
     </form>
+
+    <ContaExclusao />
+    </div>
   );
 }

@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { criarDesafioTotp } from "@/lib/auth";
 import { criarSessaoResposta, ipFrom } from "@/lib/auth-helpers";
+import {
+  colunaExclusaoAusente,
+  exclusaoEmAndamento,
+} from "@/lib/excluir-conta";
 import { checarRateLimit } from "@/lib/rate-limit";
 import { colunaSegurancaAusente } from "@/lib/seguranca";
 import { senhaConfere } from "@/lib/senha";
@@ -41,11 +45,23 @@ export async function POST(req: Request) {
     }
 
     const supabase = getSupabase();
-    const { data: padrinho, error } = await supabase
+    let consulta = await supabase
       .from("padrinhos")
-      .select("id, nome, telefone, ativo, senha_hash, totp_ativo")
+      .select(
+        "id, nome, telefone, ativo, senha_hash, totp_ativo, exclusao_solicitada_em"
+      )
       .eq("telefone", telefone)
       .maybeSingle();
+
+    if (consulta.error && colunaExclusaoAusente(consulta.error)) {
+      consulta = await supabase
+        .from("padrinhos")
+        .select("id, nome, telefone, ativo, senha_hash, totp_ativo")
+        .eq("telefone", telefone)
+        .maybeSingle();
+    }
+
+    const { data: padrinho, error } = consulta;
 
     if (error) {
       console.error(error);
@@ -63,14 +79,19 @@ export async function POST(req: Request) {
       );
     }
 
-    if (!padrinho || !padrinho.ativo || !padrinho.senha_hash) {
+    const podeEntrar =
+      padrinho &&
+      padrinho.senha_hash &&
+      (padrinho.ativo || exclusaoEmAndamento(padrinho));
+
+    if (!podeEntrar) {
       return NextResponse.json(
         { erro: "Telefone ou senha inválidos." },
         { status: 401 }
       );
     }
 
-    const ok = await senhaConfere(senha, padrinho.senha_hash);
+    const ok = await senhaConfere(senha, padrinho!.senha_hash!);
     if (!ok) {
       return NextResponse.json(
         { erro: "Telefone ou senha inválidos." },
@@ -78,12 +99,12 @@ export async function POST(req: Request) {
       );
     }
 
-    if (padrinho.totp_ativo) {
-      const desafio = await criarDesafioTotp(padrinho.id);
+    if (padrinho!.totp_ativo) {
+      const desafio = await criarDesafioTotp(padrinho!.id);
       return NextResponse.json({ ok: true, precisa_totp: true, desafio });
     }
 
-    return criarSessaoResposta(padrinho, { existe: true });
+    return criarSessaoResposta(padrinho!, { existe: true });
   } catch (e) {
     console.error(e);
     return NextResponse.json(

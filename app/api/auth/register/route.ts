@@ -79,9 +79,13 @@ export async function POST(req: Request) {
     const existente = existenteConsulta.data;
 
     if (existente) {
+      // Conta em exclusão: o fluxo de login (check/senha) reativa; cadastro não.
       if (!existente.ativo) {
         return NextResponse.json(
-          { erro: "Esta conta está desativada. Fale com o admin." },
+          {
+            erro:
+              "Esta conta está desativada ou em exclusão. Entre com o telefone para reativar (se ainda estiver no prazo de 7 dias).",
+          },
           { status: 403 }
         );
       }
