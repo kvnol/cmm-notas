@@ -11,6 +11,7 @@ import { buscarCapa } from "./capas";
 import { buscarMetadadosDeezer } from "./enrichment";
 import { parsePlanilha } from "./planilha";
 import { gerarSlug, slugComEpisodio } from "./slug";
+import { notificarNovosAlbuns } from "./notificacoes";
 import { getSupabase } from "./supabase";
 
 type AlbumExistente = AlbumPlanilhaRef & {
@@ -492,6 +493,7 @@ export async function sincronizarPlanilha(opts: {
 
   const linhas = atribuirSlugs(parsePlanilha(buffer));
   let novos = 0;
+  const albunsNovos: { slug: string; banda: string; album: string }[] = [];
   const atualizados = 0;
   let sem_mudanca = 0;
   let erros = 0;
@@ -552,6 +554,11 @@ export async function sincronizarPlanilha(opts: {
       }
       if (error) throw error;
       slugsUsados.add(slug);
+      albunsNovos.push({
+        slug,
+        banda: linha.banda,
+        album: linha.album,
+      });
       existentes.push({
         id: slug,
         slug,
@@ -589,6 +596,10 @@ export async function sincronizarPlanilha(opts: {
     erros: erroDetalhes.slice(0, 50),
     total_linhas: linhas.length,
   };
+
+  if (albunsNovos.length) {
+    await notificarNovosAlbuns(albunsNovos);
+  }
 
   await supabase.from("sync_log").insert({
     origem: opts.origem,

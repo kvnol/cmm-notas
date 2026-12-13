@@ -12,6 +12,7 @@ alter table public.notificacoes
       'top_nota',
       'voto_menor',
       'perfil_recado',
-      'novo_padrinho'
+      'novo_padrinho',
+      'novo_album'
     )
   );

@@ -5,6 +5,7 @@ import {
   textoCurtidaComentario,
   textoNotaMenor,
   textoNotaTop,
+  textoNovoAlbum,
   textoNovoPadrinho,
   textoRecadoPerfil,
   textoRespostaComentario,
@@ -33,6 +34,9 @@ describe("textos de notificação", () => {
     );
     expect(textoNovoPadrinho("Ana")).toBe(
       "Ana se cadastrou no Padrinhos CMM"
+    );
+    expect(textoNovoAlbum("Slayer", "Reign in Blood")).toBe(
+      "Novo álbum no catálogo: Slayer — Reign in Blood"
     );
   });
 

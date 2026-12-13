@@ -8,6 +8,7 @@ export const TIPOS_NOTIFICACAO = [
   "voto_menor",
   "perfil_recado",
   "novo_padrinho",
+  "novo_album",
 ] as const;
 
 export type TipoNotificacao = (typeof TIPOS_NOTIFICACAO)[number];
@@ -87,6 +88,10 @@ export function textoNovoPadrinho(nome: string): string {
   return `${nome} se cadastrou no Padrinhos CMM`;
 }
 
+export function textoNovoAlbum(banda: string, album: string): string {
+  return `Novo álbum no catálogo: ${banda} — ${album}`;
+}
+
 export function textoNotaMenor(atorNome: string, album: string): string {
   return `${atorNome} deu uma nota menor que a sua no álbum ${album}`;
 }
@@ -137,53 +142,100 @@ export async function criarNotificacao(
   }
 }
 
+async function idsPadrinhosAtivos(excetoId?: string): Promise<string[]> {
+  const supabase = getSupabase();
+  const ids: string[] = [];
+  const pagina = 1000;
+  for (let from = 0; ; from += pagina) {
+    let query = supabase
+      .from("padrinhos")
+      .select("id")
+      .eq("ativo", true)
+      .range(from, from + pagina - 1);
+    if (excetoId) query = query.neq("id", excetoId);
+    const { data, error } = await query;
+    if (error) {
+      console.error("[notificacoes] listar padrinhos", error);
+      return ids;
+    }
+    if (!data?.length) break;
+    ids.push(...data.map((d) => d.id));
+    if (data.length < pagina) break;
+  }
+  return ids;
+}
+
+async function notificarTodosPadrinhos(opts: {
+  tipo: TipoNotificacao;
+  texto: string;
+  href: string;
+  recursoId: string;
+  atorId?: string | null;
+  atorNome?: string | null;
+  excetoId?: string;
+}): Promise<void> {
+  const texto = opts.texto.trim().slice(0, 280);
+  if (!texto) return;
+  const ids = await idsPadrinhosAtivos(opts.excetoId);
+  if (!ids.length) return;
+  const agora = new Date().toISOString();
+  const lote = 100;
+  const supabase = getSupabase();
+  for (let i = 0; i < ids.length; i += lote) {
+    const linhas = ids.slice(i, i + lote).map((destinatario_id) => ({
+      destinatario_id,
+      ator_id: opts.atorId ?? null,
+      ator_nome: opts.atorNome?.slice(0, 80) ?? null,
+      tipo: opts.tipo,
+      texto,
+      href: opts.href.slice(0, 300),
+      recurso_id: opts.recursoId.slice(0, 120),
+      lida_em: null,
+      criado_em: agora,
+    }));
+    const { error } = await supabase.from("notificacoes").insert(linhas);
+    if (error && !colunaNotificacoesAusente(error)) {
+      console.error("[notificacoes] lote", error);
+    }
+  }
+}
+
 /** Avisa todos os padrinhos ativos (exceto o recém-cadastrado). */
 export async function notificarCadastroNovoPadrinho(opts: {
   id: string;
   nome: string;
 }): Promise<void> {
   try {
-    const supabase = getSupabase();
-    const texto = textoNovoPadrinho(opts.nome).slice(0, 280);
-    const href = perfilHref(opts.id);
-    const agora = new Date().toISOString();
-    const ids: string[] = [];
-    const pagina = 1000;
-    for (let from = 0; ; from += pagina) {
-      const { data, error } = await supabase
-        .from("padrinhos")
-        .select("id")
-        .eq("ativo", true)
-        .neq("id", opts.id)
-        .range(from, from + pagina - 1);
-      if (error) {
-        console.error("[notificacoes] listar padrinhos", error);
-        return;
-      }
-      if (!data?.length) break;
-      ids.push(...data.map((d) => d.id));
-      if (data.length < pagina) break;
-    }
-
-    const lote = 100;
-    for (let i = 0; i < ids.length; i += lote) {
-      const linhas = ids.slice(i, i + lote).map((destinatario_id) => ({
-        destinatario_id,
-        ator_id: opts.id,
-        ator_nome: opts.nome.slice(0, 80),
-        tipo: "novo_padrinho" as const,
-        texto,
-        href,
-        recurso_id: opts.id,
-        lida_em: null,
-        criado_em: agora,
-      }));
-      const { error } = await supabase.from("notificacoes").insert(linhas);
-      if (error && !colunaNotificacoesAusente(error)) {
-        console.error("[notificacoes] cadastro em lote", error);
-      }
-    }
+    await notificarTodosPadrinhos({
+      tipo: "novo_padrinho",
+      texto: textoNovoPadrinho(opts.nome),
+      href: perfilHref(opts.id),
+      recursoId: opts.id,
+      atorId: opts.id,
+      atorNome: opts.nome,
+      excetoId: opts.id,
+    });
   } catch (e) {
     console.error("[notificacoes] cadastro", e);
+  }
+}
+
+/** Avisa todos os padrinhos ativos sobre álbuns novos no catálogo. */
+export async function notificarNovosAlbuns(
+  albuns: { slug: string; banda: string; album: string }[]
+): Promise<void> {
+  if (!albuns.length) return;
+  try {
+    for (const a of albuns) {
+      await notificarTodosPadrinhos({
+        tipo: "novo_album",
+        texto: textoNovoAlbum(a.banda, a.album),
+        href: `/album/${a.slug}`,
+        recursoId: a.slug,
+        atorNome: "Padrinhos CMM",
+      });
+    }
+  } catch (e) {
+    console.error("[notificacoes] novos álbuns", e);
   }
 }

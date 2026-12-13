@@ -8,6 +8,13 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.11.0] — 2026-12-13
+
+### Adicionado
+
+- Notificação para todos os padrinhos quando um álbum novo entra pelo admin ou pela sincronização da planilha
+- Migração `supabase/migrate-notificacoes-novo-album.sql`
+
 ## [1.10.0] — 2026-12-13
 
 ### Adicionado
@@ -148,6 +155,7 @@ MVP em produção: catálogo dos padrinhos.
 
 - Refetch, scroll de loading, match de capas, cores do card, cache-control, títulos
 
+[1.11.0]: https://padrinhoscmm.com.br/
 [1.10.0]: https://padrinhoscmm.com.br/
 [1.9.1]: https://padrinhoscmm.com.br/
 [1.9.0]: https://padrinhoscmm.com.br/

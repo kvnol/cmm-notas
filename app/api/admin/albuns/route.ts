@@ -11,6 +11,7 @@ import {
   normalizarSlugAlbum,
   slugDisponivel,
 } from "@/lib/albuns-admin";
+import { notificarNovosAlbuns } from "@/lib/notificacoes";
 import { gerarSlug } from "@/lib/slug";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import { albumAdminCreateSchema } from "@/lib/validators";
@@ -251,6 +252,12 @@ export async function POST(req: Request) {
     revalidatePath("/ranking");
     revalidatePath("/admin");
     if (data?.slug) revalidatePath(`/album/${data.slug}`);
+
+    if (data?.slug) {
+      await notificarNovosAlbuns([
+        { slug: data.slug, banda: data.banda, album: data.album },
+      ]);
+    }
 
     return NextResponse.json({ ok: true, album: data });
   } catch (e) {
