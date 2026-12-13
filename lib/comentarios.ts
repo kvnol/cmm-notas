@@ -1,8 +1,11 @@
+import { getSession } from "@/lib/auth";
 import { scoreRelevancia } from "./markdown-lite";
+import { getSupabase } from "./supabase";
 
 export type ComentarioRow = {
   id: string;
-  album_id: string;
+  album_id: string | null;
+  perfil_id?: string | null;
   padrinho_id: string;
   parent_id: string | null;
   texto: string;
@@ -111,4 +114,82 @@ export function montarArvoreComentarios(input: {
   roots.sort(cmp);
 
   return roots;
+}
+
+export function colunaComentarioPerfilAusente(
+  err: { message?: string; code?: string } | null | undefined
+): boolean {
+  const mensagem = err?.message ?? "";
+  if (err?.code === "42703" || err?.code === "PGRST204") {
+    return /perfil_id/i.test(mensagem);
+  }
+  return /comentarios\.perfil_id|column .*perfil_id.* does not exist|could not find the 'perfil_id' column/i.test(
+    mensagem
+  );
+}
+
+export async function carregarArvoreComentarios(opts: {
+  campo: "album_id" | "perfil_id";
+  alvoId: string;
+  ordem: "recentes" | "antigos" | "relevantes";
+}): Promise<
+  | { ok: true; comentarios: ComentarioDTO[] }
+  | { ok: false; erro: string; status: number }
+> {
+  const supabase = getSupabase();
+  const { data: rows, error } = await supabase
+    .from("comentarios")
+    .select(
+      "id, album_id, padrinho_id, parent_id, texto, sessao_jti, criado_em, atualizado_em, editado, padrinhos(nome)"
+    )
+    .eq(opts.campo, opts.alvoId);
+
+  if (error) {
+    console.error(error);
+    if (opts.campo === "perfil_id" && colunaComentarioPerfilAusente(error)) {
+      return {
+        ok: false,
+        erro: "Rode supabase/migrate-comentarios-perfil.sql no banco para o mural do perfil.",
+        status: 503,
+      };
+    }
+    return { ok: false, erro: "Erro ao listar comentários.", status: 500 };
+  }
+
+  const ids = (rows ?? []).map((r) => r.id);
+  const likesMap = new Map<string, { likes: number; dislikes: number }>();
+  const meuVotoMap = new Map<string, 1 | -1>();
+  const session = await getSession();
+
+  if (ids.length) {
+    const { data: reacoes } = await supabase
+      .from("comentario_reacoes")
+      .select("comentario_id, padrinho_id, valor")
+      .in("comentario_id", ids);
+
+    for (const r of reacoes ?? []) {
+      const cur = likesMap.get(r.comentario_id) ?? {
+        likes: 0,
+        dislikes: 0,
+      };
+      if (r.valor === 1) cur.likes += 1;
+      else if (r.valor === -1) cur.dislikes += 1;
+      likesMap.set(r.comentario_id, cur);
+
+      if (session && r.padrinho_id === session.sub) {
+        meuVotoMap.set(r.comentario_id, r.valor as 1 | -1);
+      }
+    }
+  }
+
+  return {
+    ok: true,
+    comentarios: montarArvoreComentarios({
+      rows: (rows ?? []) as unknown as ComentarioRow[],
+      likesMap,
+      meuVotoMap,
+      session: session ? { sub: session.sub, jti: session.jti } : null,
+      ordem: opts.ordem,
+    }),
+  };
 }

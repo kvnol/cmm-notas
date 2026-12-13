@@ -2,10 +2,7 @@ import { NextResponse } from "next/server";
 import { logAcao } from "@/lib/acao-log";
 import { getSession } from "@/lib/auth";
 import { criarNotificacao, textoRespostaComentario } from "@/lib/notificacoes";
-import {
-  montarArvoreComentarios,
-  type ComentarioRow,
-} from "@/lib/comentarios";
+import { carregarArvoreComentarios } from "@/lib/comentarios";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import {
   comentarioSchema,
@@ -53,60 +50,22 @@ export async function GET(
       );
     }
 
-    const supabase = getSupabase();
-    const { data: rows, error } = await supabase
-      .from("comentarios")
-      .select(
-        "id, album_id, padrinho_id, parent_id, texto, sessao_jti, criado_em, atualizado_em, editado, padrinhos(nome)"
-      )
-      .eq("album_id", album.id);
-
-    if (error) {
-      console.error(error);
+    const lista = await carregarArvoreComentarios({
+      campo: "album_id",
+      alvoId: album.id,
+      ordem: parsed.data.ordem,
+    });
+    if (!lista.ok) {
       return NextResponse.json(
-        { erro: "Erro ao listar comentários." },
-        { status: 500 }
+        { erro: lista.erro },
+        { status: lista.status }
       );
     }
 
-    const ids = (rows ?? []).map((r) => r.id);
-    const likesMap = new Map<string, { likes: number; dislikes: number }>();
-    const meuVotoMap = new Map<string, 1 | -1>();
-
-    if (ids.length) {
-      const { data: reacoes } = await supabase
-        .from("comentario_reacoes")
-        .select("comentario_id, padrinho_id, valor")
-        .in("comentario_id", ids);
-
-      const session = await getSession();
-      for (const r of reacoes ?? []) {
-        const cur = likesMap.get(r.comentario_id) ?? {
-          likes: 0,
-          dislikes: 0,
-        };
-        if (r.valor === 1) cur.likes += 1;
-        else if (r.valor === -1) cur.dislikes += 1;
-        likesMap.set(r.comentario_id, cur);
-
-        if (session && r.padrinho_id === session.sub) {
-          meuVotoMap.set(r.comentario_id, r.valor as 1 | -1);
-        }
-      }
-    }
-
-    const session = await getSession();
-    const comentarios = montarArvoreComentarios({
-      rows: (rows ?? []) as unknown as ComentarioRow[],
-      likesMap,
-      meuVotoMap,
-      session: session
-        ? { sub: session.sub, jti: session.jti }
-        : null,
+    return NextResponse.json({
+      comentarios: lista.comentarios,
       ordem: parsed.data.ordem,
     });
-
-    return NextResponse.json({ comentarios, ordem: parsed.data.ordem });
   } catch (e) {
     console.error(e);
     return NextResponse.json(

@@ -5,6 +5,7 @@ export const TIPOS_NOTIFICACAO = [
   "comentario_curtida",
   "top_nota",
   "voto_menor",
+  "perfil_recado",
 ] as const;
 
 export type TipoNotificacao = (typeof TIPOS_NOTIFICACAO)[number];
@@ -66,6 +67,18 @@ export function textoNotaTop(
   tipo: string
 ): string {
   return `${atorNome} deu nota ${nota.toFixed(1)} no seu top de ${rotuloTipoTop(tipo)}`;
+}
+
+export function textoRecadoPerfil(atorNome: string): string {
+  return `${atorNome} deixou um recado no seu mural`;
+}
+
+export function textoRespostaMural(atorNome: string): string {
+  return `${atorNome} respondeu seu recado no mural`;
+}
+
+export function textoCurtidaMural(atorNome: string): string {
+  return `${atorNome} curtiu seu recado no mural`;
 }
 
 export function textoNotaMenor(atorNome: string, album: string): string {

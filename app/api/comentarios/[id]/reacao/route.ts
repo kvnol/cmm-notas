@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
-import { criarNotificacao, textoCurtidaComentario } from "@/lib/notificacoes";
+import { colunaComentarioPerfilAusente } from "@/lib/comentarios";
+import {
+  criarNotificacao,
+  textoCurtidaComentario,
+  textoCurtidaMural,
+} from "@/lib/notificacoes";
+import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import { comentarioReacaoSchema } from "@/lib/validators";
 
@@ -34,11 +40,24 @@ export async function PUT(
     }
 
     const supabase = getSupabase();
-    const { data: comentario } = await supabase
+    let comentarioConsulta = await supabase
       .from("comentarios")
-      .select("id, padrinho_id, albuns(slug, banda, album)")
+      .select("id, padrinho_id, perfil_id, albuns(slug, banda, album)")
       .eq("id", params.id)
       .maybeSingle();
+
+    if (
+      comentarioConsulta.error &&
+      colunaComentarioPerfilAusente(comentarioConsulta.error)
+    ) {
+      comentarioConsulta = await supabase
+        .from("comentarios")
+        .select("id, padrinho_id, albuns(slug, banda, album)")
+        .eq("id", params.id)
+        .maybeSingle();
+    }
+
+    const { data: comentario } = comentarioConsulta;
 
     if (!comentario) {
       return NextResponse.json(
@@ -85,26 +104,42 @@ export async function PUT(
     }
 
     if (parsed.data.valor === 1 && comentario.padrinho_id) {
-      const albumJoin = comentario.albuns as
-        | { slug?: string; banda?: string; album?: string }
-        | { slug?: string; banda?: string; album?: string }[]
-        | null;
-      const album = Array.isArray(albumJoin) ? albumJoin[0] : albumJoin;
-      const slug = album?.slug;
-      const rotulo =
-        album?.banda && album?.album
-          ? `${album.banda} — ${album.album}`
-          : "um álbum";
-      if (slug) {
+      const perfilId =
+        "perfil_id" in comentario
+          ? (comentario.perfil_id as string | null)
+          : null;
+      if (perfilId) {
         await criarNotificacao({
           destinatarioId: comentario.padrinho_id,
           atorId: session.sub,
           atorNome: session.nome,
           tipo: "comentario_curtida",
-          texto: textoCurtidaComentario(session.nome, rotulo),
-          href: `/album/${slug}#comentario-${comentario.id}`,
+          texto: textoCurtidaMural(session.nome),
+          href: `${perfilHref(perfilId)}#comentario-${comentario.id}`,
           recursoId: comentario.id,
         });
+      } else {
+        const albumJoin = comentario.albuns as
+          | { slug?: string; banda?: string; album?: string }
+          | { slug?: string; banda?: string; album?: string }[]
+          | null;
+        const album = Array.isArray(albumJoin) ? albumJoin[0] : albumJoin;
+        const slug = album?.slug;
+        const rotulo =
+          album?.banda && album?.album
+            ? `${album.banda} — ${album.album}`
+            : "um álbum";
+        if (slug) {
+          await criarNotificacao({
+            destinatarioId: comentario.padrinho_id,
+            atorId: session.sub,
+            atorNome: session.nome,
+            tipo: "comentario_curtida",
+            texto: textoCurtidaComentario(session.nome, rotulo),
+            href: `/album/${slug}#comentario-${comentario.id}`,
+            recursoId: comentario.id,
+          });
+        }
       }
     }
 

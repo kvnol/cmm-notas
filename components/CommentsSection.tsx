@@ -13,8 +13,12 @@ import { useToast } from "./Toast";
 type Ordem = "recentes" | "antigos" | "relevantes";
 
 type Props = {
-  slug: string;
+  slug?: string;
+  apiPath?: string;
   autenticado: boolean;
+  titulo?: string;
+  vazio?: string;
+  analyticsSlug?: string;
 };
 
 function Toolbar({
@@ -215,13 +219,15 @@ function VoteArrows({
 
 function CommentItem({
   c,
-  slug,
+  apiPath,
+  analyticsSlug,
   autenticado,
   profundidade,
   onChanged,
 }: {
   c: ComentarioDTO;
-  slug: string;
+  apiPath: string;
+  analyticsSlug: string;
   autenticado: boolean;
   profundidade: number;
   onChanged: () => void;
@@ -279,7 +285,7 @@ function CommentItem({
       toast(r.erro ?? "Erro ao reagir.", "erro");
       return;
     }
-    trackComment({ slug, acao: "reagir", offline: r.offline });
+    trackComment({ slug: analyticsSlug, acao: "reagir", offline: r.offline });
     if (r.offline) {
       void pedirBackgroundSync();
       toast("Reação guardada. Publica quando ficar online.");
@@ -314,7 +320,7 @@ function CommentItem({
       toast(r.erro ?? "Erro ao editar.", "erro");
       return;
     }
-    trackComment({ slug, acao: "editar", offline: r.offline });
+    trackComment({ slug: analyticsSlug, acao: "editar", offline: r.offline });
     setLocal((prev) => ({
       ...prev,
       texto,
@@ -357,7 +363,7 @@ function CommentItem({
       toast(r.erro ?? "Erro ao remover.", "erro");
       return;
     }
-    trackComment({ slug, acao: "remover", offline: r.offline });
+    trackComment({ slug: analyticsSlug, acao: "remover", offline: r.offline });
     if (r.offline) {
       void pedirBackgroundSync();
       toast("Remoção guardada. Publica quando ficar online.");
@@ -376,7 +382,7 @@ function CommentItem({
       toast("Espere publicar o comentário para responder.", "erro");
       return;
     }
-    const r = await mutacaoPadrinho(`/api/albuns/${slug}/comentarios`, {
+    const r = await mutacaoPadrinho(apiPath, {
       method: "POST",
       body: JSON.stringify({ texto, parent_id: local.id }),
       label: "Responder comentário",
@@ -385,7 +391,7 @@ function CommentItem({
       toast(r.erro ?? "Erro ao responder.", "erro");
       return;
     }
-    trackComment({ slug, acao: "responder", offline: r.offline });
+    trackComment({ slug: analyticsSlug, acao: "responder", offline: r.offline });
     setRespondendo(false);
     if (r.offline) {
       void pedirBackgroundSync();
@@ -494,7 +500,8 @@ function CommentItem({
             <CommentItem
               key={r.id}
               c={r}
-              slug={slug}
+              apiPath={apiPath}
+              analyticsSlug={analyticsSlug}
               autenticado={autenticado}
               profundidade={profundidade + 1}
               onChanged={onChanged}
@@ -506,7 +513,18 @@ function CommentItem({
   );
 }
 
-export function CommentsSection({ slug, autenticado }: Props) {
+export function CommentsSection({
+  slug,
+  apiPath,
+  autenticado,
+  titulo = "Comentários",
+  vazio = "Ainda não há comentários neste álbum.",
+  analyticsSlug,
+}: Props) {
+  const path =
+    apiPath ??
+    (slug ? `/api/albuns/${encodeURIComponent(slug)}/comentarios` : "");
+  const analytics = analyticsSlug ?? slug ?? "mural";
   const [ordem, setOrdem] = useState<Ordem>("recentes");
   const [comentarios, setComentarios] = useState<ComentarioDTO[]>([]);
   const [carregando, setCarregando] = useState(true);
@@ -518,9 +536,7 @@ export function CommentsSection({ slug, autenticado }: Props) {
     setCarregando(true);
     setErro(null);
     try {
-      const res = await fetch(
-        `/api/albuns/${slug}/comentarios?ordem=${ordem}`
-      );
+      const res = await fetch(`${path}?ordem=${ordem}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.erro ?? "Erro ao carregar.");
       setComentarios(data.comentarios ?? []);
@@ -529,7 +545,7 @@ export function CommentsSection({ slug, autenticado }: Props) {
     } finally {
       setCarregando(false);
     }
-  }, [slug, ordem]);
+  }, [path, ordem]);
 
   useEffect(() => {
     void carregar();
@@ -556,7 +572,7 @@ export function CommentsSection({ slug, autenticado }: Props) {
       openAuth({ onSuccess: () => void carregar() });
       return;
     }
-    const r = await mutacaoPadrinho(`/api/albuns/${slug}/comentarios`, {
+    const r = await mutacaoPadrinho(path, {
       method: "POST",
       body: JSON.stringify({ texto }),
       label: "Publicar comentário",
@@ -565,7 +581,7 @@ export function CommentsSection({ slug, autenticado }: Props) {
       toast(r.erro ?? "Erro ao publicar.", "erro");
       return;
     }
-    trackComment({ slug, acao: "criar", offline: r.offline });
+    trackComment({ slug: analytics, acao: "criar", offline: r.offline });
     if (r.offline) {
       const agora = new Date().toISOString();
       const local: ComentarioDTO = {
@@ -602,7 +618,7 @@ export function CommentsSection({ slug, autenticado }: Props) {
     <section className="mt-10 border-t border-cmm-border pt-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h2 className="font-display text-2xl tracking-wide">
-          Comentários{" "}
+          {titulo}{" "}
           <span className="text-base text-cmm-muted">({total})</span>
         </h2>
         <label className="flex flex-col gap-1 text-xs text-cmm-muted">
@@ -626,14 +642,14 @@ export function CommentsSection({ slug, autenticado }: Props) {
         ) : (
           <div>
             <p className="text-sm text-cmm-muted">
-              Entre como padrinho para comentar.
+              Entre como padrinho para escrever.
             </p>
             <button
               type="button"
               onClick={() => openAuth({ onSuccess: () => void carregar() })}
               className="mt-3 rounded bg-cmm-red px-4 py-2 text-sm text-white hover:bg-cmm-red-hover"
             >
-              Entrar para comentar
+              Entrar para escrever
             </button>
           </div>
         )}
@@ -649,7 +665,7 @@ export function CommentsSection({ slug, autenticado }: Props) {
         <p className="mt-6 text-sm text-cmm-muted">Carregando comentários…</p>
       ) : comentarios.length === 0 ? (
         <p className="mt-6 text-sm text-cmm-muted">
-          Ainda não há comentários neste álbum.
+          {vazio}
         </p>
       ) : (
         <ul className="mt-6 divide-y divide-cmm-border">
@@ -657,7 +673,8 @@ export function CommentsSection({ slug, autenticado }: Props) {
             <CommentItem
               key={c.id}
               c={c}
-              slug={slug}
+              apiPath={path}
+              analyticsSlug={analytics}
               autenticado={autenticado}
               profundidade={0}
               onChanged={() => void carregar()}

@@ -5,7 +5,9 @@ import {
   textoCurtidaComentario,
   textoNotaMenor,
   textoNotaTop,
+  textoRecadoPerfil,
   textoRespostaComentario,
+  textoRespostaMural,
 } from "@/lib/notificacoes";
 
 describe("textos de notificação", () => {
@@ -21,6 +23,12 @@ describe("textos de notificação", () => {
     );
     expect(textoNotaMenor("Ana", "Reign in Blood")).toBe(
       "Ana deu uma nota menor que a sua no álbum Reign in Blood"
+    );
+    expect(textoRecadoPerfil("Ana")).toBe(
+      "Ana deixou um recado no seu mural"
+    );
+    expect(textoRespostaMural("Ana")).toBe(
+      "Ana respondeu seu recado no mural"
     );
   });
 

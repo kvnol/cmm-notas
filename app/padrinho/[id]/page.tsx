@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { CommentsSection } from "@/components/CommentsSection";
 import { CompatibilidadeAnel } from "@/components/CompatibilidadeAnel";
 import { CompatibilidadeLogin } from "@/components/CompatibilidadeLogin";
 import { DocumentTitle } from "@/components/DocumentTitle";
@@ -345,6 +346,14 @@ export default async function PadrinhoPerfilPage({ params }: PageProps) {
             />
           </div>
         )}
+
+        <CommentsSection
+          apiPath={`/api/padrinhos/${perfil.id}/comentarios`}
+          autenticado={Boolean(session)}
+          titulo="Mural"
+          vazio="Ainda não há recados neste mural. Deixe uma mensagem pública."
+          analyticsSlug={`padrinho-${perfil.id}`}
+        />
 
         {perfil.albuns.length === 0 ? (
           <section className="mt-10">
