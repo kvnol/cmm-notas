@@ -619,13 +619,18 @@ export async function montarDetalhe(
       const counts = votosPorConfronto.get(c.id) ?? new Map();
       const a = itensMap.get(c.item_a_id);
       const b = itensMap.get(c.item_b_id);
-      const votosA = counts.get(c.item_a_id) ?? 0;
-      const votosB = counts.get(c.item_b_id) ?? 0;
+      // Suspense: na fase aberta os totais ficam ocultos até fechar a rodada.
+      const faseAberta =
+        batalha.status === "ativa" &&
+        c.rodada === batalha.rodada_atual &&
+        !c.vencedor_id;
+      const votosA = faseAberta ? 0 : counts.get(c.item_a_id) ?? 0;
+      const votosB = faseAberta ? 0 : counts.get(c.item_b_id) ?? 0;
       let item_c: ItemDetalhe | null = null;
       let votosC = 0;
       if (c.item_c_id) {
         const cc = itensMap.get(c.item_c_id);
-        votosC = counts.get(c.item_c_id) ?? 0;
+        votosC = faseAberta ? 0 : counts.get(c.item_c_id) ?? 0;
         item_c = {
           id: c.item_c_id,
           titulo: cc?.titulo ?? "?",

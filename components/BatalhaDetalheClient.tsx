@@ -79,6 +79,7 @@ function ItemCard({
   confronto,
   podeVotar,
   vencedor,
+  revelarVotos,
   onVotar,
   onVerVotantes,
 }: {
@@ -86,6 +87,7 @@ function ItemCard({
   confronto: Confronto;
   podeVotar: boolean;
   vencedor: boolean;
+  revelarVotos: boolean;
   onVotar: (itemId: string) => void;
   onVerVotantes: (itemId: string) => void;
 }) {
@@ -128,15 +130,25 @@ function ItemCard({
         >
           ▲
         </button>
-        <button
-          type="button"
-          onClick={() => onVerVotantes(item.id)}
-          className="min-w-[2rem] font-display text-lg text-cmm-text hover:text-cmm-red"
-          title="Ver quem votou"
-          aria-label={`${item.votos} votos — ver nomes`}
-        >
-          {item.votos}
-        </button>
+        {revelarVotos ? (
+          <button
+            type="button"
+            onClick={() => onVerVotantes(item.id)}
+            className="min-w-[2rem] font-display text-lg text-cmm-text hover:text-cmm-red"
+            title="Ver quem votou"
+            aria-label={`${item.votos} votos — ver nomes`}
+          >
+            {item.votos}
+          </button>
+        ) : (
+          <span
+            className="min-w-[2rem] text-center font-display text-lg text-cmm-muted/40"
+            title="Votos revelados ao fim da fase"
+            aria-label="Votos ocultos até o fim da fase"
+          >
+            ?
+          </span>
+        )}
         <span className="w-4" aria-hidden />
       </div>
     </div>
@@ -199,11 +211,13 @@ function ConfrontoResumo({
 function ConfrontoCompactoVoto({
   confronto,
   podeVotar,
+  revelarVotos,
   onVotar,
   onVerVotantes,
 }: {
   confronto: Confronto;
   podeVotar: boolean;
+  revelarVotos: boolean;
   onVotar: (itemId: string) => void;
   onVerVotantes: (itemId: string) => void;
 }) {
@@ -213,6 +227,17 @@ function ConfrontoCompactoVoto({
       {itens.map((item, idx) => {
         const selecionado = confronto.meu_voto_item_id === item.id;
         const venceu = confronto.vencedor_id === item.id;
+        const titulo = (
+          <span
+            className={
+              selecionado || venceu
+                ? "font-medium text-cmm-text"
+                : "text-cmm-muted"
+            }
+          >
+            {item.titulo}
+          </span>
+        );
         return (
           <div
             key={item.id}
@@ -240,23 +265,23 @@ function ConfrontoCompactoVoto({
             >
               ▲
             </button>
-            <button
-              type="button"
-              onClick={() => onVerVotantes(item.id)}
-              title="Ver quem votou"
-              className="min-w-0 flex-1 truncate text-left text-sm hover:text-cmm-red"
-            >
-              <span
-                className={
-                  selecionado || venceu
-                    ? "font-medium text-cmm-text"
-                    : "text-cmm-muted"
-                }
+            {revelarVotos ? (
+              <button
+                type="button"
+                onClick={() => onVerVotantes(item.id)}
+                title="Ver quem votou"
+                className="min-w-0 flex-1 truncate text-left text-sm hover:text-cmm-red"
               >
-                {item.titulo}
-              </span>{" "}
-              <span className="font-display text-cmm-red">({item.votos})</span>
-            </button>
+                {titulo}{" "}
+                <span className="font-display text-cmm-red">
+                  ({item.votos})
+                </span>
+              </button>
+            ) : (
+              <span className="min-w-0 flex-1 truncate text-sm">
+                {titulo}
+              </span>
+            )}
           </div>
         );
       })}
@@ -724,6 +749,7 @@ export function BatalhaDetalheClient({ slug, autenticado }: Props) {
                           key={c.id}
                           confronto={c}
                           podeVotar={atual}
+                          revelarVotos={false}
                           onVotar={(id) => votar(c, id)}
                           onVerVotantes={(id) => verVotantes(c, id)}
                         />
@@ -751,6 +777,7 @@ export function BatalhaDetalheClient({ slug, autenticado }: Props) {
                               confronto={c}
                               podeVotar={atual}
                               vencedor={c.vencedor_id === item.id}
+                              revelarVotos={false}
                               onVotar={(id) => votar(c, id)}
                               onVerVotantes={(id) => verVotantes(c, id)}
                             />

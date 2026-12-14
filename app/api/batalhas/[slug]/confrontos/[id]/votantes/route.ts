@@ -34,7 +34,9 @@ export async function GET(req: Request, { params }: Ctx) {
     const supabase = getSupabase();
     const { data: confronto } = await supabase
       .from("batalha_confrontos")
-      .select("id, batalha_id, item_a_id, item_b_id, item_c_id")
+      .select(
+        "id, batalha_id, rodada, vencedor_id, item_a_id, item_b_id, item_c_id"
+      )
       .eq("id", params.id)
       .eq("batalha_id", batalha.id)
       .maybeSingle();
@@ -47,10 +49,26 @@ export async function GET(req: Request, { params }: Ctx) {
     }
 
     const c = confronto as {
+      rodada: number;
+      vencedor_id: string | null;
       item_a_id: string;
       item_b_id: string;
       item_c_id?: string | null;
     };
+    const faseAberta =
+      batalha.status === "ativa" &&
+      c.rodada === batalha.rodada_atual &&
+      !c.vencedor_id;
+    if (faseAberta) {
+      return NextResponse.json(
+        {
+          erro:
+            "Os votos desta fase ficam ocultos até o encerramento, para manter o suspense.",
+        },
+        { status: 403 }
+      );
+    }
+
     const validos = [c.item_a_id, c.item_b_id, c.item_c_id].filter(Boolean);
     if (!validos.includes(itemId)) {
       return NextResponse.json({ erro: "Item inválido." }, { status: 400 });
