@@ -462,6 +462,14 @@ function CommentItem({
             >
               {local.padrinho_nome}
             </Link>
+            {local.nota != null && (
+              <span
+                className="rounded bg-cmm-red/15 px-1.5 py-0.5 font-display text-[11px] leading-none text-cmm-red"
+                title={`Nota neste álbum: ${local.nota.toFixed(1)}`}
+              >
+                {local.nota.toFixed(1)}
+              </span>
+            )}
             <time dateTime={local.criado_em}>
               {new Date(local.criado_em).toLocaleString("pt-BR")}
             </time>
@@ -639,6 +647,7 @@ export function CommentsSection({
         texto,
         padrinho_id: "eu",
         padrinho_nome: "Você (pendente)",
+        nota: null,
         criado_em: agora,
         atualizado_em: agora,
         editado: false,

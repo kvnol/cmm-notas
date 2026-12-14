@@ -25,6 +25,8 @@ export type ComentarioDTO = {
   texto: string;
   padrinho_id: string;
   padrinho_nome: string;
+  /** Nota do padrinho no álbum (só em comentários de álbum). */
+  nota: number | null;
   criado_em: string;
   atualizado_em: string;
   editado: boolean;
@@ -68,6 +70,8 @@ export function montarArvoreComentarios(input: {
   rows: ComentarioRow[];
   likesMap: Map<string, { likes: number; dislikes: number }>;
   meuVotoMap: Map<string, 1 | -1>;
+  /** Nota do álbum por padrinho_id (comentários de álbum). */
+  notasMap?: Map<string, number>;
   session: { sub: string; jti: string } | null;
   ordem: "recentes" | "antigos" | "relevantes";
   podeFixar?: boolean;
@@ -87,12 +91,18 @@ export function montarArvoreComentarios(input: {
     const resp = respostasCount.get(r.id) ?? 0;
     const p = r.padrinhos;
     const raiz = !r.parent_id;
+    const notaRaw = input.notasMap?.get(r.padrinho_id);
+    const nota =
+      notaRaw != null && Number.isFinite(Number(notaRaw))
+        ? Number(notaRaw)
+        : null;
     return {
       id: r.id,
       parent_id: r.parent_id,
       texto: r.texto,
       padrinho_id: r.padrinho_id,
       padrinho_nome: p?.nome ?? "Padrinho",
+      nota,
       criado_em: r.criado_em,
       atualizado_em: r.atualizado_em,
       editado: r.editado,
@@ -239,6 +249,7 @@ export async function carregarArvoreComentarios(opts: {
   const ids = lista.map((r) => r.id);
   const likesMap = new Map<string, { likes: number; dislikes: number }>();
   const meuVotoMap = new Map<string, 1 | -1>();
+  const notasMap = new Map<string, number>();
   const session = await getSession();
   const podeFixar = await podeFixarNoAlvo({
     campo: opts.campo,
@@ -267,12 +278,26 @@ export async function carregarArvoreComentarios(opts: {
     }
   }
 
+  if (opts.campo === "album_id" && lista.length) {
+    const padrinhoIds = [...new Set(lista.map((r) => r.padrinho_id))];
+    const { data: votos } = await supabase
+      .from("votos")
+      .select("padrinho_id, nota")
+      .eq("album_id", opts.alvoId)
+      .in("padrinho_id", padrinhoIds);
+    for (const v of votos ?? []) {
+      const n = Number(v.nota);
+      if (Number.isFinite(n)) notasMap.set(v.padrinho_id, n);
+    }
+  }
+
   return {
     ok: true,
     comentarios: montarArvoreComentarios({
       rows: lista,
       likesMap,
       meuVotoMap,
+      notasMap: notasMap.size ? notasMap : undefined,
       session: session ? { sub: session.sub, jti: session.jti } : null,
       ordem: opts.ordem,
       podeFixar,
