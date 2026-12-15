@@ -38,7 +38,6 @@ const PAGE_SIZE = 10;
 const FONTES: { value: FonteNota; label: string }[] = [
   { value: "podcast", label: "Podcast" },
   { value: "padrinhos", label: "Padrinhos" },
-  { value: "ambos", label: "Ambos" },
 ];
 
 function notaExibida(a: AlbumRanking, fonte: FonteNota): string {
@@ -446,7 +445,7 @@ function MediaGrupoBlock({
   anos?: number[];
   empty: string | ((fonte: FonteNota) => string);
   detalheQtd: (qtd: number) => string;
-  /** Exibe filtro podcast / padrinhos / ambos (ex.: médias de bandas). */
+  /** Exibe filtro podcast / padrinhos (ex.: médias de bandas). */
   comFonte?: boolean;
   /** Filtro por ano (select ou tags). */
   comAno?: boolean;
@@ -698,8 +697,7 @@ export function RankingClient() {
       </h1>
       <p className="mt-2 text-sm text-cmm-muted">
         Estatísticas da história do CMM — notas, bandas, gêneros, anos e
-        padrinhos. Cada bloco de nota tem filtro próprio (podcast / padrinhos /
-        ambos).
+        padrinhos. Cada bloco de nota tem filtro próprio (podcast / padrinhos).
       </p>
 
       {erro && (
@@ -768,7 +766,7 @@ export function RankingClient() {
             />
             <MediaGrupoBlock
               titulo="Bandas com melhores médias"
-              subtitulo={`Média por banda conforme a fonte (podcast, padrinhos ou ambos). Em padrinhos/ambos, só entram álbuns com ${MIN_VOTOS_TOP_MEDIA}+ votos.`}
+              subtitulo={`Média por banda conforme a fonte (podcast ou padrinhos). Em padrinhos, só entram álbuns com ${MIN_VOTOS_TOP_MEDIA}+ votos.`}
               itens={bandasMedias}
               comFonte
               comAno={false}
