@@ -208,6 +208,7 @@ describe("ranking filtros", () => {
         album: "Reign",
         slug: "reign",
         ano: 1986,
+        nota_podcast: 9.0,
         media_padrinhos: 9.5,
         qtd_votos: 10,
       },
@@ -218,6 +219,7 @@ describe("ranking filtros", () => {
         album: "South",
         slug: "south",
         ano: 1990,
+        nota_podcast: 8.0,
         media_padrinhos: 8.0,
         qtd_votos: 10,
       },
@@ -228,6 +230,7 @@ describe("ranking filtros", () => {
         album: "Master",
         slug: "master",
         ano: 1986,
+        nota_podcast: 10,
         media_padrinhos: 9.0,
         qtd_votos: 10,
       },
@@ -236,16 +239,28 @@ describe("ranking filtros", () => {
     expect(listarAlbunsMelhoresMedias(albuns, 1986).map((a) => a.slug)).toEqual(
       ["reign", "master"]
     );
-    // Geral: Metallica 9.0 > Slayer (9.5+8.0)/2 = 8.75
-    expect(listarBandasMelhoresMedias(albuns, null).map((b) => b.chave)).toEqual(
-      ["Metallica", "Slayer"]
-    );
+    // Padrinhos geral: Metallica 9.0 > Slayer (9.5*10+8.0*10)/20 = 8.75
+    expect(
+      listarBandasMelhoresMedias(albuns, null, "padrinhos").map((b) => b.chave)
+    ).toEqual(["Metallica", "Slayer"]);
     // Em 1986: Slayer 9.5 > Metallica 9.0
-    expect(listarBandasMelhoresMedias(albuns, 1986).map((b) => b.chave)).toEqual(
-      ["Slayer", "Metallica"]
-    );
-    expect(listarBandasMelhoresMedias(albuns, 1990).map((b) => b.chave)).toEqual(
-      ["Slayer"]
-    );
+    expect(
+      listarBandasMelhoresMedias(albuns, 1986, "padrinhos").map((b) => b.chave)
+    ).toEqual(["Slayer", "Metallica"]);
+    expect(
+      listarBandasMelhoresMedias(albuns, 1990, "padrinhos").map((b) => b.chave)
+    ).toEqual(["Slayer"]);
+
+    // Podcast: Metallica 10 > Slayer (9+8)/2 = 8.5
+    expect(
+      listarBandasMelhoresMedias(albuns, null, "podcast").map((b) => b.chave)
+    ).toEqual(["Metallica", "Slayer"]);
+    // Ambos: Metallica (10+9)/2 = 9.5 > Slayer ((9+9.5)/2*10 + (8+8)/2*10)/20 = 8.625
+    expect(
+      listarBandasMelhoresMedias(albuns, null, "ambos").map((b) => b.chave)
+    ).toEqual(["Metallica", "Slayer"]);
+    expect(
+      listarBandasMelhoresMedias(albuns, null, "ambos")[0]?.media
+    ).toBe(9.5);
   });
 });

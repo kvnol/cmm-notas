@@ -8,6 +8,18 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.24.2] — 2026-12-15
+
+### Alterado
+
+- Ranking: “Álbuns com melhores médias” usa tags de ano em lista horizontal (só anos com álbum; crescente; mais antigo pré-selecionado)
+
+## [1.24.1] — 2026-12-15
+
+### Adicionado
+
+- Ranking: filtro podcast / padrinhos / ambos em “Bandas com melhores médias” (além do filtro por ano)
+
 ## [1.24.0] — 2026-12-15
 
 ### Alterado

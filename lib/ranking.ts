@@ -275,12 +275,44 @@ export function listarAlbunsMelhoresMedias(
 }
 
 /**
- * Bandas com melhores médias (média ponderada pelos votos dos álbuns),
- * opcionalmente filtrando álbuns de um ano.
+ * Contribuição de um álbum para a média da banda, conforme a fonte.
+ * - podcast: nota do podcast (peso 1)
+ * - padrinhos: média dos padrinhos ponderada pelos votos (mín. de votos)
+ * - ambos: média aritmética podcast × padrinhos, ponderada pelos votos
+ */
+function contribuicaoBanda(
+  a: AlbumRanking,
+  fonte: FonteNota,
+  minVotosAlbum: number
+): { media: number; peso: number } | null {
+  const podcast = notaPodcast(a);
+  const padrinhos = notaPadrinhos(a);
+  const votos = Number(a.qtd_votos);
+
+  if (fonte === "podcast") {
+    if (!Number.isFinite(podcast)) return null;
+    return { media: podcast, peso: 1 };
+  }
+
+  if (fonte === "padrinhos") {
+    if (padrinhos == null || votos < minVotosAlbum) return null;
+    return { media: padrinhos, peso: votos };
+  }
+
+  // ambos
+  if (padrinhos == null || votos < minVotosAlbum) return null;
+  if (!Number.isFinite(podcast)) return null;
+  return { media: (podcast + padrinhos) / 2, peso: votos };
+}
+
+/**
+ * Bandas com melhores médias, com filtro de ano e fonte
+ * (podcast / padrinhos / ambos).
  */
 export function listarBandasMelhoresMedias(
   albuns: AlbumRanking[],
   ano: number | null = null,
+  fonte: FonteNota = "padrinhos",
   minVotosAlbum = MIN_VOTOS_TOP_MEDIA
 ): MediaGrupoRanking[] {
   const map = new Map<
@@ -288,14 +320,13 @@ export function listarBandasMelhoresMedias(
     { somaPeso: number; peso: number; albuns: number }
   >();
   for (const a of filtrarPorAno(albuns, ano)) {
-    const media = notaPadrinhos(a);
-    const votos = Number(a.qtd_votos);
-    if (media == null || votos < minVotosAlbum) continue;
+    const contrib = contribuicaoBanda(a, fonte, minVotosAlbum);
+    if (!contrib) continue;
     const banda = a.banda.trim();
     if (!banda) continue;
     const atual = map.get(banda) ?? { somaPeso: 0, peso: 0, albuns: 0 };
-    atual.somaPeso += media * votos;
-    atual.peso += votos;
+    atual.somaPeso += contrib.media * contrib.peso;
+    atual.peso += contrib.peso;
     atual.albuns += 1;
     map.set(banda, atual);
   }

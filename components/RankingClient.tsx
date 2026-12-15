@@ -110,6 +110,45 @@ function AnoFiltro({
   );
 }
 
+/** Tags horizontais só com anos que existem no catálogo (crescente). */
+function AnoTagsFiltro({
+  anos,
+  ano,
+  onChange,
+}: {
+  anos: number[];
+  ano: number | null;
+  onChange: (ano: number) => void;
+}) {
+  const anosAsc = useMemo(
+    () => [...anos].sort((a, b) => a - b),
+    [anos]
+  );
+  if (anosAsc.length === 0) return null;
+
+  return (
+    <div className="mt-2" role="group" aria-label="Filtrar por ano">
+      <div className="flex gap-1.5 overflow-x-auto pb-1">
+        {anosAsc.map((a) => (
+          <button
+            key={a}
+            type="button"
+            onClick={() => onChange(a)}
+            className={`shrink-0 rounded px-2.5 py-0.5 text-xs transition ${
+              ano === a
+                ? "bg-cmm-red text-white"
+                : "border border-cmm-border text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
+            }`}
+            aria-pressed={ano === a}
+          >
+            {a}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function useInfiniteSlice<T>(itens: T[], pageSize = PAGE_SIZE) {
   const [visiveis, setVisiveis] = useState(pageSize);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -397,25 +436,63 @@ function MediaGrupoBlock({
   anos,
   empty,
   detalheQtd,
+  comFonte = false,
+  anoComoTags = false,
 }: {
   titulo: string;
   subtitulo: string;
-  itens: (ano: number | null) => MediaGrupoRanking[];
+  itens: (ano: number | null, fonte: FonteNota) => MediaGrupoRanking[];
   anos: number[];
-  empty: string;
+  empty: string | ((fonte: FonteNota) => string);
   detalheQtd: (qtd: number) => string;
+  /** Exibe filtro podcast / padrinhos / ambos (ex.: médias de bandas). */
+  comFonte?: boolean;
+  /** Tags horizontais de ano (crescente); seleciona o mais antigo por padrão. */
+  anoComoTags?: boolean;
 }) {
   const [ano, setAno] = useState<number | null>(null);
-  const filtrados = useMemo(() => itens(ano), [itens, ano]);
+  const [fonte, setFonte] = useState<FonteNota>("padrinhos");
+  const anosAsc = useMemo(
+    () => [...anos].sort((a, b) => a - b),
+    [anos]
+  );
+
+  useEffect(() => {
+    if (!anoComoTags || anosAsc.length === 0) return;
+    if (ano != null && anosAsc.includes(ano)) return;
+    setAno(anosAsc[0]!);
+  }, [anoComoTags, anosAsc, ano]);
+
+  const aguardandoAno = anoComoTags && (ano == null || anosAsc.length === 0);
+  const filtrados = useMemo(() => {
+    if (aguardandoAno) return [];
+    return itens(ano, fonte);
+  }, [itens, ano, fonte, aguardandoAno]);
   const { slice, temMais, scrollRef, sentinelRef } = useInfiniteSlice(filtrados);
+  const emptyMsg = typeof empty === "function" ? empty(fonte) : empty;
 
   return (
     <BlockShell
       titulo={titulo}
       subtitulo={subtitulo}
-      filtro={<AnoFiltro anos={anos} ano={ano} onChange={setAno} />}
-      empty={empty}
-      isEmpty={filtrados.length === 0}
+      filtro={
+        <div className="space-y-1">
+          {comFonte ? (
+            <FonteFiltro fonte={fonte} onChange={setFonte} />
+          ) : null}
+          {anoComoTags ? (
+            <AnoTagsFiltro
+              anos={anosAsc}
+              ano={ano}
+              onChange={setAno}
+            />
+          ) : (
+            <AnoFiltro anos={anos} ano={ano} onChange={setAno} />
+          )}
+        </div>
+      }
+      empty={emptyMsg}
+      isEmpty={!aguardandoAno && filtrados.length === 0}
       scrollRef={scrollRef}
     >
       <ol className="space-y-0.5">
@@ -595,11 +672,13 @@ export function RankingClient() {
   const anos = useMemo(() => contar(albuns.map((a) => a.ano)), [albuns]);
   const anosFiltro = useMemo(() => listarAnosDisponiveis(albuns), [albuns]);
   const bandasMedias = useCallback(
-    (ano: number | null) => listarBandasMelhoresMedias(albuns, ano),
+    (ano: number | null, fonte: FonteNota) =>
+      listarBandasMelhoresMedias(albuns, ano, fonte),
     [albuns]
   );
   const albunsMedias = useCallback(
-    (ano: number | null) => listarAlbunsMelhoresMedias(albuns, ano),
+    (ano: number | null, _fonte: FonteNota) =>
+      listarAlbunsMelhoresMedias(albuns, ano),
     [albuns]
   );
 
@@ -669,9 +748,10 @@ export function RankingClient() {
           <div className="col-span-full grid grid-cols-1 gap-4 md:grid-cols-2">
             <MediaGrupoBlock
               titulo="Álbuns com melhores médias"
-              subtitulo={`Média dos padrinhos (${MIN_VOTOS_TOP_MEDIA}+ votos), com filtro por ano.`}
+              subtitulo={`Média dos padrinhos (${MIN_VOTOS_TOP_MEDIA}+ votos). Filtre pelo ano do álbum.`}
               itens={albunsMedias}
               anos={anosFiltro}
+              anoComoTags
               empty={`Nenhum álbum com ${MIN_VOTOS_TOP_MEDIA}+ votos neste recorte.`}
               detalheQtd={(qtd) =>
                 `${qtd} ${qtd === 1 ? "voto" : "votos"}`
@@ -679,10 +759,15 @@ export function RankingClient() {
             />
             <MediaGrupoBlock
               titulo="Bandas com melhores médias"
-              subtitulo={`Média ponderada dos álbuns (${MIN_VOTOS_TOP_MEDIA}+ votos cada), com filtro por ano.`}
+              subtitulo={`Média por banda conforme a fonte (podcast, padrinhos ou ambos) e filtro por ano. Em padrinhos/ambos, só entram álbuns com ${MIN_VOTOS_TOP_MEDIA}+ votos.`}
               itens={bandasMedias}
               anos={anosFiltro}
-              empty={`Nenhuma banda com álbum de ${MIN_VOTOS_TOP_MEDIA}+ votos neste recorte.`}
+              comFonte
+              empty={(fonte) =>
+                fonte === "podcast"
+                  ? "Nenhuma banda neste recorte."
+                  : `Nenhuma banda com álbum de ${MIN_VOTOS_TOP_MEDIA}+ votos neste recorte.`
+              }
               detalheQtd={(qtd) =>
                 `${qtd} ${qtd === 1 ? "álbum" : "álbuns"}`
               }
