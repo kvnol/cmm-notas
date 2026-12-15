@@ -64,7 +64,7 @@ function FonteFiltro({
           key={f.value}
           type="button"
           onClick={() => onChange(f.value)}
-          className={`rounded px-2 py-0.5 text-xs transition ${
+          className={`rounded px-2.5 py-1.5 text-sm transition ${
             fonte === f.value
               ? "bg-cmm-red text-white"
               : "border border-cmm-border text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
@@ -134,7 +134,7 @@ function AnoTagsFiltro({
             key={a}
             type="button"
             onClick={() => onChange(a)}
-            className={`shrink-0 rounded px-2.5 py-0.5 text-xs transition ${
+            className={`shrink-0 rounded px-3 py-1.5 text-sm transition ${
               ano === a
                 ? "bg-cmm-red text-white"
                 : "border border-cmm-border text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
@@ -433,20 +433,23 @@ function MediaGrupoBlock({
   titulo,
   subtitulo,
   itens,
-  anos,
+  anos = [],
   empty,
   detalheQtd,
   comFonte = false,
+  comAno = true,
   anoComoTags = false,
 }: {
   titulo: string;
   subtitulo: string;
   itens: (ano: number | null, fonte: FonteNota) => MediaGrupoRanking[];
-  anos: number[];
+  anos?: number[];
   empty: string | ((fonte: FonteNota) => string);
   detalheQtd: (qtd: number) => string;
   /** Exibe filtro podcast / padrinhos / ambos (ex.: médias de bandas). */
   comFonte?: boolean;
+  /** Filtro por ano (select ou tags). */
+  comAno?: boolean;
   /** Tags horizontais de ano (crescente); seleciona o mais antigo por padrão. */
   anoComoTags?: boolean;
 }) {
@@ -458,38 +461,44 @@ function MediaGrupoBlock({
   );
 
   useEffect(() => {
-    if (!anoComoTags || anosAsc.length === 0) return;
+    if (!comAno || !anoComoTags || anosAsc.length === 0) return;
     if (ano != null && anosAsc.includes(ano)) return;
     setAno(anosAsc[0]!);
-  }, [anoComoTags, anosAsc, ano]);
+  }, [comAno, anoComoTags, anosAsc, ano]);
 
-  const aguardandoAno = anoComoTags && (ano == null || anosAsc.length === 0);
+  const aguardandoAno =
+    comAno && anoComoTags && (ano == null || anosAsc.length === 0);
   const filtrados = useMemo(() => {
     if (aguardandoAno) return [];
-    return itens(ano, fonte);
-  }, [itens, ano, fonte, aguardandoAno]);
+    return itens(comAno ? ano : null, fonte);
+  }, [itens, ano, fonte, aguardandoAno, comAno]);
   const { slice, temMais, scrollRef, sentinelRef } = useInfiniteSlice(filtrados);
   const emptyMsg = typeof empty === "function" ? empty(fonte) : empty;
+  const temFiltro = comFonte || comAno;
 
   return (
     <BlockShell
       titulo={titulo}
       subtitulo={subtitulo}
       filtro={
-        <div className="space-y-1">
-          {comFonte ? (
-            <FonteFiltro fonte={fonte} onChange={setFonte} />
-          ) : null}
-          {anoComoTags ? (
-            <AnoTagsFiltro
-              anos={anosAsc}
-              ano={ano}
-              onChange={setAno}
-            />
-          ) : (
-            <AnoFiltro anos={anos} ano={ano} onChange={setAno} />
-          )}
-        </div>
+        temFiltro ? (
+          <div className="space-y-1">
+            {comFonte ? (
+              <FonteFiltro fonte={fonte} onChange={setFonte} />
+            ) : null}
+            {comAno ? (
+              anoComoTags ? (
+                <AnoTagsFiltro
+                  anos={anosAsc}
+                  ano={ano}
+                  onChange={setAno}
+                />
+              ) : (
+                <AnoFiltro anos={anos} ano={ano} onChange={setAno} />
+              )
+            ) : null}
+          </div>
+        ) : undefined
       }
       empty={emptyMsg}
       isEmpty={!aguardandoAno && filtrados.length === 0}
@@ -759,10 +768,10 @@ export function RankingClient() {
             />
             <MediaGrupoBlock
               titulo="Bandas com melhores médias"
-              subtitulo={`Média por banda conforme a fonte (podcast, padrinhos ou ambos) e filtro por ano. Em padrinhos/ambos, só entram álbuns com ${MIN_VOTOS_TOP_MEDIA}+ votos.`}
+              subtitulo={`Média por banda conforme a fonte (podcast, padrinhos ou ambos). Em padrinhos/ambos, só entram álbuns com ${MIN_VOTOS_TOP_MEDIA}+ votos.`}
               itens={bandasMedias}
-              anos={anosFiltro}
               comFonte
+              comAno={false}
               empty={(fonte) =>
                 fonte === "podcast"
                   ? "Nenhuma banda neste recorte."
