@@ -650,6 +650,22 @@ export function RankingClient() {
             empty={`Nenhum álbum com ${MIN_VOTOS_TOP_MEDIA}+ votos ainda.`}
             valor="media"
           />
+          <AlbumMetricBlock
+            titulo="Mais votados"
+            subtitulo="Álbuns com mais notas de padrinhos."
+            albuns={albuns}
+            listar={listarMaisVotados}
+            empty="Ainda sem votos de padrinhos."
+            valor="votos"
+          />
+          <AlbumMetricBlock
+            titulo="Maior briga"
+            subtitulo={`Maior distância entre podcast e padrinhos (${MIN_VOTOS_TOP_MEDIA}+ votos).`}
+            albuns={albuns}
+            listar={listarMaiorDivergencia}
+            empty={`Nenhum álbum com ${MIN_VOTOS_TOP_MEDIA}+ votos para comparar.`}
+            valor="divergencia"
+          />
           <div className="col-span-full grid grid-cols-1 gap-4 md:grid-cols-2">
             <MediaGrupoBlock
               titulo="Álbuns com melhores médias"
@@ -672,22 +688,6 @@ export function RankingClient() {
               }
             />
           </div>
-          <AlbumMetricBlock
-            titulo="Mais votados"
-            subtitulo="Álbuns com mais notas de padrinhos."
-            albuns={albuns}
-            listar={listarMaisVotados}
-            empty="Ainda sem votos de padrinhos."
-            valor="votos"
-          />
-          <AlbumMetricBlock
-            titulo="Maior briga"
-            subtitulo={`Maior distância entre podcast e padrinhos (${MIN_VOTOS_TOP_MEDIA}+ votos).`}
-            albuns={albuns}
-            listar={listarMaiorDivergencia}
-            empty={`Nenhum álbum com ${MIN_VOTOS_TOP_MEDIA}+ votos para comparar.`}
-            valor="divergencia"
-          />
           <ContagemBlock
             titulo="Bandas com mais podcasts"
             itens={bandas}
