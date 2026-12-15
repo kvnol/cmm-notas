@@ -145,7 +145,7 @@ export async function PUT(
     await notificarRankingSeMudou({
       albumId: album.id,
       slug: params.slug,
-      rotulo: album.album,
+      rotulo: `${album.banda} — ${album.album}`,
       ano: album.ano ?? null,
       genero: generoLista[0] ?? album.genero ?? null,
       autorId: session.sub,

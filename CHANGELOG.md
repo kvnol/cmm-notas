@@ -8,6 +8,29 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.21.1] — 2026-12-15
+
+### Adicionado
+
+- Admin de álbuns: gêneros como tags (vírgula) com autocomplete dos já usados no catálogo
+
+## [1.21.0] — 2026-12-15
+
+### Adicionado
+
+- Notificação quando o álbum sobe/desce no ranking geral (além de ano/gênero)
+- Ranking: álbuns e bandas com melhores médias, com filtro por ano
+
+## [1.20.9] — 2026-12-15
+
+### Adicionado
+
+- Ranking: top da galera (média com ≥5 votos), mais votados e maior briga (podcast × padrinhos)
+
+### Alterado
+
+- Ranking: maiores/menores notas de padrinho exigem pelo menos 10 notas
+
 ## [1.20.8] — 2026-12-15
 
 ### Removido

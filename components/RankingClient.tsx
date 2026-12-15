@@ -7,12 +7,22 @@ import { catalogHref } from "@/lib/catalog-url";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import {
   contar,
+  distanciaPodcastPadrinhos,
+  listarAlbunsMelhoresMedias,
+  listarAnosDisponiveis,
+  listarBandasMelhoresMedias,
+  listarMaiorDivergencia,
+  listarMaisVotados,
   listarMediasBaixas,
   listarNota10,
   listarQuase10,
+  listarTopMediaPadrinhos,
+  MIN_NOTAS_MEDIA_PADRINHO,
+  MIN_VOTOS_TOP_MEDIA,
   type AlbumRanking,
   type ContagemItem,
   type FonteNota,
+  type MediaGrupoRanking,
   type PadrinhoRanking,
   type RankingPadrinhos,
 } from "@/lib/ranking";
@@ -65,6 +75,38 @@ function FonteFiltro({
         </button>
       ))}
     </div>
+  );
+}
+
+function AnoFiltro({
+  anos,
+  ano,
+  onChange,
+}: {
+  anos: number[];
+  ano: number | null;
+  onChange: (ano: number | null) => void;
+}) {
+  return (
+    <label className="mt-2 flex items-center gap-2 text-xs text-cmm-muted">
+      Ano
+      <select
+        value={ano == null ? "" : String(ano)}
+        onChange={(e) => {
+          const v = e.target.value;
+          onChange(v ? Number(v) : null);
+        }}
+        className="rounded border border-cmm-border bg-cmm-bg px-2 py-0.5 text-xs text-cmm-text"
+        aria-label="Filtrar por ano"
+      >
+        <option value="">Todos</option>
+        {anos.map((a) => (
+          <option key={a} value={a}>
+            {a}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 
@@ -148,10 +190,14 @@ function AlbumRow({
   a,
   fonte,
   rank,
+  valorDireito,
+  detalhe,
 }: {
   a: AlbumRanking;
-  fonte: FonteNota;
+  fonte?: FonteNota;
   rank: number;
+  valorDireito?: string;
+  detalhe?: string;
 }) {
   return (
     <li>
@@ -181,9 +227,12 @@ function AlbumRow({
             {a.banda}
           </p>
           <p className="truncate text-xs text-cmm-muted">{a.album}</p>
+          {detalhe ? (
+            <p className="truncate text-[11px] text-cmm-muted/80">{detalhe}</p>
+          ) : null}
         </div>
         <span className="shrink-0 font-display text-lg text-cmm-red">
-          {notaExibida(a, fonte)}
+          {valorDireito ?? (fonte ? notaExibida(a, fonte) : "—")}
         </span>
       </Link>
     </li>
@@ -341,6 +390,173 @@ function AlbumBlock({
   );
 }
 
+function MediaGrupoBlock({
+  titulo,
+  subtitulo,
+  itens,
+  anos,
+  empty,
+  detalheQtd,
+}: {
+  titulo: string;
+  subtitulo: string;
+  itens: (ano: number | null) => MediaGrupoRanking[];
+  anos: number[];
+  empty: string;
+  detalheQtd: (qtd: number) => string;
+}) {
+  const [ano, setAno] = useState<number | null>(null);
+  const filtrados = useMemo(() => itens(ano), [itens, ano]);
+  const { slice, temMais, scrollRef, sentinelRef } = useInfiniteSlice(filtrados);
+
+  return (
+    <BlockShell
+      titulo={titulo}
+      subtitulo={subtitulo}
+      filtro={<AnoFiltro anos={anos} ano={ano} onChange={setAno} />}
+      empty={empty}
+      isEmpty={filtrados.length === 0}
+      scrollRef={scrollRef}
+    >
+      <ol className="space-y-0.5">
+        {slice.map((item, i) => {
+          const corpo = (
+            <>
+              <span className="w-6 shrink-0 text-right font-display text-base text-cmm-muted">
+                {i + 1}
+              </span>
+              {item.slug ? (
+                <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded bg-cmm-bg">
+                  {item.capa_url ? (
+                    <Image
+                      src={item.capa_url}
+                      alt=""
+                      fill
+                      className="object-cover"
+                      sizes="40px"
+                      unoptimized
+                    />
+                  ) : (
+                    <div className="h-full w-full bg-gradient-to-br from-cmm-card to-cmm-red/30" />
+                  )}
+                </div>
+              ) : null}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm text-cmm-text">
+                  {item.rotulo}
+                </span>
+                <span className="text-xs text-cmm-muted">
+                  {detalheQtd(item.qtd)}
+                </span>
+              </span>
+              <span className="shrink-0 font-display text-lg text-cmm-red">
+                {item.media.toFixed(1)}
+              </span>
+            </>
+          );
+
+          return (
+            <li key={item.chave}>
+              {item.slug ? (
+                <Link
+                  href={`/album/${item.slug}`}
+                  className="flex items-center gap-2.5 rounded-md px-1.5 py-1.5 transition hover:bg-cmm-bg/80"
+                >
+                  {corpo}
+                </Link>
+              ) : (
+                <Link
+                  href={catalogHref({ banda: item.chave })}
+                  className="flex items-center gap-2.5 rounded-md px-1.5 py-1.5 transition hover:bg-cmm-bg/80"
+                >
+                  {corpo}
+                </Link>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {temMais ? <div ref={sentinelRef} className="h-4" aria-hidden /> : null}
+    </BlockShell>
+  );
+}
+
+function AlbumMetricBlock({
+  titulo,
+  subtitulo,
+  albuns,
+  listar,
+  empty,
+  valor,
+}: {
+  titulo: string;
+  subtitulo: string;
+  albuns: AlbumRanking[];
+  listar: (albuns: AlbumRanking[]) => AlbumRanking[];
+  empty: string;
+  valor: "media" | "votos" | "divergencia";
+}) {
+  const filtrados = useMemo(() => listar(albuns), [albuns, listar]);
+  const { slice, temMais, scrollRef, sentinelRef } = useInfiniteSlice(filtrados);
+
+  return (
+    <BlockShell
+      titulo={titulo}
+      subtitulo={subtitulo}
+      empty={empty}
+      isEmpty={filtrados.length === 0}
+      scrollRef={scrollRef}
+    >
+      <ol className="space-y-0.5">
+        {slice.map((a, i) => {
+          const media =
+            a.media_padrinhos == null
+              ? null
+              : Number(a.media_padrinhos).toFixed(1);
+          const podcast = Number(a.nota_podcast).toFixed(1);
+          const delta = distanciaPodcastPadrinhos(a);
+          const votos = Number(a.qtd_votos);
+
+          if (valor === "votos") {
+            return (
+              <AlbumRow
+                key={a.id}
+                a={a}
+                rank={i + 1}
+                valorDireito={String(votos)}
+                detalhe={media != null ? `média ${media}` : undefined}
+              />
+            );
+          }
+
+          if (valor === "divergencia") {
+            return (
+              <AlbumRow
+                key={a.id}
+                a={a}
+                rank={i + 1}
+                valorDireito={delta != null ? `Δ ${delta.toFixed(1)}` : "—"}
+                detalhe={`${podcast} podcast · ${media ?? "—"} padrinhos`}
+              />
+            );
+          }
+
+          return (
+            <AlbumRow
+              key={a.id}
+              a={a}
+              rank={i + 1}
+              valorDireito={media ?? "—"}
+              detalhe={`${votos} ${votos === 1 ? "voto" : "votos"}`}
+            />
+          );
+        })}
+      </ol>
+      {temMais ? <div ref={sentinelRef} className="h-4" aria-hidden /> : null}
+    </BlockShell>
+  );
+}
+
 export function RankingClient() {
   const [albuns, setAlbuns] = useState<AlbumRanking[]>([]);
   const [padrinhos, setPadrinhos] =
@@ -377,6 +593,15 @@ export function RankingClient() {
     [albuns]
   );
   const anos = useMemo(() => contar(albuns.map((a) => a.ano)), [albuns]);
+  const anosFiltro = useMemo(() => listarAnosDisponiveis(albuns), [albuns]);
+  const bandasMedias = useCallback(
+    (ano: number | null) => listarBandasMelhoresMedias(albuns, ano),
+    [albuns]
+  );
+  const albunsMedias = useCallback(
+    (ano: number | null) => listarAlbunsMelhoresMedias(albuns, ano),
+    [albuns]
+  );
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
@@ -417,6 +642,50 @@ export function RankingClient() {
             albuns={albuns}
             listar={listarMediasBaixas}
           />
+          <AlbumMetricBlock
+            titulo="Top da galera"
+            subtitulo={`Média dos padrinhos com pelo menos ${MIN_VOTOS_TOP_MEDIA} votos.`}
+            albuns={albuns}
+            listar={listarTopMediaPadrinhos}
+            empty={`Nenhum álbum com ${MIN_VOTOS_TOP_MEDIA}+ votos ainda.`}
+            valor="media"
+          />
+          <MediaGrupoBlock
+            titulo="Álbuns com melhores médias"
+            subtitulo={`Média dos padrinhos (${MIN_VOTOS_TOP_MEDIA}+ votos), com filtro por ano.`}
+            itens={albunsMedias}
+            anos={anosFiltro}
+            empty={`Nenhum álbum com ${MIN_VOTOS_TOP_MEDIA}+ votos neste recorte.`}
+            detalheQtd={(qtd) =>
+              `${qtd} ${qtd === 1 ? "voto" : "votos"}`
+            }
+          />
+          <MediaGrupoBlock
+            titulo="Bandas com melhores médias"
+            subtitulo={`Média ponderada dos álbuns (${MIN_VOTOS_TOP_MEDIA}+ votos cada), com filtro por ano.`}
+            itens={bandasMedias}
+            anos={anosFiltro}
+            empty={`Nenhuma banda com álbum de ${MIN_VOTOS_TOP_MEDIA}+ votos neste recorte.`}
+            detalheQtd={(qtd) =>
+              `${qtd} ${qtd === 1 ? "álbum" : "álbuns"}`
+            }
+          />
+          <AlbumMetricBlock
+            titulo="Mais votados"
+            subtitulo="Álbuns com mais notas de padrinhos."
+            albuns={albuns}
+            listar={listarMaisVotados}
+            empty="Ainda sem votos de padrinhos."
+            valor="votos"
+          />
+          <AlbumMetricBlock
+            titulo="Maior briga"
+            subtitulo={`Maior distância entre podcast e padrinhos (${MIN_VOTOS_TOP_MEDIA}+ votos).`}
+            albuns={albuns}
+            listar={listarMaiorDivergencia}
+            empty={`Nenhum álbum com ${MIN_VOTOS_TOP_MEDIA}+ votos para comparar.`}
+            valor="divergencia"
+          />
           <ContagemBlock
             titulo="Bandas com mais podcasts"
             itens={bandas}
@@ -444,16 +713,16 @@ export function RankingClient() {
           />
           <PadrinhoBlock
             titulo="Padrinhos com maiores notas"
-            subtitulo="Média geral acima de 7,0."
+            subtitulo={`Média geral acima de 7,0 (mín. ${MIN_NOTAS_MEDIA_PADRINHO} notas).`}
             itens={padrinhos.maiores_medias}
-            empty="Nenhum padrinho com média acima de 7,0."
+            empty={`Nenhum padrinho com ${MIN_NOTAS_MEDIA_PADRINHO}+ notas e média acima de 7,0.`}
             valor="media"
           />
           <PadrinhoBlock
             titulo="Padrinhos com menores notas"
-            subtitulo="Média geral abaixo de 6,9."
+            subtitulo={`Média geral abaixo de 6,9 (mín. ${MIN_NOTAS_MEDIA_PADRINHO} notas).`}
             itens={padrinhos.menores_medias}
-            empty="Nenhum padrinho com média abaixo de 6,9."
+            empty={`Nenhum padrinho com ${MIN_NOTAS_MEDIA_PADRINHO}+ notas e média abaixo de 6,9.`}
             valor="media"
           />
         </div>

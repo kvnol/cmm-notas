@@ -91,6 +91,11 @@ describe("textos de notificação", () => {
     expect(textoRanking("Reign in Blood", "de 1986", 2, 5)).toBe(
       "Reign in Blood desceu no ranking de 1986 (2º → 5º)"
     );
+    expect(
+      textoRanking("Slayer — Reign in Blood", "geral", 8, 3)
+    ).toBe(
+      "Slayer — Reign in Blood subiu no ranking geral (8º → 3º)"
+    );
   });
 
   it("avisa só quem já tinha nota maior", () => {

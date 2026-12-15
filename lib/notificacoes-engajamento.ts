@@ -63,7 +63,8 @@ export function textoRanking(
   depois: number
 ): string {
   const direcao = depois < antes ? "subiu" : "desceu";
-  return `${album} ${direcao} no ranking ${recorte} (${antes}º → ${depois}º)`;
+  const sufixo = recorte.trim() ? ` ${recorte.trim()}` : "";
+  return `${album} ${direcao} no ranking${sufixo} (${antes}º → ${depois}º)`;
 }
 
 async function avisarSeNovo(opts: {
@@ -373,27 +374,41 @@ function colunaRankingAusente(err: { message?: string; code?: string } | null) {
   return /ranking_posicoes/i.test(m) || err?.code === "42P01";
 }
 
+const MIN_VOTOS_RANKING_GERAL = 5;
+
+function ordenarPorMediaDesc(
+  rows: { id: string; media_padrinhos?: number | string | null }[]
+): typeof rows {
+  return [...rows].sort((a, b) => {
+    const da = Number(a.media_padrinhos ?? 0);
+    const db = Number(b.media_padrinhos ?? 0);
+    return db - da;
+  });
+}
+
 async function posicaoNoRecorte(
-  recorteCampo: "ano" | "genero",
-  valor: string | number,
+  recorteCampo: "ano" | "genero" | "geral",
+  valor: string | number | null,
   albumId: string
 ): Promise<number | null> {
   const supabase = getSupabase();
   let query = supabase
     .from("albuns_com_stats")
-    .select("id, media_padrinhos")
+    .select("id, media_padrinhos, qtd_votos")
     .eq("ativo", true)
     .not("media_padrinhos", "is", null);
   if (recorteCampo === "ano") {
     query = query.eq("ano", valor);
-  } else {
+  } else if (recorteCampo === "genero") {
     query = query.contains("generos", [String(valor)]);
+  } else {
+    query = query.gte("qtd_votos", MIN_VOTOS_RANKING_GERAL);
   }
   let { data, error } = await query;
   if (error && recorteCampo === "genero") {
     const fallback = await supabase
       .from("albuns_com_stats")
-      .select("id, media_padrinhos")
+      .select("id, media_padrinhos, qtd_votos")
       .eq("ativo", true)
       .not("media_padrinhos", "is", null)
       .eq("genero", valor);
@@ -401,11 +416,7 @@ async function posicaoNoRecorte(
     error = fallback.error;
   }
   if (error || !data?.length) return null;
-  const ordenados = [...data].sort((a, b) => {
-    const da = Number(a.media_padrinhos ?? 0);
-    const db = Number(b.media_padrinhos ?? 0);
-    return db - da;
-  });
+  const ordenados = ordenarPorMediaDesc(data);
   const idx = ordenados.findIndex((a) => a.id === albumId);
   return idx < 0 ? null : idx + 1;
 }
@@ -421,6 +432,11 @@ export async function notificarRankingSeMudou(opts: {
   try {
     const recortes: { chave: string; rotulo: string; pos: number | null }[] =
       [];
+    recortes.push({
+      chave: "geral",
+      rotulo: "geral",
+      pos: await posicaoNoRecorte("geral", null, opts.albumId),
+    });
     if (opts.ano) {
       recortes.push({
         chave: `ano:${opts.ano}`,

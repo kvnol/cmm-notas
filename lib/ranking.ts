@@ -54,6 +54,11 @@ export type RankingPayload = {
 const MEDIA_ALTA_MIN = 7; // médias > 7
 const MEDIA_BAIXA_MAX = 6.9; // médias < 6,9
 
+/** Mínimo de votos para top por média / divergência podcast × padrinhos. */
+export const MIN_VOTOS_TOP_MEDIA = 5;
+/** Mínimo de notas para entrar em maiores/menores médias de padrinho. */
+export const MIN_NOTAS_MEDIA_PADRINHO = 10;
+
 const QUASE_10 = 9.9;
 const BAIXA_MAX = 4; // escala 0–10 (equivalente ~40/100 do 99Vidas)
 
@@ -63,6 +68,13 @@ function notaPodcast(a: AlbumRanking) {
 
 function notaPadrinhos(a: AlbumRanking) {
   return a.media_padrinhos == null ? null : Number(a.media_padrinhos);
+}
+
+/** Distância absoluta entre nota do podcast e média dos padrinhos. */
+export function distanciaPodcastPadrinhos(a: AlbumRanking): number | null {
+  const d = notaPadrinhos(a);
+  if (d == null) return null;
+  return Math.round(Math.abs(notaPodcast(a) - d) * 10) / 10;
 }
 
 /** Se o álbum entra no bloco, conforme a fonte escolhida. */
@@ -168,6 +180,149 @@ export function listarMediasBaixas(albuns: AlbumRanking[], fonte: FonteNota) {
   );
 }
 
+/** Top álbuns pela média dos padrinhos, só com amostra mínima. */
+export function listarTopMediaPadrinhos(
+  albuns: AlbumRanking[],
+  minVotos = MIN_VOTOS_TOP_MEDIA
+): AlbumRanking[] {
+  return [...albuns]
+    .filter(
+      (a) => notaPadrinhos(a) != null && Number(a.qtd_votos) >= minVotos
+    )
+    .sort((a, b) => {
+      const da = notaPadrinhos(a) ?? -1;
+      const db = notaPadrinhos(b) ?? -1;
+      if (db !== da) return db - da;
+      const v = Number(b.qtd_votos) - Number(a.qtd_votos);
+      if (v !== 0) return v;
+      return (b.episodio ?? 0) - (a.episodio ?? 0);
+    });
+}
+
+/** Álbuns com mais votos de padrinhos. */
+export function listarMaisVotados(albuns: AlbumRanking[]): AlbumRanking[] {
+  return [...albuns]
+    .filter((a) => Number(a.qtd_votos) > 0)
+    .sort((a, b) => {
+      const v = Number(b.qtd_votos) - Number(a.qtd_votos);
+      if (v !== 0) return v;
+      const da = notaPadrinhos(a) ?? -1;
+      const db = notaPadrinhos(b) ?? -1;
+      if (db !== da) return db - da;
+      return (b.episodio ?? 0) - (a.episodio ?? 0);
+    });
+}
+
+/** Maior distância entre nota do podcast e média dos padrinhos. */
+export function listarMaiorDivergencia(
+  albuns: AlbumRanking[],
+  minVotos = MIN_VOTOS_TOP_MEDIA
+): AlbumRanking[] {
+  return [...albuns]
+    .filter(
+      (a) =>
+        distanciaPodcastPadrinhos(a) != null &&
+        Number(a.qtd_votos) >= minVotos
+    )
+    .sort((a, b) => {
+      const da = distanciaPodcastPadrinhos(a) ?? 0;
+      const db = distanciaPodcastPadrinhos(b) ?? 0;
+      if (db !== da) return db - da;
+      const v = Number(b.qtd_votos) - Number(a.qtd_votos);
+      if (v !== 0) return v;
+      return (b.episodio ?? 0) - (a.episodio ?? 0);
+    });
+}
+
+export type MediaGrupoRanking = {
+  chave: string;
+  rotulo: string;
+  media: number;
+  qtd: number;
+  /** Só para álbuns. */
+  slug?: string;
+  capa_url?: string | null;
+};
+
+function arredondarMedia(soma: number, qtd: number): number {
+  return Math.round((soma / qtd) * 10) / 10;
+}
+
+function filtrarPorAno(
+  albuns: AlbumRanking[],
+  ano: number | null
+): AlbumRanking[] {
+  if (ano == null) return albuns;
+  return albuns.filter((a) => a.ano === ano);
+}
+
+/** Álbuns com melhores médias dos padrinhos, opcionalmente num ano. */
+export function listarAlbunsMelhoresMedias(
+  albuns: AlbumRanking[],
+  ano: number | null = null,
+  minVotos = MIN_VOTOS_TOP_MEDIA
+): MediaGrupoRanking[] {
+  return listarTopMediaPadrinhos(filtrarPorAno(albuns, ano), minVotos).map(
+    (a) => ({
+      chave: a.id,
+      rotulo: `${a.banda} — ${a.album}`,
+      media: notaPadrinhos(a) ?? 0,
+      qtd: Number(a.qtd_votos),
+      slug: a.slug,
+      capa_url: a.capa_url,
+    })
+  );
+}
+
+/**
+ * Bandas com melhores médias (média ponderada pelos votos dos álbuns),
+ * opcionalmente filtrando álbuns de um ano.
+ */
+export function listarBandasMelhoresMedias(
+  albuns: AlbumRanking[],
+  ano: number | null = null,
+  minVotosAlbum = MIN_VOTOS_TOP_MEDIA
+): MediaGrupoRanking[] {
+  const map = new Map<
+    string,
+    { somaPeso: number; peso: number; albuns: number }
+  >();
+  for (const a of filtrarPorAno(albuns, ano)) {
+    const media = notaPadrinhos(a);
+    const votos = Number(a.qtd_votos);
+    if (media == null || votos < minVotosAlbum) continue;
+    const banda = a.banda.trim();
+    if (!banda) continue;
+    const atual = map.get(banda) ?? { somaPeso: 0, peso: 0, albuns: 0 };
+    atual.somaPeso += media * votos;
+    atual.peso += votos;
+    atual.albuns += 1;
+    map.set(banda, atual);
+  }
+  return [...map.entries()]
+    .map(([banda, v]) => ({
+      chave: banda,
+      rotulo: banda,
+      media: arredondarMedia(v.somaPeso, v.peso),
+      qtd: v.albuns,
+    }))
+    .sort(
+      (a, b) =>
+        b.media - a.media ||
+        b.qtd - a.qtd ||
+        a.rotulo.localeCompare(b.rotulo, "pt-BR")
+    );
+}
+
+/** Anos presentes no catálogo (desc), para filtros do ranking. */
+export function listarAnosDisponiveis(albuns: AlbumRanking[]): number[] {
+  const set = new Set<number>();
+  for (const a of albuns) {
+    if (a.ano != null && Number.isFinite(a.ano)) set.add(a.ano);
+  }
+  return [...set].sort((a, b) => b - a);
+}
+
 export function montarRanking(
   albuns: AlbumRanking[],
   fonte: FonteNota
@@ -181,10 +336,6 @@ export function montarRanking(
     generos: contar(albuns.flatMap((a) => a.generos)),
     anos: contar(albuns.map((a) => a.ano)),
   };
-}
-
-function arredondarMedia(soma: number, qtd: number): number {
-  return Math.round((soma / qtd) * 10) / 10;
 }
 
 /** Agrega votos por padrinho (qtd + média geral). */
@@ -216,15 +367,17 @@ export function agregarPadrinhos(votos: VotoPadrinho[]): PadrinhoRanking[] {
 }
 
 export function montarRankingPadrinhos(
-  votos: VotoPadrinho[]
+  votos: VotoPadrinho[],
+  minNotas = MIN_NOTAS_MEDIA_PADRINHO
 ): RankingPadrinhos {
   const todos = agregarPadrinhos(votos);
+  const comAmostra = todos.filter((p) => p.qtd >= minNotas);
 
   return {
     mais_notas: [...todos].sort(
       (a, b) => b.qtd - a.qtd || a.nome.localeCompare(b.nome, "pt-BR")
     ),
-    maiores_medias: todos
+    maiores_medias: comAmostra
       .filter((p) => p.media > MEDIA_ALTA_MIN)
       .sort(
         (a, b) =>
@@ -232,7 +385,7 @@ export function montarRankingPadrinhos(
           b.qtd - a.qtd ||
           a.nome.localeCompare(b.nome, "pt-BR")
       ),
-    menores_medias: todos
+    menores_medias: comAmostra
       .filter((p) => p.media < MEDIA_BAIXA_MAX)
       .sort(
         (a, b) =>

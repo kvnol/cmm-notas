@@ -5,6 +5,13 @@ import {
   mesclarGeneros,
 } from "@/lib/enrichment";
 import {
+  distanciaPodcastPadrinhos,
+  listarAlbunsMelhoresMedias,
+  listarBandasMelhoresMedias,
+  listarMaiorDivergencia,
+  listarMaisVotados,
+  listarTopMediaPadrinhos,
+  MIN_NOTAS_MEDIA_PADRINHO,
   qualificaMediaBaixa,
   qualificaNota10,
   qualificaQuase10,
@@ -103,8 +110,8 @@ describe("ranking filtros", () => {
     expect(r.anos.find((a) => a.chave === "1990")?.qtd).toBe(2);
   });
 
-  it("ranking de padrinhos por qtd e média", () => {
-    const r = montarRankingPadrinhos([
+  it("ranking de padrinhos por qtd e média exige amostra mínima", () => {
+    const poucas = montarRankingPadrinhos([
       { padrinho_id: "a", nome: "Ana", nota: 9 },
       { padrinho_id: "a", nome: "Ana", nota: 8 },
       { padrinho_id: "a", nome: "Ana", nota: 7 },
@@ -112,9 +119,133 @@ describe("ranking filtros", () => {
       { padrinho_id: "b", nome: "Beto", nota: 4 },
       { padrinho_id: "c", nome: "Caio", nota: 10 },
     ]);
-    expect(r.mais_notas[0]).toMatchObject({ nome: "Ana", qtd: 3 });
+    expect(poucas.mais_notas[0]).toMatchObject({ nome: "Ana", qtd: 3 });
+    expect(poucas.maiores_medias).toEqual([]);
+    expect(poucas.menores_medias).toEqual([]);
+
+    const notasAna = Array.from({ length: MIN_NOTAS_MEDIA_PADRINHO }, () => ({
+      padrinho_id: "a",
+      nome: "Ana",
+      nota: 8,
+    }));
+    const notasBeto = Array.from({ length: MIN_NOTAS_MEDIA_PADRINHO }, () => ({
+      padrinho_id: "b",
+      nome: "Beto",
+      nota: 5,
+    }));
+    const notasCaio = [
+      ...Array.from({ length: MIN_NOTAS_MEDIA_PADRINHO - 1 }, () => ({
+        padrinho_id: "c",
+        nome: "Caio",
+        nota: 10,
+      })),
+      { padrinho_id: "c", nome: "Caio", nota: 10 },
+    ];
+    const r = montarRankingPadrinhos([...notasAna, ...notasBeto, ...notasCaio]);
     expect(r.maiores_medias.map((p) => p.nome)).toEqual(["Caio", "Ana"]);
     expect(r.menores_medias.map((p) => p.nome)).toEqual(["Beto"]);
     expect(r.maiores_medias[1]?.media).toBe(8);
+  });
+
+  it("top média, mais votados e divergência", () => {
+    const albuns: AlbumRanking[] = [
+      {
+        ...base,
+        id: "1",
+        media_padrinhos: 9.5,
+        qtd_votos: 6,
+        nota_podcast: 9.0,
+        episodio: 10,
+      },
+      {
+        ...base,
+        id: "2",
+        media_padrinhos: 9.8,
+        qtd_votos: 4,
+        nota_podcast: 7.0,
+        episodio: 20,
+      },
+      {
+        ...base,
+        id: "3",
+        media_padrinhos: 6.0,
+        qtd_votos: 12,
+        nota_podcast: 9.5,
+        episodio: 5,
+      },
+      {
+        ...base,
+        id: "4",
+        media_padrinhos: null,
+        qtd_votos: 0,
+        nota_podcast: 8.0,
+        episodio: 1,
+      },
+    ];
+
+    expect(listarTopMediaPadrinhos(albuns).map((a) => a.id)).toEqual([
+      "1",
+      "3",
+    ]);
+    expect(listarMaisVotados(albuns).map((a) => a.id)).toEqual([
+      "3",
+      "1",
+      "2",
+    ]);
+    expect(listarMaiorDivergencia(albuns).map((a) => a.id)).toEqual([
+      "3",
+      "1",
+    ]);
+    expect(distanciaPodcastPadrinhos(albuns[2]!)).toBe(3.5);
+  });
+
+  it("médias de álbuns e bandas com filtro por ano", () => {
+    const albuns: AlbumRanking[] = [
+      {
+        ...base,
+        id: "1",
+        banda: "Slayer",
+        album: "Reign",
+        slug: "reign",
+        ano: 1986,
+        media_padrinhos: 9.5,
+        qtd_votos: 10,
+      },
+      {
+        ...base,
+        id: "2",
+        banda: "Slayer",
+        album: "South",
+        slug: "south",
+        ano: 1990,
+        media_padrinhos: 8.0,
+        qtd_votos: 10,
+      },
+      {
+        ...base,
+        id: "3",
+        banda: "Metallica",
+        album: "Master",
+        slug: "master",
+        ano: 1986,
+        media_padrinhos: 9.0,
+        qtd_votos: 10,
+      },
+    ];
+
+    expect(listarAlbunsMelhoresMedias(albuns, 1986).map((a) => a.slug)).toEqual(
+      ["reign", "master"]
+    );
+    // Geral: Metallica 9.0 > Slayer (9.5+8.0)/2 = 8.75
+    expect(listarBandasMelhoresMedias(albuns, null).map((b) => b.chave)).toEqual(
+      ["Metallica", "Slayer"]
+    );
+    // Em 1986: Slayer 9.5 > Metallica 9.0
+    expect(listarBandasMelhoresMedias(albuns, 1986).map((b) => b.chave)).toEqual(
+      ["Slayer", "Metallica"]
+    );
+    expect(listarBandasMelhoresMedias(albuns, 1990).map((b) => b.chave)).toEqual(
+      ["Slayer"]
+    );
   });
 });

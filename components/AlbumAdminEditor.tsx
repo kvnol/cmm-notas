@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
+import { GenerosTagsInput } from "@/components/GenerosTagsInput";
 import { gerarSlug } from "@/lib/slug";
 import type {
   DadosAlbumDeezer,
@@ -31,7 +32,7 @@ type Rascunho = {
   nota_podcast: string;
   capa_url: string;
   ano: string;
-  generos: string;
+  generos: string[];
   deezer_album_id: string;
   ativo: boolean;
 };
@@ -67,7 +68,7 @@ function paraRascunho(album: AlbumEditavel): Rascunho {
         : String(Number(album.nota_podcast)),
     capa_url: album.capa_url ?? "",
     ano: album.ano == null ? "" : String(album.ano),
-    generos: generos.join(", "),
+    generos,
     deezer_album_id:
       album.deezer_album_id == null ? "" : String(album.deezer_album_id),
     ativo: album.ativo !== false,
@@ -97,6 +98,7 @@ export function AlbumAdminEditor({
   const atual = album ?? ALBUM_VAZIO;
   const [rascunho, setRascunho] = useState<Rascunho>(() => paraRascunho(atual));
   const [salvando, setSalvando] = useState(false);
+  const [sugestoesGenero, setSugestoesGenero] = useState<string[]>([]);
   const [buscaDeezer, setBuscaDeezer] = useState("");
   const [sugestoes, setSugestoes] = useState<SugestaoAlbumDeezer[]>([]);
   const [buscandoDeezer, setBuscandoDeezer] = useState(false);
@@ -185,6 +187,34 @@ export function AlbumAdminEditor({
     });
   }
 
+  useEffect(() => {
+    let cancelado = false;
+    async function carregarGeneros() {
+      try {
+        const q = new URLSearchParams();
+        if (senha) q.set("senha", senha);
+        const res = await fetch(`/api/admin/albuns/generos?${q}`, {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!cancelado) {
+          setSugestoesGenero(
+            Array.isArray(data.generos)
+              ? data.generos.filter((g: unknown) => typeof g === "string")
+              : []
+          );
+        }
+      } catch {
+        /* silencioso: o campo ainda funciona sem sugestões */
+      }
+    }
+    void carregarGeneros();
+    return () => {
+      cancelado = true;
+    };
+  }, [senha]);
+
   function aplicarDeezer(dados: DadosAlbumDeezer) {
     setRascunho((prev) => {
       const next: Rascunho = {
@@ -192,7 +222,7 @@ export function AlbumAdminEditor({
         banda: dados.banda,
         album: dados.album,
         ano: dados.ano == null ? prev.ano : String(dados.ano),
-        generos: dados.generos.length ? dados.generos.join(", ") : prev.generos,
+        generos: dados.generos.length ? dados.generos : prev.generos,
         capa_url: dados.capa_url ?? prev.capa_url,
         deezer_album_id: String(dados.deezer_album_id),
       };
@@ -301,6 +331,22 @@ export function AlbumAdminEditor({
       if (!res.ok) {
         onErro(data.erro ?? (criar ? "Erro ao cadastrar álbum." : "Erro ao salvar álbum."));
         return;
+      }
+      const salvos = Array.isArray((data.album as AlbumEditavel | undefined)?.generos)
+        ? ((data.album as AlbumEditavel).generos ?? [])
+        : rascunho.generos;
+      if (salvos.length) {
+        setSugestoesGenero((prev) => {
+          const map = new Map(prev.map((g) => [g.toLowerCase(), g]));
+          for (const g of salvos) {
+            if (typeof g !== "string" || !g.trim()) continue;
+            const nome = g.trim();
+            if (!map.has(nome.toLowerCase())) map.set(nome.toLowerCase(), nome);
+          }
+          return [...map.values()].sort((a, b) =>
+            a.localeCompare(b, "pt-BR")
+          );
+        });
       }
       if (criar) {
         onCreated?.(data.album as AlbumEditavel);
@@ -526,15 +572,15 @@ export function AlbumAdminEditor({
             className={inputClass}
           />
         </label>
-        <label className="block text-xs text-cmm-muted sm:col-span-2">
-          Gêneros
-          <input
+        <div className="relative block text-xs text-cmm-muted sm:col-span-2">
+          <span className="block">Gêneros</span>
+          <GenerosTagsInput
             value={rascunho.generos}
-            onChange={(e) => campo("generos", e.target.value)}
-            placeholder="Separados por vírgula"
-            className={inputClass}
+            onChange={(generos) => campo("generos", generos)}
+            sugestoes={sugestoesGenero}
+            disabled={salvando}
           />
-        </label>
+        </div>
         <label className="block text-xs text-cmm-muted sm:col-span-2">
           URL da capa
           <input
