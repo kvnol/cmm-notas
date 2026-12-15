@@ -3,7 +3,7 @@ import {
   artistaCompativel,
   similaridade,
 } from "./capas";
-import { buscarGenerosMusicBrainz } from "./musicbrainz";
+import { buscarGenerosDiscogs } from "./discogs";
 
 export const MAX_GENEROS = 10;
 
@@ -142,9 +142,9 @@ function generosDeDeezer(det: DeezerDetalhe): string[] {
 }
 
 /**
- * Busca metadados no Deezer (+ fallback iTunes) e enriquece gêneros via MusicBrainz.
+ * Busca metadados no Deezer (+ fallback iTunes) e enriquece gêneros via Discogs.
  * Ano: lançamento mais antigo entre matches Deezer/iTunes.
- * Gêneros: MusicBrainz primeiro (subgêneros), depois Deezer/iTunes.
+ * Gêneros: Discogs (style/genre) primeiro, depois Deezer/iTunes.
  */
 export async function buscarMetadadosDeezer(
   bandaOriginal: string,
@@ -213,8 +213,8 @@ export async function buscarMetadadosDeezer(
     }
   }
 
-  const generosMb = await buscarGenerosMusicBrainz(bandaOriginal, album);
-  const generos = mesclarGeneros([generosMb, generosFontes]);
+  const generosDiscogs = await buscarGenerosDiscogs(bandaOriginal, album);
+  const generos = mesclarGeneros([generosDiscogs, generosFontes]);
 
   return {
     ano: anoFinal,

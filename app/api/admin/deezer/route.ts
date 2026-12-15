@@ -6,7 +6,7 @@ import {
   sugestoesAlbumDeezer,
 } from "@/lib/deezer-album-admin";
 import { mesclarGeneros } from "@/lib/enrichment";
-import { buscarGenerosMusicBrainz } from "@/lib/musicbrainz";
+import { buscarGenerosDiscogs } from "@/lib/discogs";
 
 export const dynamic = "force-dynamic";
 
@@ -46,12 +46,12 @@ export async function GET(req: Request) {
         );
       }
       try {
-        const mb = await buscarGenerosMusicBrainz(album.banda, album.album);
-        if (mb.length) {
-          album.generos = mesclarGeneros([mb, album.generos]);
+        const discogs = await buscarGenerosDiscogs(album.banda, album.album);
+        if (discogs.length) {
+          album.generos = mesclarGeneros([discogs, album.generos]);
         }
       } catch {
-        /* Deezer segue válido sem MusicBrainz */
+        /* Deezer segue válido sem Discogs */
       }
       return NextResponse.json({ album });
     }

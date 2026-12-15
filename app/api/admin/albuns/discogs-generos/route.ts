@@ -1,16 +1,26 @@
 import { NextResponse } from "next/server";
 import { adminConteudoAutorizado } from "@/lib/admin-auth";
-import { buscarGenerosMusicBrainz } from "@/lib/musicbrainz";
+import { buscarGenerosDiscogs } from "@/lib/discogs";
 
 export const dynamic = "force-dynamic";
 
-/** Busca gêneros no MusicBrainz para banda + álbum (admin). */
+/** Busca gêneros/estilos no Discogs para banda + álbum (admin). */
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const senha = searchParams.get("senha");
     if (!(await adminConteudoAutorizado(req, senha))) {
       return NextResponse.json({ erro: "Não autorizado." }, { status: 401 });
+    }
+
+    if (!process.env.DISCOGS_TOKEN?.trim()) {
+      return NextResponse.json(
+        {
+          erro:
+            "Configure DISCOGS_TOKEN no ambiente (Discogs → Settings → Developer).",
+        },
+        { status: 503 }
+      );
     }
 
     const banda = (searchParams.get("banda") ?? "").trim().slice(0, 120);
@@ -22,7 +32,7 @@ export async function GET(req: Request) {
       );
     }
 
-    const generos = await buscarGenerosMusicBrainz(banda, album);
+    const generos = await buscarGenerosDiscogs(banda, album);
     return NextResponse.json({
       generos,
       encontrados: generos.length,
@@ -30,7 +40,7 @@ export async function GET(req: Request) {
   } catch (e) {
     console.error(e);
     return NextResponse.json(
-      { erro: "Não foi possível consultar o MusicBrainz." },
+      { erro: "Não foi possível consultar o Discogs." },
       { status: 502 }
     );
   }

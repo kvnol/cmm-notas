@@ -83,6 +83,7 @@ SMTP_PORT=587
 SMTP_USER=
 SMTP_PASS=
 NEXT_PUBLIC_GA_MEASUREMENT_ID=G-XXXXXXXX  # Google Analytics 4 (opcional)
+DISCOGS_TOKEN=                            # opcional: gêneros/estilos no enrich e admin
 ```
 
 Gerar segredos:
@@ -105,6 +106,7 @@ openssl rand -hex 32
 | `SMTP_HOST` | Não | SMTP usado se `RESEND_API_KEY` não estiver definido |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Não | ID de métrica GA4 (`G-…`). Sem ele, o analytics não carrega |
 | `PODCAST_RSS_URL` | Não | Feed RSS do CMM (Anchor). Padrão: feed oficial do show |
+| `DISCOGS_TOKEN` | Não | Token pessoal Discogs para enriquecer gêneros (`style`/`genre`) no sync e no admin |
 
 **Sobre `ACCESS_CODE`**
 

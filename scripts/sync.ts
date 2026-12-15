@@ -1,7 +1,12 @@
 /**
- * Sincronização local da planilha.
+ * Sincronização local da planilha / enrichment.
  * Uso: npm run sync
- *      npm run sync -- --forcar
+ *      npm run enrich
+ *      npm run enrich -- --forcar
+ *      npm run enrich -- --quiet
+ *
+ * Por padrão o log de metadados é verboso (álbum a álbum).
+ * Use --quiet para só o resumo final.
  */
 import fs from "fs";
 import path from "path";
@@ -30,9 +35,18 @@ function loadEnv() {
 
 async function main() {
   loadEnv();
-  const { sincronizarPlanilha } = await import("../lib/sync");
   const forcar = process.argv.includes("--forcar");
-  console.log("Iniciando sync…", forcar ? "(forçar)" : "");
+  const quiet = process.argv.includes("--quiet");
+  if (!quiet) process.env.SYNC_VERBOSE = "1";
+
+  const { sincronizarPlanilha } = await import("../lib/sync");
+  console.log(
+    "Iniciando sync…",
+    [forcar ? "forçar" : null, quiet ? "quiet" : "verbose"]
+      .filter(Boolean)
+      .map((f) => `(${f})`)
+      .join(" ")
+  );
   const r = await sincronizarPlanilha({ origem: "manual", forcar });
   console.log(JSON.stringify(r, null, 2));
 

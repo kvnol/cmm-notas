@@ -104,8 +104,8 @@ export function AlbumAdminEditor({
   const [sugestoes, setSugestoes] = useState<SugestaoAlbumDeezer[]>([]);
   const [buscandoDeezer, setBuscandoDeezer] = useState(false);
   const [avisoDeezer, setAvisoDeezer] = useState<string | null>(null);
-  const [buscandoMb, setBuscandoMb] = useState(false);
-  const [avisoMb, setAvisoMb] = useState<string | null>(null);
+  const [buscandoDiscogs, setBuscandoDiscogs] = useState(false);
+  const [avisoDiscogs, setAvisoDiscogs] = useState<string | null>(null);
   const listaId = useId();
   const caixaDeezer = useRef<HTMLDivElement>(null);
   const slugManual = useRef(false);
@@ -116,7 +116,7 @@ export function AlbumAdminEditor({
     setBuscaDeezer("");
     setSugestoes([]);
     setAvisoDeezer(null);
-    setAvisoMb(null);
+    setAvisoDiscogs(null);
   }, [atual]);
 
   useEffect(() => {
@@ -310,41 +310,41 @@ export function AlbumAdminEditor({
     }
   }
 
-  async function enriquecerGenerosMusicBrainz() {
+  async function enriquecerGenerosDiscogs() {
     const banda = rascunho.banda.trim();
     const albumNome = rascunho.album.trim();
     if (!banda || !albumNome) {
-      setAvisoMb("Preencha banda e álbum antes de buscar no MusicBrainz.");
+      setAvisoDiscogs("Preencha banda e álbum antes de buscar no Discogs.");
       return;
     }
-    setBuscandoMb(true);
-    setAvisoMb(null);
+    setBuscandoDiscogs(true);
+    setAvisoDiscogs(null);
     try {
       const q = new URLSearchParams({ banda, album: albumNome });
       if (senha) q.set("senha", senha);
-      const res = await fetch(`/api/admin/albuns/musicbrainz-generos?${q}`, {
+      const res = await fetch(`/api/admin/albuns/discogs-generos?${q}`, {
         cache: "no-store",
       });
       const data = await res.json();
       if (!res.ok) {
-        setAvisoMb(data.erro ?? "Falha ao consultar o MusicBrainz.");
+        setAvisoDiscogs(data.erro ?? "Falha ao consultar o Discogs.");
         return;
       }
       const novos = Array.isArray(data.generos)
         ? data.generos.filter((g: unknown) => typeof g === "string")
         : [];
       if (!novos.length) {
-        setAvisoMb("Nenhum gênero encontrado no MusicBrainz para este álbum.");
+        setAvisoDiscogs("Nenhum gênero encontrado no Discogs para este álbum.");
         return;
       }
       const merged = mesclarGeneros([novos, rascunho.generos]);
       const antes = rascunho.generos.length;
       campo("generos", merged);
       const acrescentados = merged.length - antes;
-      setAvisoMb(
+      setAvisoDiscogs(
         acrescentados > 0
-          ? `MusicBrainz: +${acrescentados} gênero(s). Revise e salve.`
-          : "MusicBrainz: tags já estavam cobertas. Nada novo para mesclar."
+          ? `Discogs: +${acrescentados} gênero(s). Revise e salve.`
+          : "Discogs: tags já estavam cobertas. Nada novo para mesclar."
       );
       setSugestoesGenero((prev) => {
         const map = new Map(prev.map((g) => [g.toLowerCase(), g]));
@@ -354,9 +354,9 @@ export function AlbumAdminEditor({
         return [...map.values()].sort((a, b) => a.localeCompare(b, "pt-BR"));
       });
     } catch {
-      setAvisoMb("Erro de rede ao consultar o MusicBrainz.");
+      setAvisoDiscogs("Erro de rede ao consultar o Discogs.");
     } finally {
-      setBuscandoMb(false);
+      setBuscandoDiscogs(false);
     }
   }
 
@@ -631,24 +631,24 @@ export function AlbumAdminEditor({
             <span className="block">Gêneros</span>
             <button
               type="button"
-              disabled={salvando || buscandoMb}
-              onClick={() => void enriquecerGenerosMusicBrainz()}
+              disabled={salvando || buscandoDiscogs}
+              onClick={() => void enriquecerGenerosDiscogs()}
               className="rounded border border-cmm-border px-2 py-1 text-[11px] text-cmm-muted hover:border-cmm-red hover:text-cmm-text disabled:opacity-50"
             >
-              {buscandoMb
-                ? "Buscando MusicBrainz…"
-                : "Enriquecer com MusicBrainz"}
+              {buscandoDiscogs
+                ? "Buscando Discogs…"
+                : "Enriquecer com Discogs"}
             </button>
           </div>
           <GenerosTagsInput
             value={rascunho.generos}
             onChange={(generos) => campo("generos", generos)}
             sugestoes={sugestoesGenero}
-            disabled={salvando || buscandoMb}
+            disabled={salvando || buscandoDiscogs}
           />
-          {avisoMb && (
+          {avisoDiscogs && (
             <p className="mt-1 text-[11px] text-cmm-muted" role="status">
-              {avisoMb}
+              {avisoDiscogs}
             </p>
           )}
         </div>

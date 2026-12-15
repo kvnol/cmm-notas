@@ -48,6 +48,15 @@ const MAX_METADATA_POR_LOTE = 50;
 const DIAS_RETRY_CAPA = 7;
 const DIAS_RETRY_METADATA = 7;
 
+function syncVerbose(): boolean {
+  return process.env.SYNC_VERBOSE === "1";
+}
+
+function logSync(...args: unknown[]) {
+  if (!syncVerbose()) return;
+  console.log("[enrich]", ...args);
+}
+
 /** Na Vercel o sync tem teto de tempo — poucos lotes. Local pode enriquecer mais. */
 function lotesMetadata(filaPesada: boolean): number {
   const naVercel = Boolean(process.env.VERCEL);
@@ -327,6 +336,11 @@ async function processarMetadataPendentes(
   let novos_genero = 0;
   let lotesFeitos = 0;
 
+  logSync(
+    `metadados: até ${maxLotes} lote(s) × ${MAX_METADATA_POR_LOTE} álbuns` +
+      (opts?.ignorarRetry ? " (ignorando janela de retry)" : "")
+  );
+
   for (let lote = 0; lote < maxLotes; lote += 1) {
     // Falta ano/gênero + (nunca tentou OU passou a janela de retry)
     type MetadataPendente = {
@@ -363,7 +377,7 @@ async function processarMetadataPendentes(
       return query;
     };
 
-    /** Álbuns com poucas tags — candidatos a enriquecer via MusicBrainz. */
+    /** Álbuns com poucas tags — candidatos a enriquecer via Discogs. */
     const montarConsultaGenerosFinos = (comEdicao: boolean) => {
       let query = supabase
         .from("albuns")
@@ -415,19 +429,35 @@ async function processarMetadataPendentes(
     }
 
     const pendentes = [...incompletos, ...finos];
-    if (!pendentes.length) break;
+    if (!pendentes.length) {
+      logSync("nenhum álbum pendente neste ciclo — encerrando metadados");
+      break;
+    }
 
     lotesFeitos += 1;
+    const lote = pendentes.slice(0, MAX_METADATA_POR_LOTE);
+    logSync(
+      `lote ${lotesFeitos}/${maxLotes}: ${lote.length} álbum(ns)` +
+        ` (${incompletos.length} incompletos + ${finos.length} com poucas tags na fila)`
+    );
 
-    for (const album of pendentes.slice(0, MAX_METADATA_POR_LOTE)) {
+    for (let i = 0; i < lote.length; i += 1) {
+      const album = lote[i]!;
       processados.add(album.id);
       buscadas += 1;
-      const meta = await buscarMetadadosDeezer(album.banda, album.album);
       const generosExistentes = Array.isArray(album.generos)
         ? (album.generos as string[])
         : album.genero
           ? [album.genero]
           : [];
+
+      logSync(
+        `(${i + 1}/${lote.length}) buscando ${album.banda} — ${album.album}` +
+          ` | antes: ano=${album.ano ?? "—"} generos=[${generosExistentes.join(", ") || "—"}]` +
+          ` deezer=${album.deezer_album_id ?? "—"}`
+      );
+
+      const meta = await buscarMetadadosDeezer(album.banda, album.album);
       const generosMerged = mesclarGeneros([
         generosExistentes,
         meta.generos,
@@ -441,14 +471,28 @@ async function processarMetadataPendentes(
       const preenchimento: Record<string, unknown> = {
         metadata_tentada_em: new Date().toISOString(),
       };
-      if (album.ano == null && meta.ano != null) preenchimento.ano = meta.ano;
+      const mudancas: string[] = [];
+      if (album.ano == null && meta.ano != null) {
+        preenchimento.ano = meta.ano;
+        mudancas.push(`ano — → ${meta.ano}`);
+      }
       if (generosMudou && generosMerged.length > 0) {
         preenchimento.generos = generosMerged;
         preenchimento.genero = generosMerged[0] ?? null;
+        mudancas.push(
+          `generos [${generosExistentes.join(", ") || "—"}] → [${generosMerged.join(", ")}]`
+        );
       }
       if (album.deezer_album_id == null && meta.deezer_album_id != null) {
         preenchimento.deezer_album_id = meta.deezer_album_id;
+        mudancas.push(`deezer_id — → ${meta.deezer_album_id}`);
       }
+
+      logSync(
+        `  fontes: deezer_id=${meta.deezer_album_id ?? "—"} ano=${meta.ano ?? "—"}` +
+          ` generos=[${meta.generos.join(", ") || "—"}]`
+      );
+
       const { error: upErr } = await supabase
         .from("albuns")
         .update(preenchimento)
@@ -456,7 +500,14 @@ async function processarMetadataPendentes(
 
       if (upErr) {
         console.error("Falha ao salvar metadados", album.id, upErr);
+        logSync(`  ERRO ao salvar: ${upErr.message ?? upErr}`);
         continue;
+      }
+
+      if (mudancas.length) {
+        logSync(`  alterado: ${mudancas.join(" · ")}`);
+      } else {
+        logSync("  sem alteração de campos (só marcou metadata_tentada_em)");
       }
 
       const anoFinal = album.ano ?? meta.ano;
