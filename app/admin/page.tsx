@@ -1244,7 +1244,7 @@ export default function AdminPage() {
               role="dialog"
               aria-modal="true"
               aria-label="Cadastrar álbum"
-              className="relative z-10 max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-cmm-border bg-cmm-card p-4 shadow-red-glow sm:p-5"
+              className="relative z-10 max-h-[90vh] w-full max-w-2xl overflow-x-hidden overflow-y-auto rounded-lg border border-cmm-border bg-cmm-card p-4 shadow-red-glow sm:p-5"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>

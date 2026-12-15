@@ -420,10 +420,13 @@ export function AlbumAdminEditor({
   }
 
   const inputClass =
-    "mt-1 w-full rounded border border-cmm-border bg-cmm-card px-3 py-2 text-sm";
+    "mt-1 w-full min-w-0 max-w-full rounded border border-cmm-border bg-cmm-card px-3 py-2 text-sm";
 
   return (
-    <form onSubmit={(e) => void salvar(e)} className="mt-3 space-y-3">
+    <form
+      onSubmit={(e) => void salvar(e)}
+      className="mt-3 max-w-full space-y-3 overflow-x-hidden"
+    >
       {!criar && mostrarCapa && (
         <div className="flex gap-3">
           {rascunho.capa_url ? (
@@ -486,15 +489,15 @@ export function AlbumAdminEditor({
         />
       )}
 
-      <div ref={caixaDeezer} className="relative">
+      <div ref={caixaDeezer} className="relative min-w-0">
         <label className="block text-xs text-cmm-muted">
           Deezer
-          <div className="mt-1 flex flex-col gap-2 sm:flex-row">
+          <div className="mt-1 flex min-w-0 flex-col gap-2 sm:flex-row">
             <input
               value={buscaDeezer}
               onChange={(e) => setBuscaDeezer(e.target.value)}
               placeholder="Busque artista e álbum, ou cole o link / ID"
-              className="w-full rounded border border-cmm-border bg-cmm-card px-3 py-2 text-sm"
+              className="min-w-0 w-full rounded border border-cmm-border bg-cmm-card px-3 py-2 text-sm"
               aria-label="Buscar álbum no Deezer"
               aria-controls={listaId}
               autoComplete="off"
@@ -507,7 +510,7 @@ export function AlbumAdminEditor({
                   buscaDeezer.trim() || rascunho.deezer_album_id
                 )
               }
-              className="rounded border border-cmm-border px-3 py-2 text-sm text-cmm-muted hover:border-cmm-red hover:text-cmm-text disabled:opacity-50"
+              className="shrink-0 rounded border border-cmm-border px-3 py-2 text-sm text-cmm-muted hover:border-cmm-red hover:text-cmm-text disabled:opacity-50"
             >
               {buscandoDeezer ? "Buscando…" : "Trazer do Deezer"}
             </button>
@@ -550,8 +553,8 @@ export function AlbumAdminEditor({
         )}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block text-xs text-cmm-muted">
+      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+        <label className="block min-w-0 text-xs text-cmm-muted">
           Banda
           <input
             value={rascunho.banda}
@@ -560,7 +563,7 @@ export function AlbumAdminEditor({
             required
           />
         </label>
-        <label className="block text-xs text-cmm-muted">
+        <label className="block min-w-0 text-xs text-cmm-muted">
           Álbum
           <input
             value={rascunho.album}
@@ -569,7 +572,7 @@ export function AlbumAdminEditor({
             required
           />
         </label>
-        <label className="block text-xs text-cmm-muted sm:col-span-2">
+        <label className="block min-w-0 text-xs text-cmm-muted sm:col-span-2">
           Slug
           <input
             value={rascunho.slug}
@@ -579,7 +582,7 @@ export function AlbumAdminEditor({
             placeholder={criar ? "Gerado a partir da banda e do álbum" : undefined}
           />
         </label>
-        <label className="block text-xs text-cmm-muted">
+        <label className="block min-w-0 text-xs text-cmm-muted">
           Episódio
           <input
             type="number"
@@ -590,7 +593,7 @@ export function AlbumAdminEditor({
             className={inputClass}
           />
         </label>
-        <label className="block text-xs text-cmm-muted">
+        <label className="block min-w-0 text-xs text-cmm-muted">
           Nota do podcast
           <input
             type="number"
@@ -603,7 +606,7 @@ export function AlbumAdminEditor({
             required
           />
         </label>
-        <label className="block text-xs text-cmm-muted">
+        <label className="block min-w-0 text-xs text-cmm-muted">
           Ano
           <input
             type="number"
@@ -615,7 +618,7 @@ export function AlbumAdminEditor({
             className={inputClass}
           />
         </label>
-        <label className="block text-xs text-cmm-muted">
+        <label className="block min-w-0 text-xs text-cmm-muted">
           ID do álbum no Deezer
           <input
             type="number"
@@ -626,7 +629,7 @@ export function AlbumAdminEditor({
             className={inputClass}
           />
         </label>
-        <div className="relative block text-xs text-cmm-muted sm:col-span-2">
+        <div className="relative block min-w-0 text-xs text-cmm-muted sm:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="block">Gêneros</span>
             <button
@@ -652,7 +655,7 @@ export function AlbumAdminEditor({
             </p>
           )}
         </div>
-        <label className="block text-xs text-cmm-muted sm:col-span-2">
+        <label className="block min-w-0 text-xs text-cmm-muted sm:col-span-2">
           URL da capa
           <input
             type="url"

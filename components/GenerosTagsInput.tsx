@@ -114,9 +114,9 @@ export function GenerosTagsInput({
   }
 
   return (
-    <div className={className}>
+    <div className={`min-w-0 max-w-full ${className ?? ""}`}>
       <div
-        className={`mt-1 flex min-h-[2.5rem] flex-wrap items-center gap-1.5 rounded border border-cmm-border bg-cmm-card px-2 py-1.5 ${
+        className={`mt-1 flex min-h-[2.5rem] min-w-0 max-w-full flex-wrap items-center gap-1.5 rounded border border-cmm-border bg-cmm-card px-2 py-1.5 ${
           disabled ? "opacity-60" : ""
         }`}
         onClick={() => inputRef.current?.focus()}
