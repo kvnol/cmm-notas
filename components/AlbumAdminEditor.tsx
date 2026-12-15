@@ -117,7 +117,9 @@ export function AlbumAdminEditor({
     setSugestoes([]);
     setAvisoDeezer(null);
     setAvisoDiscogs(null);
-  }, [atual]);
+    // Troca de álbum (ou remount via key=slug após rename).
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só reinicia ao mudar o álbum editado
+  }, [atual.slug]);
 
   useEffect(() => {
     function fora(e: MouseEvent) {

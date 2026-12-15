@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import {
   AlbumAdminEditor,
   type AlbumEditavel,
@@ -297,10 +297,6 @@ export function AlbumAdminLista({
   const [salvando, setSalvando] = useState(false);
 
   const totalPaginas = Math.max(1, Math.ceil(total / pageSize));
-  const albumEditando =
-    slugEditando != null
-      ? albuns.find((a) => a.slug === slugEditando) ?? null
-      : null;
   const de = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const ate = Math.min(page * pageSize, total);
 
@@ -392,7 +388,6 @@ export function AlbumAdminLista({
       ativa: celula?.slug === album.slug && celula.campo === campo,
       salvando,
       onAtivar: () => {
-        if (slugEditando) onFecharEdicao();
         setCelula({ slug: album.slug, campo });
       },
       onCancelar: () => setCelula(null),
@@ -402,25 +397,6 @@ export function AlbumAdminLista({
 
   return (
     <div className="mt-4 space-y-3">
-      {albumEditando && (
-        <div className="max-w-full overflow-x-hidden rounded border border-cmm-border bg-cmm-bg/60 p-3 sm:p-4">
-          <p className="mb-1 text-xs font-medium text-cmm-muted">
-            Editando: {albumEditando.banda} — {albumEditando.album}
-          </p>
-          <AlbumAdminEditor
-            album={albumEditando}
-            senha={senha}
-            mostrarCapa={false}
-            onSaved={(salvo, slugAnterior) => {
-              onSaved(salvo, slugAnterior);
-              onFecharEdicao();
-            }}
-            onCancel={onFecharEdicao}
-            onErro={onErro}
-          />
-        </div>
-      )}
-
       <div className="overflow-x-auto rounded border border-cmm-border">
         <table className="w-full min-w-[72rem] border-collapse text-left text-sm">
           <thead>
@@ -537,71 +513,92 @@ export function AlbumAdminLista({
               albuns.map((a) => {
                 const editando = slugEditando === a.slug;
                 return (
-                  <tr
-                    key={a.slug}
-                    className={`border-b border-cmm-border last:border-b-0 ${
-                      editando ? "bg-cmm-red/10" : "hover:bg-cmm-bg/40"
-                    }`}
-                  >
-                    <td className="whitespace-nowrap px-3 py-2 align-middle text-cmm-muted">
-                      <CelulaEditavel {...celulaProps(a, "episodio")} />
-                    </td>
-                    <td className="px-3 py-2 align-middle">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCelula(null);
-                          onEditarTitulo(a.slug);
-                        }}
-                        className="text-left font-medium text-cmm-text hover:text-cmm-red"
-                      >
-                        {a.banda} — {a.album}
-                        {editando ? (
-                          <span className="ml-2 text-[10px] font-normal text-cmm-red">
-                            (editando acima)
-                          </span>
-                        ) : null}
-                      </button>
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2 align-middle text-cmm-muted">
-                      <CelulaEditavel {...celulaProps(a, "nota_podcast")} />
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2 align-middle text-cmm-muted">
-                      <CelulaEditavel {...celulaProps(a, "ano")} />
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2 align-middle">
-                      <CelulaEditavel {...celulaProps(a, "ativo")} />
-                    </td>
-                    <td className="px-3 py-2 align-middle text-cmm-muted">
-                      <CelulaEditavel {...celulaProps(a, "slug")} mono />
-                    </td>
-                    <td className="px-3 py-2 align-middle text-cmm-muted">
-                      <CelulaEditavel {...celulaProps(a, "banda")} />
-                    </td>
-                    <td className="px-3 py-2 align-middle text-cmm-muted">
-                      <CelulaEditavel {...celulaProps(a, "album")} />
-                    </td>
-                    <td className="px-3 py-2 align-middle text-cmm-muted">
-                      <CelulaEditavel {...celulaProps(a, "capa_url")} mono />
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2 align-middle text-cmm-muted">
-                      <span
-                        className="block truncate"
-                        title="Definida automaticamente ao salvar a URL"
-                      >
-                        {a.capa_fonte || "—"}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2 align-middle text-cmm-muted">
-                      <CelulaEditavel {...celulaProps(a, "generos")} />
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2 align-middle text-cmm-muted">
-                      <CelulaEditavel
-                        {...celulaProps(a, "deezer_album_id")}
-                        mono
-                      />
-                    </td>
-                  </tr>
+                  <Fragment key={a.slug}>
+                    {editando ? (
+                      <tr className="border-b border-cmm-border bg-cmm-bg/70">
+                        <td colSpan={12} className="p-0 align-top">
+                          <div className="sticky left-0 z-[1] box-border w-[calc(100vw-2.5rem)] overflow-x-hidden p-3 sm:p-4">
+                            <p className="mb-1 text-xs font-medium text-cmm-muted">
+                              Editando: {a.banda} — {a.album}
+                            </p>
+                            <AlbumAdminEditor
+                              key={a.slug}
+                              album={a}
+                              senha={senha}
+                              mostrarCapa={false}
+                              onSaved={onSaved}
+                              onCancel={onFecharEdicao}
+                              onErro={onErro}
+                            />
+                          </div>
+                        </td>
+                      </tr>
+                    ) : null}
+                    <tr
+                      className={`border-b border-cmm-border last:border-b-0 ${
+                        editando ? "bg-cmm-red/10" : "hover:bg-cmm-bg/40"
+                      }`}
+                    >
+                      <td className="whitespace-nowrap px-3 py-2 align-middle text-cmm-muted">
+                        <CelulaEditavel {...celulaProps(a, "episodio")} />
+                      </td>
+                      <td className="px-3 py-2 align-middle">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCelula(null);
+                            onEditarTitulo(a.slug);
+                          }}
+                          className="text-left font-medium text-cmm-text hover:text-cmm-red"
+                        >
+                          {a.banda} — {a.album}
+                          {editando ? (
+                            <span className="ml-2 text-[10px] font-normal text-cmm-red">
+                              (editando acima)
+                            </span>
+                          ) : null}
+                        </button>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2 align-middle text-cmm-muted">
+                        <CelulaEditavel {...celulaProps(a, "nota_podcast")} />
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2 align-middle text-cmm-muted">
+                        <CelulaEditavel {...celulaProps(a, "ano")} />
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2 align-middle">
+                        <CelulaEditavel {...celulaProps(a, "ativo")} />
+                      </td>
+                      <td className="px-3 py-2 align-middle text-cmm-muted">
+                        <CelulaEditavel {...celulaProps(a, "slug")} mono />
+                      </td>
+                      <td className="px-3 py-2 align-middle text-cmm-muted">
+                        <CelulaEditavel {...celulaProps(a, "banda")} />
+                      </td>
+                      <td className="px-3 py-2 align-middle text-cmm-muted">
+                        <CelulaEditavel {...celulaProps(a, "album")} />
+                      </td>
+                      <td className="px-3 py-2 align-middle text-cmm-muted">
+                        <CelulaEditavel {...celulaProps(a, "capa_url")} mono />
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2 align-middle text-cmm-muted">
+                        <span
+                          className="block truncate"
+                          title="Definida automaticamente ao salvar a URL"
+                        >
+                          {a.capa_fonte || "—"}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 align-middle text-cmm-muted">
+                        <CelulaEditavel {...celulaProps(a, "generos")} />
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2 align-middle text-cmm-muted">
+                        <CelulaEditavel
+                          {...celulaProps(a, "deezer_album_id")}
+                          mono
+                        />
+                      </td>
+                    </tr>
+                  </Fragment>
                 );
               })
             )}
