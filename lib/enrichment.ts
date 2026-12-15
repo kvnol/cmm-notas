@@ -3,6 +3,7 @@ import {
   artistaCompativel,
   similaridade,
 } from "./capas";
+import { buscarGenerosMusicBrainz } from "./musicbrainz";
 
 export const MAX_GENEROS = 10;
 
@@ -141,9 +142,9 @@ function generosDeDeezer(det: DeezerDetalhe): string[] {
 }
 
 /**
- * Busca metadados no Deezer (+ fallback iTunes).
- * Ano: lançamento mais antigo entre matches.
- * Gêneros: até MAX_GENEROS únicos entre edições / iTunes.
+ * Busca metadados no Deezer (+ fallback iTunes) e enriquece gêneros via MusicBrainz.
+ * Ano: lançamento mais antigo entre matches Deezer/iTunes.
+ * Gêneros: MusicBrainz primeiro (subgêneros), depois Deezer/iTunes.
  */
 export async function buscarMetadadosDeezer(
   bandaOriginal: string,
@@ -161,63 +162,65 @@ export async function buscarMetadadosDeezer(
     .sort((a, b) => b.score - a.score)
     .slice(0, 8);
 
+  let generosFontes: string[] = [];
+  let anoFinal: number | null = null;
+  let deezerId: number | null = null;
+
   if (!compativeis.length) {
     const itunes = await buscarMetaItunes(banda, album);
-    const generos = itunes.generos;
-    return {
-      ano: itunes.ano,
-      genero: generos[0] ?? null,
-      generos,
-      deezer_album_id: null,
-    };
-  }
-
-  const detalhes: Array<{
-    id: number;
-    ano: number | null;
-    generos: string[];
-    score: number;
-  }> = [];
-
-  for (const c of compativeis) {
-    const det = await detalheAlbumDeezer(c.id);
-    if (!det) continue;
-    detalhes.push({
-      id: c.id,
-      ano: anoDeReleaseDate(det.release_date),
-      generos: generosDeDeezer(det),
-      score: c.score,
-    });
-  }
-
-  const ano = escolherAnoMaisAntigo(detalhes.map((d) => d.ano));
-
-  let escolhido = detalhes.find((d) => d.ano === ano) ?? null;
-  if (escolhido) {
-    const mesmoAno = detalhes.filter((d) => d.ano === ano);
-    escolhido = mesmoAno.sort((a, b) => b.score - a.score)[0] ?? escolhido;
+    generosFontes = itunes.generos;
+    anoFinal = itunes.ano;
   } else {
-    escolhido = detalhes.sort((a, b) => b.score - a.score)[0] ?? null;
+    const detalhes: Array<{
+      id: number;
+      ano: number | null;
+      generos: string[];
+      score: number;
+    }> = [];
+
+    for (const c of compativeis) {
+      const det = await detalheAlbumDeezer(c.id);
+      if (!det) continue;
+      detalhes.push({
+        id: c.id,
+        ano: anoDeReleaseDate(det.release_date),
+        generos: generosDeDeezer(det),
+        score: c.score,
+      });
+    }
+
+    const ano = escolherAnoMaisAntigo(detalhes.map((d) => d.ano));
+
+    let escolhido = detalhes.find((d) => d.ano === ano) ?? null;
+    if (escolhido) {
+      const mesmoAno = detalhes.filter((d) => d.ano === ano);
+      escolhido = mesmoAno.sort((a, b) => b.score - a.score)[0] ?? escolhido;
+    } else {
+      escolhido = detalhes.sort((a, b) => b.score - a.score)[0] ?? null;
+    }
+
+    generosFontes = mesclarGeneros([
+      escolhido?.generos ?? [],
+      ...detalhes.map((d) => d.generos),
+    ]);
+    anoFinal = ano;
+    deezerId = escolhido?.id ?? null;
+
+    if (!generosFontes.length || anoFinal == null) {
+      const itunes = await buscarMetaItunes(banda, album);
+      generosFontes = mesclarGeneros([generosFontes, itunes.generos]);
+      anoFinal = anoFinal ?? itunes.ano;
+    }
   }
 
-  // Prioriza gêneros da edição do ano mais antigo, depois das outras
-  let generos = mesclarGeneros([
-    escolhido?.generos ?? [],
-    ...detalhes.map((d) => d.generos),
-  ]);
-  let anoFinal = ano;
-
-  if (!generos.length || anoFinal == null) {
-    const itunes = await buscarMetaItunes(banda, album);
-    generos = mesclarGeneros([generos, itunes.generos]);
-    anoFinal = anoFinal ?? itunes.ano;
-  }
+  const generosMb = await buscarGenerosMusicBrainz(bandaOriginal, album);
+  const generos = mesclarGeneros([generosMb, generosFontes]);
 
   return {
     ano: anoFinal,
     genero: generos[0] ?? null,
     generos,
-    deezer_album_id: escolhido?.id ?? null,
+    deezer_album_id: deezerId,
   };
 }
 

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { GenerosTagsInput } from "@/components/GenerosTagsInput";
+import { mesclarGeneros } from "@/lib/enrichment";
 import { gerarSlug } from "@/lib/slug";
 import type {
   DadosAlbumDeezer,
@@ -103,6 +104,8 @@ export function AlbumAdminEditor({
   const [sugestoes, setSugestoes] = useState<SugestaoAlbumDeezer[]>([]);
   const [buscandoDeezer, setBuscandoDeezer] = useState(false);
   const [avisoDeezer, setAvisoDeezer] = useState<string | null>(null);
+  const [buscandoMb, setBuscandoMb] = useState(false);
+  const [avisoMb, setAvisoMb] = useState<string | null>(null);
   const listaId = useId();
   const caixaDeezer = useRef<HTMLDivElement>(null);
   const slugManual = useRef(false);
@@ -113,6 +116,7 @@ export function AlbumAdminEditor({
     setBuscaDeezer("");
     setSugestoes([]);
     setAvisoDeezer(null);
+    setAvisoMb(null);
   }, [atual]);
 
   useEffect(() => {
@@ -303,6 +307,56 @@ export function AlbumAdminEditor({
       setAvisoDeezer("Não foi possível buscar no Deezer.");
     } finally {
       setBuscandoDeezer(false);
+    }
+  }
+
+  async function enriquecerGenerosMusicBrainz() {
+    const banda = rascunho.banda.trim();
+    const albumNome = rascunho.album.trim();
+    if (!banda || !albumNome) {
+      setAvisoMb("Preencha banda e álbum antes de buscar no MusicBrainz.");
+      return;
+    }
+    setBuscandoMb(true);
+    setAvisoMb(null);
+    try {
+      const q = new URLSearchParams({ banda, album: albumNome });
+      if (senha) q.set("senha", senha);
+      const res = await fetch(`/api/admin/albuns/musicbrainz-generos?${q}`, {
+        cache: "no-store",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setAvisoMb(data.erro ?? "Falha ao consultar o MusicBrainz.");
+        return;
+      }
+      const novos = Array.isArray(data.generos)
+        ? data.generos.filter((g: unknown) => typeof g === "string")
+        : [];
+      if (!novos.length) {
+        setAvisoMb("Nenhum gênero encontrado no MusicBrainz para este álbum.");
+        return;
+      }
+      const merged = mesclarGeneros([novos, rascunho.generos]);
+      const antes = rascunho.generos.length;
+      campo("generos", merged);
+      const acrescentados = merged.length - antes;
+      setAvisoMb(
+        acrescentados > 0
+          ? `MusicBrainz: +${acrescentados} gênero(s). Revise e salve.`
+          : "MusicBrainz: tags já estavam cobertas. Nada novo para mesclar."
+      );
+      setSugestoesGenero((prev) => {
+        const map = new Map(prev.map((g) => [g.toLowerCase(), g]));
+        for (const g of novos) {
+          if (!map.has(g.toLowerCase())) map.set(g.toLowerCase(), g);
+        }
+        return [...map.values()].sort((a, b) => a.localeCompare(b, "pt-BR"));
+      });
+    } catch {
+      setAvisoMb("Erro de rede ao consultar o MusicBrainz.");
+    } finally {
+      setBuscandoMb(false);
     }
   }
 
@@ -573,13 +627,30 @@ export function AlbumAdminEditor({
           />
         </label>
         <div className="relative block text-xs text-cmm-muted sm:col-span-2">
-          <span className="block">Gêneros</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="block">Gêneros</span>
+            <button
+              type="button"
+              disabled={salvando || buscandoMb}
+              onClick={() => void enriquecerGenerosMusicBrainz()}
+              className="rounded border border-cmm-border px-2 py-1 text-[11px] text-cmm-muted hover:border-cmm-red hover:text-cmm-text disabled:opacity-50"
+            >
+              {buscandoMb
+                ? "Buscando MusicBrainz…"
+                : "Enriquecer com MusicBrainz"}
+            </button>
+          </div>
           <GenerosTagsInput
             value={rascunho.generos}
             onChange={(generos) => campo("generos", generos)}
             sugestoes={sugestoesGenero}
-            disabled={salvando}
+            disabled={salvando || buscandoMb}
           />
+          {avisoMb && (
+            <p className="mt-1 text-[11px] text-cmm-muted" role="status">
+              {avisoMb}
+            </p>
+          )}
         </div>
         <label className="block text-xs text-cmm-muted sm:col-span-2">
           URL da capa

@@ -5,6 +5,8 @@ import {
   extrairIdDeezer,
   sugestoesAlbumDeezer,
 } from "@/lib/deezer-album-admin";
+import { mesclarGeneros } from "@/lib/enrichment";
+import { buscarGenerosMusicBrainz } from "@/lib/musicbrainz";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +44,14 @@ export async function GET(req: Request) {
           { erro: "Álbum não encontrado no Deezer." },
           { status: 404 }
         );
+      }
+      try {
+        const mb = await buscarGenerosMusicBrainz(album.banda, album.album);
+        if (mb.length) {
+          album.generos = mesclarGeneros([mb, album.generos]);
+        }
+      } catch {
+        /* Deezer segue válido sem MusicBrainz */
       }
       return NextResponse.json({ album });
     }

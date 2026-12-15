@@ -650,26 +650,28 @@ export function RankingClient() {
             empty={`Nenhum álbum com ${MIN_VOTOS_TOP_MEDIA}+ votos ainda.`}
             valor="media"
           />
-          <MediaGrupoBlock
-            titulo="Álbuns com melhores médias"
-            subtitulo={`Média dos padrinhos (${MIN_VOTOS_TOP_MEDIA}+ votos), com filtro por ano.`}
-            itens={albunsMedias}
-            anos={anosFiltro}
-            empty={`Nenhum álbum com ${MIN_VOTOS_TOP_MEDIA}+ votos neste recorte.`}
-            detalheQtd={(qtd) =>
-              `${qtd} ${qtd === 1 ? "voto" : "votos"}`
-            }
-          />
-          <MediaGrupoBlock
-            titulo="Bandas com melhores médias"
-            subtitulo={`Média ponderada dos álbuns (${MIN_VOTOS_TOP_MEDIA}+ votos cada), com filtro por ano.`}
-            itens={bandasMedias}
-            anos={anosFiltro}
-            empty={`Nenhuma banda com álbum de ${MIN_VOTOS_TOP_MEDIA}+ votos neste recorte.`}
-            detalheQtd={(qtd) =>
-              `${qtd} ${qtd === 1 ? "álbum" : "álbuns"}`
-            }
-          />
+          <div className="col-span-full grid grid-cols-1 gap-4 md:grid-cols-2">
+            <MediaGrupoBlock
+              titulo="Álbuns com melhores médias"
+              subtitulo={`Média dos padrinhos (${MIN_VOTOS_TOP_MEDIA}+ votos), com filtro por ano.`}
+              itens={albunsMedias}
+              anos={anosFiltro}
+              empty={`Nenhum álbum com ${MIN_VOTOS_TOP_MEDIA}+ votos neste recorte.`}
+              detalheQtd={(qtd) =>
+                `${qtd} ${qtd === 1 ? "voto" : "votos"}`
+              }
+            />
+            <MediaGrupoBlock
+              titulo="Bandas com melhores médias"
+              subtitulo={`Média ponderada dos álbuns (${MIN_VOTOS_TOP_MEDIA}+ votos cada), com filtro por ano.`}
+              itens={bandasMedias}
+              anos={anosFiltro}
+              empty={`Nenhuma banda com álbum de ${MIN_VOTOS_TOP_MEDIA}+ votos neste recorte.`}
+              detalheQtd={(qtd) =>
+                `${qtd} ${qtd === 1 ? "álbum" : "álbuns"}`
+              }
+            />
+          </div>
           <AlbumMetricBlock
             titulo="Mais votados"
             subtitulo="Álbuns com mais notas de padrinhos."

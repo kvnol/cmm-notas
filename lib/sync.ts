@@ -8,7 +8,7 @@ import {
   type AlbumPlanilhaRef,
 } from "./albuns-admin";
 import { buscarCapa } from "./capas";
-import { buscarMetadadosDeezer } from "./enrichment";
+import { buscarMetadadosDeezer, mesclarGeneros } from "./enrichment";
 import { parsePlanilha } from "./planilha";
 import { gerarSlug, slugComEpisodio } from "./slug";
 import { notificarNovosAlbuns } from "./notificacoes";
@@ -273,7 +273,8 @@ async function contarSemMetadata(
   const limite = new Date();
   limite.setDate(limite.getDate() - DIAS_RETRY_METADATA);
 
-  // Incompleto: sem ano, sem gêneros ou sem ID Deezer (embed)
+  // Incompleto: sem ano, poucos gêneros ou sem ID Deezer (embed)
+  // generos.eq.{} cobre vazio; álbuns com 1 tag genérica entram na fila de enrich via JS.
   const incompleto = "ano.is.null,generos.eq.{},deezer_album_id.is.null";
   const [incompletosRes, naFilaRes] = await Promise.all([
     supabase
@@ -339,14 +340,15 @@ async function processarMetadataPendentes(
       editado_admin?: boolean;
     };
 
-    const montarConsulta = (comEdicao: boolean) => {
+    const campos = (comEdicao: boolean) =>
+      comEdicao
+        ? "id, banda, album, ano, genero, generos, deezer_album_id, editado_admin"
+        : "id, banda, album, ano, genero, generos, deezer_album_id";
+
+    const montarConsultaIncompleta = (comEdicao: boolean) => {
       let query = supabase
         .from("albuns")
-        .select(
-          comEdicao
-            ? "id, banda, album, ano, genero, generos, deezer_album_id, editado_admin"
-            : "id, banda, album, ano, genero, generos, deezer_album_id"
-        )
+        .select(campos(comEdicao))
         .eq("ativo", true)
         .or("ano.is.null,generos.eq.{},deezer_album_id.is.null")
         .order("metadata_tentada_em", { ascending: true, nullsFirst: true })
@@ -361,15 +363,58 @@ async function processarMetadataPendentes(
       return query;
     };
 
-    let consulta = await montarConsulta(true);
+    /** Álbuns com poucas tags — candidatos a enriquecer via MusicBrainz. */
+    const montarConsultaGenerosFinos = (comEdicao: boolean) => {
+      let query = supabase
+        .from("albuns")
+        .select(campos(comEdicao))
+        .eq("ativo", true)
+        .neq("generos", "{}")
+        .order("metadata_tentada_em", { ascending: true, nullsFirst: true })
+        .order("episodio", { ascending: false, nullsFirst: false })
+        .limit(MAX_METADATA_POR_LOTE * 3 + processados.size);
+
+      if (!opts?.ignorarRetry) {
+        query = query.or(
+          `metadata_tentada_em.is.null,metadata_tentada_em.lt.${limite.toISOString()}`
+        );
+      }
+      return query;
+    };
+
+    let consulta = await montarConsultaIncompleta(true);
     if (consulta.error && colunaEdicaoAusente(consulta.error)) {
-      consulta = await montarConsulta(false);
+      consulta = await montarConsultaIncompleta(false);
     }
     if (consulta.error) throw consulta.error;
 
-    const pendentes = (
+    const incompletos = (
       (consulta.data ?? []) as unknown as MetadataPendente[]
     ).filter((a) => !processados.has(a.id) && !a.editado_admin);
+
+    let finos: MetadataPendente[] = [];
+    if (incompletos.length < MAX_METADATA_POR_LOTE) {
+      let consultaFinos = await montarConsultaGenerosFinos(true);
+      if (consultaFinos.error && colunaEdicaoAusente(consultaFinos.error)) {
+        consultaFinos = await montarConsultaGenerosFinos(false);
+      }
+      if (!consultaFinos.error) {
+        finos = (
+          (consultaFinos.data ?? []) as unknown as MetadataPendente[]
+        ).filter((a) => {
+          if (processados.has(a.id) || a.editado_admin) return false;
+          if (incompletos.some((i) => i.id === a.id)) return false;
+          const g = Array.isArray(a.generos)
+            ? a.generos
+            : a.genero
+              ? [a.genero]
+              : [];
+          return g.length > 0 && g.length < 3;
+        });
+      }
+    }
+
+    const pendentes = [...incompletos, ...finos];
     if (!pendentes.length) break;
 
     lotesFeitos += 1;
@@ -383,13 +428,23 @@ async function processarMetadataPendentes(
         : album.genero
           ? [album.genero]
           : [];
+      const generosMerged = mesclarGeneros([
+        generosExistentes,
+        meta.generos,
+      ]);
+      const generosMudou =
+        generosMerged.length !== generosExistentes.length ||
+        generosMerged.some(
+          (g, i) => g.toLowerCase() !== (generosExistentes[i] ?? "").toLowerCase()
+        );
+
       const preenchimento: Record<string, unknown> = {
         metadata_tentada_em: new Date().toISOString(),
       };
       if (album.ano == null && meta.ano != null) preenchimento.ano = meta.ano;
-      if (generosExistentes.length === 0 && meta.generos.length > 0) {
-        preenchimento.generos = meta.generos;
-        preenchimento.genero = meta.generos[0] ?? null;
+      if (generosMudou && generosMerged.length > 0) {
+        preenchimento.generos = generosMerged;
+        preenchimento.genero = generosMerged[0] ?? null;
       }
       if (album.deezer_album_id == null && meta.deezer_album_id != null) {
         preenchimento.deezer_album_id = meta.deezer_album_id;
@@ -405,12 +460,11 @@ async function processarMetadataPendentes(
       }
 
       const anoFinal = album.ano ?? meta.ano;
-      const generosFinal =
-        generosExistentes.length > 0 ? generosExistentes : meta.generos;
+      const generosFinal = generosMudou ? generosMerged : generosExistentes;
       if (anoFinal != null) com_ano += 1;
       if (generosFinal.length) com_genero += 1;
       if (album.ano == null && meta.ano != null) novos_ano += 1;
-      if (generosExistentes.length === 0 && meta.generos.length > 0) {
+      if (generosMudou && generosMerged.length > generosExistentes.length) {
         novos_genero += 1;
       }
     }

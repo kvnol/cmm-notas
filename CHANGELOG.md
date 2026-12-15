@@ -8,6 +8,22 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.22.1] — 2026-12-15
+
+### Adicionado
+
+- Admin: botão para enriquecer gêneros do álbum via MusicBrainz na edição/cadastro
+
+## [1.22.0] — 2026-12-15
+
+### Adicionado
+
+- Enrichment de gêneros via MusicBrainz (subgêneros/tags), mesclado no sync e no preenchimento Deezer do admin
+
+### Alterado
+
+- Sync de metadados: mescla novos gêneros mesmo quando o álbum já tem poucas tags; álbuns com <3 gêneros entram na fila de enrich
+
 ## [1.21.1] — 2026-12-15
 
 ### Adicionado
