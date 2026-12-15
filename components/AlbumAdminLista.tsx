@@ -297,6 +297,7 @@ export function AlbumAdminLista({
   const [salvando, setSalvando] = useState(false);
 
   const totalPaginas = Math.max(1, Math.ceil(total / pageSize));
+  const editandoAberto = slugEditando != null;
   const de = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const ate = Math.min(page * pageSize, total);
 
@@ -397,8 +398,18 @@ export function AlbumAdminLista({
 
   return (
     <div className="mt-4 space-y-3">
-      <div className="overflow-x-auto rounded border border-cmm-border">
-        <table className="w-full min-w-[72rem] border-collapse text-left text-sm">
+      <div
+        className={`rounded border border-cmm-border ${
+          editandoAberto ? "overflow-x-hidden" : "overflow-x-auto"
+        }`}
+      >
+        <table
+          className={`w-full border-collapse text-left text-sm ${
+            editandoAberto
+              ? "max-w-full table-fixed"
+              : "min-w-[72rem]"
+          }`}
+        >
           <thead>
             <tr className="border-b border-cmm-border bg-cmm-bg text-[11px]">
               <CabecalhoOrdenavel
@@ -516,9 +527,12 @@ export function AlbumAdminLista({
                   <Fragment key={a.slug}>
                     {editando ? (
                       <tr className="border-b border-cmm-border bg-cmm-bg/70">
-                        <td colSpan={12} className="p-0 align-top">
-                          <div className="sticky left-0 z-[1] box-border w-[calc(100vw-2.5rem)] overflow-x-hidden p-3 sm:p-4">
-                            <p className="mb-1 text-xs font-medium text-cmm-muted">
+                        <td
+                          colSpan={12}
+                          className="max-w-0 p-0 align-top"
+                        >
+                          <div className="box-border w-full max-w-full min-w-0 overflow-x-hidden p-3 sm:p-4">
+                            <p className="mb-1 truncate text-xs font-medium text-cmm-muted">
                               Editando: {a.banda} — {a.album}
                             </p>
                             <AlbumAdminEditor

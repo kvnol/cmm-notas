@@ -8,6 +8,12 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.23.4] — 2026-12-15
+
+### Corrigido
+
+- Admin: com editor aberto, tabela sem scroll horizontal e formulário com largura máxima da viewport
+
 ## [1.23.3] — 2026-12-15
 
 ### Alterado
