@@ -364,9 +364,7 @@ export default function AdminPage() {
     setListaAlbuns((prev) =>
       prev.map((a) => (a.slug === slugAnterior ? salvo : a))
     );
-    setSlugEditando((atual) =>
-      atual === slugAnterior ? salvo.slug : atual
-    );
+    setSlugEditando(null);
     if (salvo.capa_url) {
       setSemCapa((prev) => prev.filter((a) => a.slug !== slugAnterior));
     } else {
