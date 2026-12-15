@@ -755,7 +755,7 @@ export function RankingClient() {
           <div className="col-span-full grid grid-cols-1 gap-4 md:grid-cols-2">
             <MediaGrupoBlock
               titulo="Álbuns com melhores médias"
-              subtitulo={`Melhores notas por fonte (podcast ou padrinhos) e ano. Em padrinhos, só entram álbuns com ${MIN_VOTOS_TOP_MEDIA}+ votos.`}
+              subtitulo="Melhores notas por fonte (podcast ou padrinhos) e ano."
               itens={albunsMedias}
               anos={anosFiltro}
               comFonte
@@ -763,7 +763,7 @@ export function RankingClient() {
               empty={(fonte) =>
                 fonte === "podcast"
                   ? "Nenhum álbum neste recorte."
-                  : `Nenhum álbum com ${MIN_VOTOS_TOP_MEDIA}+ votos neste recorte.`
+                  : "Nenhum álbum com votos de padrinhos neste recorte."
               }
               detalheQtd={(qtd, fonte) =>
                 fonte === "podcast"
@@ -775,14 +775,14 @@ export function RankingClient() {
             />
             <MediaGrupoBlock
               titulo="Bandas com melhores médias"
-              subtitulo={`Média por banda conforme a fonte (podcast ou padrinhos). Em padrinhos, só entram álbuns com ${MIN_VOTOS_TOP_MEDIA}+ votos.`}
+              subtitulo="Média por banda conforme a fonte (podcast ou padrinhos)."
               itens={bandasMedias}
               comFonte
               comAno={false}
               empty={(fonte) =>
                 fonte === "podcast"
                   ? "Nenhuma banda neste recorte."
-                  : `Nenhuma banda com álbum de ${MIN_VOTOS_TOP_MEDIA}+ votos neste recorte.`
+                  : "Nenhuma banda com álbum votado neste recorte."
               }
               detalheQtd={(qtd) =>
                 `${qtd} ${qtd === 1 ? "álbum" : "álbuns"}`

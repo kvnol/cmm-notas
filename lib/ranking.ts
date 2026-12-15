@@ -261,7 +261,8 @@ export function listarAlbunsMelhoresMedias(
   albuns: AlbumRanking[],
   ano: number | null = null,
   fonte: FonteNota = "padrinhos",
-  minVotos = MIN_VOTOS_TOP_MEDIA
+  /** Em padrinhos: mínimo de votos (1 = qualquer álbum já votado). */
+  minVotos = 1
 ): MediaGrupoRanking[] {
   const lista = filtrarPorAno(albuns, ano);
 
@@ -296,7 +297,7 @@ export function listarAlbunsMelhoresMedias(
 /**
  * Contribuição de um álbum para a média da banda, conforme a fonte.
  * - podcast: nota do podcast (peso 1)
- * - padrinhos: média dos padrinhos ponderada pelos votos (mín. de votos)
+ * - padrinhos: média dos padrinhos ponderada pelos votos
  * - ambos: média aritmética podcast × padrinhos, ponderada pelos votos
  */
 function contribuicaoBanda(
@@ -315,24 +316,25 @@ function contribuicaoBanda(
 
   if (fonte === "padrinhos") {
     if (padrinhos == null || votos < minVotosAlbum) return null;
-    return { media: padrinhos, peso: votos };
+    return { media: padrinhos, peso: Math.max(votos, 1) };
   }
 
   // ambos
   if (padrinhos == null || votos < minVotosAlbum) return null;
   if (!Number.isFinite(podcast)) return null;
-  return { media: (podcast + padrinhos) / 2, peso: votos };
+  return { media: (podcast + padrinhos) / 2, peso: Math.max(votos, 1) };
 }
 
 /**
  * Bandas com melhores médias, com filtro de ano e fonte
- * (podcast / padrinhos / ambos).
+ * (podcast / padrinhos).
  */
 export function listarBandasMelhoresMedias(
   albuns: AlbumRanking[],
   ano: number | null = null,
   fonte: FonteNota = "padrinhos",
-  minVotosAlbum = MIN_VOTOS_TOP_MEDIA
+  /** Em padrinhos: mínimo de votos por álbum (1 = qualquer álbum já votado). */
+  minVotosAlbum = 1
 ): MediaGrupoRanking[] {
   const map = new Map<
     string,
