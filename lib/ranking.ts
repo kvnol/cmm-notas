@@ -256,22 +256,41 @@ function filtrarPorAno(
   return albuns.filter((a) => a.ano === ano);
 }
 
-/** Álbuns com melhores médias dos padrinhos, opcionalmente num ano. */
+/** Álbuns com melhores médias, por fonte (podcast / padrinhos) e ano. */
 export function listarAlbunsMelhoresMedias(
   albuns: AlbumRanking[],
   ano: number | null = null,
+  fonte: FonteNota = "padrinhos",
   minVotos = MIN_VOTOS_TOP_MEDIA
 ): MediaGrupoRanking[] {
-  return listarTopMediaPadrinhos(filtrarPorAno(albuns, ano), minVotos).map(
-    (a) => ({
-      chave: a.id,
-      rotulo: `${a.banda} — ${a.album}`,
-      media: notaPadrinhos(a) ?? 0,
-      qtd: Number(a.qtd_votos),
-      slug: a.slug,
-      capa_url: a.capa_url,
-    })
-  );
+  const lista = filtrarPorAno(albuns, ano);
+
+  if (fonte === "podcast") {
+    return [...lista]
+      .filter((a) => Number.isFinite(notaPodcast(a)))
+      .sort((a, b) => {
+        const diff = notaPodcast(b) - notaPodcast(a);
+        if (diff !== 0) return diff;
+        return (b.episodio ?? 0) - (a.episodio ?? 0);
+      })
+      .map((a) => ({
+        chave: a.id,
+        rotulo: `${a.banda} — ${a.album}`,
+        media: notaPodcast(a),
+        qtd: a.episodio ?? 0,
+        slug: a.slug,
+        capa_url: a.capa_url,
+      }));
+  }
+
+  return listarTopMediaPadrinhos(lista, minVotos).map((a) => ({
+    chave: a.id,
+    rotulo: `${a.banda} — ${a.album}`,
+    media: notaPadrinhos(a) ?? 0,
+    qtd: Number(a.qtd_votos),
+    slug: a.slug,
+    capa_url: a.capa_url,
+  }));
 }
 
 /**

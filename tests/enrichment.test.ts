@@ -236,9 +236,12 @@ describe("ranking filtros", () => {
       },
     ];
 
-    expect(listarAlbunsMelhoresMedias(albuns, 1986).map((a) => a.slug)).toEqual(
-      ["reign", "master"]
-    );
+    expect(
+      listarAlbunsMelhoresMedias(albuns, 1986, "padrinhos").map((a) => a.slug)
+    ).toEqual(["reign", "master"]);
+    expect(
+      listarAlbunsMelhoresMedias(albuns, 1986, "podcast").map((a) => a.slug)
+    ).toEqual(["master", "reign"]);
     // Padrinhos geral: Metallica 9.0 > Slayer (9.5*10+8.0*10)/20 = 8.75
     expect(
       listarBandasMelhoresMedias(albuns, null, "padrinhos").map((b) => b.chave)

@@ -444,7 +444,7 @@ function MediaGrupoBlock({
   itens: (ano: number | null, fonte: FonteNota) => MediaGrupoRanking[];
   anos?: number[];
   empty: string | ((fonte: FonteNota) => string);
-  detalheQtd: (qtd: number) => string;
+  detalheQtd: (qtd: number, fonte: FonteNota) => string;
   /** Exibe filtro podcast / padrinhos (ex.: médias de bandas). */
   comFonte?: boolean;
   /** Filtro por ano (select ou tags). */
@@ -531,7 +531,7 @@ function MediaGrupoBlock({
                   {item.rotulo}
                 </span>
                 <span className="text-xs text-cmm-muted">
-                  {detalheQtd(item.qtd)}
+                  {detalheQtd(item.qtd, fonte)}
                 </span>
               </span>
               <span className="shrink-0 font-display text-lg text-cmm-red">
@@ -685,8 +685,8 @@ export function RankingClient() {
     [albuns]
   );
   const albunsMedias = useCallback(
-    (ano: number | null, _fonte: FonteNota) =>
-      listarAlbunsMelhoresMedias(albuns, ano),
+    (ano: number | null, fonte: FonteNota) =>
+      listarAlbunsMelhoresMedias(albuns, ano, fonte),
     [albuns]
   );
 
@@ -755,13 +755,22 @@ export function RankingClient() {
           <div className="col-span-full grid grid-cols-1 gap-4 md:grid-cols-2">
             <MediaGrupoBlock
               titulo="Álbuns com melhores médias"
-              subtitulo={`Média dos padrinhos (${MIN_VOTOS_TOP_MEDIA}+ votos). Filtre pelo ano do álbum.`}
+              subtitulo={`Melhores notas por fonte (podcast ou padrinhos) e ano. Em padrinhos, só entram álbuns com ${MIN_VOTOS_TOP_MEDIA}+ votos.`}
               itens={albunsMedias}
               anos={anosFiltro}
+              comFonte
               anoComoTags
-              empty={`Nenhum álbum com ${MIN_VOTOS_TOP_MEDIA}+ votos neste recorte.`}
-              detalheQtd={(qtd) =>
-                `${qtd} ${qtd === 1 ? "voto" : "votos"}`
+              empty={(fonte) =>
+                fonte === "podcast"
+                  ? "Nenhum álbum neste recorte."
+                  : `Nenhum álbum com ${MIN_VOTOS_TOP_MEDIA}+ votos neste recorte.`
+              }
+              detalheQtd={(qtd, fonte) =>
+                fonte === "podcast"
+                  ? qtd > 0
+                    ? `ep. ${qtd}`
+                    : "podcast"
+                  : `${qtd} ${qtd === 1 ? "voto" : "votos"}`
               }
             />
             <MediaGrupoBlock
