@@ -453,7 +453,7 @@ function MediaGrupoBlock({
   anoComoTags?: boolean;
 }) {
   const [ano, setAno] = useState<number | null>(null);
-  const [fonte, setFonte] = useState<FonteNota>("padrinhos");
+  const [fonte, setFonte] = useState<FonteNota>("podcast");
   const anosAsc = useMemo(
     () => [...anos].sort((a, b) => a - b),
     [anos]
