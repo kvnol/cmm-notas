@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { adminConteudoAutorizado } from "@/lib/admin-auth";
-import { buscarGenerosDiscogs } from "@/lib/discogs";
+import { buscarGenerosDiscogs, DiscogsAuthError } from "@/lib/discogs";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +17,7 @@ export async function GET(req: Request) {
       return NextResponse.json(
         {
           erro:
-            "Configure DISCOGS_TOKEN no ambiente (Discogs → Settings → Developer).",
+            "Configure DISCOGS_TOKEN: Discogs → Settings → Developers → Generate new token (não use Consumer Key/Secret).",
         },
         { status: 503 }
       );
@@ -38,6 +38,9 @@ export async function GET(req: Request) {
       encontrados: generos.length,
     });
   } catch (e) {
+    if (e instanceof DiscogsAuthError) {
+      return NextResponse.json({ erro: e.message }, { status: 502 });
+    }
     console.error(e);
     return NextResponse.json(
       { erro: "Não foi possível consultar o Discogs." },

@@ -139,9 +139,16 @@ async function detalheMasterOuRelease(
   }
 }
 
+export class DiscogsAuthError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "DiscogsAuthError";
+  }
+}
+
 /**
  * Busca gêneros/estilos no Discogs para banda + álbum.
- * Requer `DISCOGS_TOKEN` no ambiente.
+ * Requer `DISCOGS_TOKEN` no ambiente (personal access token, não key/secret).
  */
 export async function buscarGenerosDiscogs(
   bandaOriginal: string,
@@ -163,7 +170,13 @@ export async function buscarGenerosDiscogs(
   }
   if (!res) return [];
   if (!res.ok) {
-    console.error("[discogs] search", res.status, await res.text().catch(() => ""));
+    const corpo = await res.text().catch(() => "");
+    console.error("[discogs] search", res.status, corpo);
+    if (res.status === 401 || res.status === 403) {
+      throw new DiscogsAuthError(
+        "DISCOGS_TOKEN inválido. Use o Personal Access Token (Generate token), não a Consumer Key/Secret."
+      );
+    }
     return [];
   }
 
