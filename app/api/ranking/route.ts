@@ -1,15 +1,10 @@
 import { NextResponse } from "next/server";
 import {
   montarRankingPadrinhos,
-  montarRankingSeguidores,
   type AlbumRanking,
-  type SeguidorLinha,
   type VotoPadrinho,
 } from "@/lib/ranking";
-import { colunaNicknameAusente } from "@/lib/padrinhos-perfil-shared";
-import { colunaSeguindoAusente } from "@/lib/seguir";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
-import { carregarRankingMediasTops } from "@/lib/top-notas";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 120;
@@ -178,40 +173,6 @@ async function carregarVotosPadrinhos(): Promise<VotoPadrinho[]> {
   });
 }
 
-async function carregarSeguidores(): Promise<SeguidorLinha[]> {
-  const supabase = getSupabase();
-  let res = await supabase
-    .from("seguindo")
-    .select("seguido_id, padrinhos!seguido_id(id, nome, nickname, ativo)");
-  if (res.error && colunaNicknameAusente(res.error)) {
-    res = await supabase
-      .from("seguindo")
-      .select("seguido_id, padrinhos!seguido_id(id, nome, ativo)");
-  }
-
-  const { data, error } = res;
-  if (error) {
-    if (!colunaSeguindoAusente(error)) console.error(error);
-    return [];
-  }
-
-  return (data ?? []).flatMap((row) => {
-    const p = row.padrinhos as unknown as
-      | { id: string; nome: string; nickname?: string | null; ativo: boolean }
-      | { id: string; nome: string; nickname?: string | null; ativo: boolean }[]
-      | null;
-    const padrinho = Array.isArray(p) ? p[0] : p;
-    if (!padrinho?.id || !padrinho.nome || padrinho.ativo === false) return [];
-    return [
-      {
-        seguido_id: padrinho.id,
-        nome: padrinho.nome,
-        nickname: padrinho.nickname ?? null,
-      },
-    ];
-  });
-}
-
 export async function GET() {
   try {
     if (!supabaseConfigured()) {
@@ -221,31 +182,20 @@ export async function GET() {
           mais_notas: [],
           maiores_medias: [],
           menores_medias: [],
-          mais_seguidores: [],
-        },
-        medias_tops: {
-          maiores: [],
-          menores: [],
         },
         aviso: "Supabase não configurado.",
       });
     }
 
-    const [albuns, votos, mediasTops, seguidores] = await Promise.all([
+    const [albuns, votos] = await Promise.all([
       carregarAlbuns(),
       carregarVotosPadrinhos(),
-      carregarRankingMediasTops(),
-      carregarSeguidores(),
     ]);
 
     return NextResponse.json(
       {
         albuns,
-        padrinhos: {
-          ...montarRankingPadrinhos(votos),
-          mais_seguidores: montarRankingSeguidores(seguidores),
-        },
-        medias_tops: mediasTops,
+        padrinhos: montarRankingPadrinhos(votos),
       },
       {
         headers: {

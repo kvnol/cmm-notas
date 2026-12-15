@@ -10,7 +10,6 @@ import {
   qualificaQuase10,
   montarRanking,
   montarRankingPadrinhos,
-  montarRankingSeguidores,
   type AlbumRanking,
 } from "@/lib/ranking";
 
@@ -117,23 +116,5 @@ describe("ranking filtros", () => {
     expect(r.maiores_medias.map((p) => p.nome)).toEqual(["Caio", "Ana"]);
     expect(r.menores_medias.map((p) => p.nome)).toEqual(["Beto"]);
     expect(r.maiores_medias[1]?.media).toBe(8);
-    expect(r.mais_seguidores).toEqual([]);
-  });
-
-  it("ranking de padrinhos por seguidores", () => {
-    const r = montarRankingSeguidores([
-      { seguido_id: "a", nome: "Ana" },
-      { seguido_id: "a", nome: "Ana" },
-      { seguido_id: "a", nome: "Ana" },
-      { seguido_id: "b", nome: "Beto" },
-      { seguido_id: "c", nome: "Caio", nickname: "caio" },
-      { seguido_id: "c", nome: "Caio", nickname: "caio" },
-    ]);
-    expect(r.map((p) => ({ nome: p.nome, qtd: p.qtd }))).toEqual([
-      { nome: "Ana", qtd: 3 },
-      { nome: "Caio", qtd: 2 },
-      { nome: "Beto", qtd: 1 },
-    ]);
-    expect(r[1]?.nickname).toBe("caio");
   });
 });

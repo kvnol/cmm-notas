@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { catalogHref } from "@/lib/catalog-url";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
-import type { RankingMediasTops } from "@/lib/media-perfil";
 import {
   contar,
   listarMediasBaixas,
@@ -22,12 +21,6 @@ const PADRINHOS_VAZIO: RankingPadrinhos = {
   mais_notas: [],
   maiores_medias: [],
   menores_medias: [],
-  mais_seguidores: [],
-};
-
-const MEDIAS_TOPS_VAZIO: RankingMediasTops = {
-  maiores: [],
-  menores: [],
 };
 
 const PAGE_SIZE = 10;
@@ -264,7 +257,7 @@ function PadrinhoBlock({
   subtitulo: string;
   itens: PadrinhoRanking[];
   empty: string;
-  valor: "qtd" | "media" | "seguidores";
+  valor: "qtd" | "media";
 }) {
   const { slice, temMais, scrollRef, sentinelRef } = useInfiniteSlice(itens);
 
@@ -296,11 +289,6 @@ function PadrinhoBlock({
                 {valor === "media" ? (
                   <span className="text-xs text-cmm-muted">
                     {p.qtd} {p.qtd === 1 ? "nota" : "notas"}
-                  </span>
-                ) : null}
-                {valor === "seguidores" ? (
-                  <span className="text-xs text-cmm-muted">
-                    {p.qtd === 1 ? "seguidor" : "seguidores"}
                   </span>
                 ) : null}
               </span>
@@ -357,8 +345,6 @@ export function RankingClient() {
   const [albuns, setAlbuns] = useState<AlbumRanking[]>([]);
   const [padrinhos, setPadrinhos] =
     useState<RankingPadrinhos>(PADRINHOS_VAZIO);
-  const [mediasTops, setMediasTops] =
-    useState<RankingMediasTops>(MEDIAS_TOPS_VAZIO);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -371,7 +357,6 @@ export function RankingClient() {
       if (!res.ok) throw new Error(json.erro ?? "Erro ao carregar ranking.");
       setAlbuns(json.albuns ?? []);
       setPadrinhos(json.padrinhos ?? PADRINHOS_VAZIO);
-      setMediasTops(json.medias_tops ?? MEDIAS_TOPS_VAZIO);
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Erro ao carregar ranking.");
     } finally {
@@ -458,13 +443,6 @@ export function RankingClient() {
             valor="qtd"
           />
           <PadrinhoBlock
-            titulo="Padrinhos com mais seguidores"
-            subtitulo="Quem mais pessoas escolheram acompanhar."
-            itens={padrinhos.mais_seguidores}
-            empty="Ainda ninguém segue padrinhos."
-            valor="seguidores"
-          />
-          <PadrinhoBlock
             titulo="Padrinhos com maiores notas"
             subtitulo="Média geral acima de 7,0."
             itens={padrinhos.maiores_medias}
@@ -476,20 +454,6 @@ export function RankingClient() {
             subtitulo="Média geral abaixo de 6,9."
             itens={padrinhos.menores_medias}
             empty="Nenhum padrinho com média abaixo de 6,9."
-            valor="media"
-          />
-          <PadrinhoBlock
-            titulo="Padrinhos com maiores médias"
-            subtitulo="Top 10 pela média das notas recebidas nos tops."
-            itens={mediasTops.maiores}
-            empty="Ainda sem notas recebidas nos tops."
-            valor="media"
-          />
-          <PadrinhoBlock
-            titulo="Padrinhos com menores médias"
-            subtitulo="Top 10 pela média das notas recebidas nos tops."
-            itens={mediasTops.menores}
-            empty="Ainda sem notas recebidas nos tops."
             valor="media"
           />
         </div>

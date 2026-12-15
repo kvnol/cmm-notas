@@ -39,7 +39,6 @@ export type RankingPadrinhos = {
   mais_notas: PadrinhoRanking[];
   maiores_medias: PadrinhoRanking[];
   menores_medias: PadrinhoRanking[];
-  mais_seguidores: PadrinhoRanking[];
 };
 
 export type RankingPayload = {
@@ -225,7 +224,6 @@ export function montarRankingPadrinhos(
     mais_notas: [...todos].sort(
       (a, b) => b.qtd - a.qtd || a.nome.localeCompare(b.nome, "pt-BR")
     ),
-    mais_seguidores: [],
     maiores_medias: todos
       .filter((p) => p.media > MEDIA_ALTA_MIN)
       .sort(
@@ -243,43 +241,4 @@ export function montarRankingPadrinhos(
           a.nome.localeCompare(b.nome, "pt-BR")
       ),
   };
-}
-
-export type SeguidorLinha = {
-  seguido_id: string;
-  nome: string;
-  nickname?: string | null;
-};
-
-export function montarRankingSeguidores(
-  follows: SeguidorLinha[]
-): PadrinhoRanking[] {
-  const map = new Map<
-    string,
-    { nome: string; nickname: string | null; qtd: number }
-  >();
-  for (const f of follows) {
-    if (!f.seguido_id || !f.nome?.trim()) continue;
-    const atual = map.get(f.seguido_id);
-    if (atual) {
-      atual.qtd += 1;
-    } else {
-      map.set(f.seguido_id, {
-        nome: f.nome.trim(),
-        nickname: f.nickname?.trim() || null,
-        qtd: 1,
-      });
-    }
-  }
-  return [...map.entries()]
-    .map(([id, v]) => ({
-      id,
-      nome: v.nome,
-      nickname: v.nickname,
-      qtd: v.qtd,
-      media: 0,
-    }))
-    .sort(
-      (a, b) => b.qtd - a.qtd || a.nome.localeCompare(b.nome, "pt-BR")
-    );
 }

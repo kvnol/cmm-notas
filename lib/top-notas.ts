@@ -1,10 +1,5 @@
 import { getSupabase } from "./supabase";
-import {
-  mediaRecebidaTops,
-  montarRankingMediasTops,
-  type MediaPerfil,
-  type RankingMediasTops,
-} from "./media-perfil";
+import { mediaRecebidaTops, type MediaPerfil } from "./media-perfil";
 import {
   calcularCompatibilidade,
   chaveVotoBatalha,
@@ -534,45 +529,10 @@ async function listarNotasRecebidas(
   return linhas;
 }
 
-async function listarPadrinhosAtivos(): Promise<{ id: string; nome: string }[]> {
-  const supabase = getSupabase();
-  const out: { id: string; nome: string }[] = [];
-
-  for (let from = 0; ; from += PAGINA_TOP_NOTAS) {
-    const { data, error } = await supabase
-      .from("padrinhos")
-      .select("id, nome")
-      .eq("ativo", true)
-      .order("id", { ascending: true })
-      .range(from, from + PAGINA_TOP_NOTAS - 1);
-    if (error) {
-      console.error(error);
-      return out;
-    }
-    for (const linha of data ?? []) {
-      if (linha.id && linha.nome) {
-        out.push({ id: String(linha.id), nome: String(linha.nome) });
-      }
-    }
-    if ((data ?? []).length < PAGINA_TOP_NOTAS) break;
-  }
-
-  return out;
-}
-
 export async function carregarMediaRecebidaTops(
   alvoId: string
 ): Promise<MediaPerfil> {
   const linhas = await listarNotasRecebidas(alvoId);
   if (!linhas) return { media: null, qtd: 0 };
   return mediaRecebidaTops(linhas.map((linha) => linha.nota));
-}
-
-export async function carregarRankingMediasTops(): Promise<RankingMediasTops> {
-  const [linhas, padrinhos] = await Promise.all([
-    listarNotasRecebidas(),
-    listarPadrinhosAtivos(),
-  ]);
-  if (!linhas) return { maiores: [], menores: [] };
-  return montarRankingMediasTops(linhas, padrinhos);
 }
