@@ -74,7 +74,7 @@ SUPABASE_SERVICE_ROLE_KEY=eyJ...          # service_role
 SESSION_SECRET=                           # openssl rand -hex 32
 ADMIN_SECRET=                             # senha do /admin
 CRON_SECRET=                              # openssl rand -hex 32 (mesmo valor na Vercel)
-ACCESS_CODE=                              # opcional: código do grupo no 1º cadastro
+ACCESS_CODE=                              # opcional: código do grupo só no cadastro de conta nova
 DROPBOX_XLSX_URL=https://www.dropbox.com/scl/fi/...?dl=1
 RESEND_API_KEY=                           # opcional: envio do e-mail de recuperação
 EMAIL_FROM=Padrinhos CMM <noreply@seudominio.com>  # remetente dos e-mails de recuperação
@@ -99,7 +99,7 @@ openssl rand -hex 32
 | `SESSION_SECRET` | Sim | Assina o cookie JWT (mín. 16 chars) |
 | `ADMIN_SECRET` | Sim | Protege `/admin` e rotas admin |
 | `CRON_SECRET` | Sim em produção | Header `Authorization: Bearer …` do cron |
-| `ACCESS_CODE` | Não | Exigido só no **primeiro** cadastro de cada padrinho |
+| `ACCESS_CODE` | Não | Exigido só ao **criar conta**; site e login de quem já existe seguem livres |
 | `DROPBOX_XLSX_URL` | Não | Se vazio, usa `data/Notas_CMM.xlsx` local |
 | `RESEND_API_KEY` | Não | Envia o e-mail de recuperação de senha |
 | `EMAIL_FROM` | Não | Remetente no formato `email@dominio.com` ou `Nome <email@dominio.com>` |
@@ -110,8 +110,10 @@ openssl rand -hex 32
 
 **Sobre `ACCESS_CODE`**
 
-- Definido → o modal pede o código no cadastro inicial.
+- O site continua público para navegar (catálogo, ranking, etc.).
+- Definido → o modal pede o código **apenas** ao criar conta nova.
 - Vazio/ausente → cadastro livre; o servidor avisa no console.
+- Quem já tem conta entra normalmente (telefone / senha / 2FA), sem o código.
 - Trocar o valor não afeta quem já se cadastrou; só novos padrinhos.
 
 **Sobre a planilha Dropbox**

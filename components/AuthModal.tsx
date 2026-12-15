@@ -36,7 +36,7 @@ export function AuthModal({
   const [senha, setSenha] = useState("");
   const [codigoTotp, setCodigoTotp] = useState("");
   const [desafio, setDesafio] = useState("");
-  const [exigeCodigo, setExigeCodigo] = useState(true);
+  const [exigeCodigo, setExigeCodigo] = useState(false);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const tituloId = useId();
@@ -252,9 +252,11 @@ export function AuthModal({
 
   const descricao =
     passo === "telefone"
-      ? "Informe seu telefone de padrinho."
+      ? "Informe seu telefone de padrinho. Você pode navegar no site sem conta; para votar e interagir, entre ou crie a sua."
       : passo === "cadastro"
-        ? "Primeiro acesso: diga como quer aparecer e o código do grupo."
+        ? exigeCodigo
+          ? "Primeiro acesso: diga como quer aparecer e informe o código do grupo."
+          : "Primeiro acesso: diga como quer aparecer no site."
         : passo === "senha"
           ? "Esta conta tem senha. Informe-a para entrar."
           : "Digite o código de 6 dígitos do Google Authenticator.";
@@ -346,14 +348,19 @@ export function AuthModal({
               <label className="block text-xs text-cmm-muted">
                 Código de acesso dos padrinhos
                 <input
-                  type="password"
+                  type="text"
                   required
                   value={codigo}
                   onChange={(e) => setCodigo(e.target.value)}
                   className="mt-1 w-full rounded border border-cmm-border bg-cmm-bg px-3 py-2.5 text-base text-cmm-text"
                   aria-label="Código de acesso"
-                  autoComplete="one-time-code"
+                  autoComplete="off"
+                  spellCheck={false}
                 />
+                <span className="mt-1 block text-[11px] text-cmm-muted">
+                  Peça o código no grupo dos padrinhos. Quem já tem conta entra
+                  só com o telefone (e senha, se tiver).
+                </span>
               </label>
             )}
             {erro && (

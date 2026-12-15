@@ -1,7 +1,7 @@
 /**
- * Código de acesso do grupo no 1º cadastro.
- * Se ACCESS_CODE não estiver definido, o cadastro é livre
- * (aviso no console do servidor na 1ª verificação).
+ * Código de acesso do grupo — só no cadastro de conta nova.
+ * Navegação e login de quem já é padrinho não pedem o código.
+ * Se ACCESS_CODE estiver vazio/ausente, o cadastro permanece livre.
  */
 
 let avisouSemCodigo = false;

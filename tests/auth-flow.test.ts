@@ -29,6 +29,12 @@ describe("fluxo check → register (código)", () => {
     expect(codigoAcessoValido("qualquer")).toBe(true);
   });
 
+  it("cadastro livre quando ACCESS_CODE é só espaço", () => {
+    process.env.ACCESS_CODE = "   ";
+    expect(exigeCodigoAcesso()).toBe(false);
+    expect(codigoAcessoValido(undefined)).toBe(true);
+  });
+
   it("valida telefone + nome no register", () => {
     expect(telefoneSchema.safeParse({ telefone: "11999998888" }).success).toBe(
       true

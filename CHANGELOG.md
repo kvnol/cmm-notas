@@ -8,6 +8,12 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.24.0] — 2026-12-15
+
+### Alterado
+
+- `ACCESS_CODE`: site continua público; código só no cadastro de conta nova (quando a env estiver definida). Login de quem já é padrinho não pede o código
+
 ## [1.23.5] — 2026-12-15
 
 ### Alterado
