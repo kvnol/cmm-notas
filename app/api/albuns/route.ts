@@ -156,7 +156,8 @@ export async function GET(req: Request) {
           .order("criado_em", { ascending: false });
     }
 
-    query = query.range(from, to);
+    // Desempate estável: empates sem id fazem o range repetir itens entre páginas.
+    query = query.order("id", { ascending: true }).range(from, to);
 
     const { data, error, count } = await query;
     if (error) {

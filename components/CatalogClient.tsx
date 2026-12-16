@@ -252,6 +252,7 @@ export function CatalogClient({ inicial, autenticado = false }: Props) {
         const lista = respostas.flatMap((r) => r.albuns ?? []);
         const ultima = respostas[respostas.length - 1];
         const pagFinal = append ? pag : ate;
+        const temMaisProx = Boolean(ultima?.tem_mais);
 
         if (
           !append &&
@@ -263,16 +264,28 @@ export function CatalogClient({ inicial, autenticado = false }: Props) {
           return;
         }
 
+        // Refs sincronos antes de liberar o observer — evita pedir a mesma
+        // página de novo enquanto o startTransition ainda não re-renderizou.
+        paginaRef.current = pagFinal;
+        temMaisRef.current = temMaisProx;
+
         const aplicarEstado = () => {
-          setAlbuns((prev) => (append ? [...prev, ...lista] : lista));
-          setTemMais(Boolean(ultima?.tem_mais));
+          setAlbuns((prev) => {
+            if (!append) return lista;
+            const vistos = new Set(prev.map((a) => a.id));
+            const novos = lista.filter((a) => !vistos.has(a.id));
+            return novos.length ? [...prev, ...novos] : prev;
+          });
+          setTemMais(temMaisProx);
           setTotal(Number(ultima?.total) || 0);
           setPagina(pagFinal);
           escreverUrl(filtros, ord, pagFinal);
           if (ultima?.aviso) setErro(ultima.aviso);
         };
 
-        if (opts?.imediato) aplicarEstado();
+        // Append precisa ser imediato: skeleton some e o sentinel reaparece
+        // no mesmo frame — com transition a página antiga era pedida de novo.
+        if (opts?.imediato || append) aplicarEstado();
         else startTransition(aplicarEstado);
 
         if (!append) {
