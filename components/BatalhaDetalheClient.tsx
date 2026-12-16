@@ -8,6 +8,7 @@ import { mutacaoPadrinho, pedirBackgroundSync } from "@/lib/offline-fila";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import { CommentsSection } from "./CommentsSection";
 import { useAuthModal } from "./AuthProvider";
+import { PAGE_SHELL } from "@/lib/page-shell";
 import { BatalhaDetalheSkeleton } from "./Skeleton";
 import { useToast } from "./Toast";
 
@@ -542,7 +543,7 @@ export function BatalhaDetalheClient({ slug, autenticado }: Props) {
 
   if (!data) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-8">
+      <div className={`${PAGE_SHELL} py-8`}>
         <Link href="/batalhas" className="text-sm text-cmm-muted hover:text-cmm-red">
           ← Batalhas
         </Link>
@@ -555,7 +556,7 @@ export function BatalhaDetalheClient({ slug, autenticado }: Props) {
   const rodadaAberta = batalha.status === "ativa";
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+    <div className={`${PAGE_SHELL} py-8`}>
       <Link href="/batalhas" className="text-sm text-cmm-muted hover:text-cmm-red">
         ← Batalhas
       </Link>

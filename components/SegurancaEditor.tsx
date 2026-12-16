@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PAGE_SHELL } from "@/lib/page-shell";
 import { useToast } from "./Toast";
 
 type Status = {
@@ -158,7 +159,7 @@ export function SegurancaEditor() {
 
   if (!status) {
     return (
-      <p className="mx-auto max-w-3xl px-4 py-8 text-sm text-cmm-muted">
+      <p className={`${PAGE_SHELL} py-8 text-sm text-cmm-muted`}>
         Carregando segurança…
       </p>
     );
@@ -166,7 +167,7 @@ export function SegurancaEditor() {
 
   if (!status.disponivel) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+      <div className={`${PAGE_SHELL} py-8`}>
         <h1 className="font-display text-4xl tracking-wide">Segurança</h1>
         <p className="mt-3 text-sm text-cmm-muted">
           Rode supabase/migrate-seguranca.sql no banco para cadastrar senha,
@@ -177,7 +178,7 @@ export function SegurancaEditor() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8 px-4 py-8 sm:px-6">
+    <div className={`${PAGE_SHELL} space-y-8 py-8`}>
       <div>
         <h1 className="font-display text-4xl tracking-wide sm:text-5xl">
           Segurança

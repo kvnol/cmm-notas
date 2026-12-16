@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { PadrinhoResumo } from "@/lib/padrinhos-perfil-shared";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
+import { PAGE_SHELL } from "@/lib/page-shell";
 import { PadrinhoAvatar } from "./PadrinhoAvatar";
 
 type Props = {
@@ -19,7 +20,7 @@ export function PadrinhosListaClient({ padrinhos }: Props) {
   }, [busca, padrinhos]);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+    <div className={`${PAGE_SHELL} py-8`}>
       <h1 className="font-display text-4xl tracking-wide sm:text-5xl">
         Padrinhos
       </h1>

@@ -13,6 +13,7 @@ import { VoteDistribution } from "@/components/VoteDistribution";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import { getSession } from "@/lib/auth";
 import { catalogVoltarHref } from "@/lib/catalog-url";
+import { PAGE_SHELL } from "@/lib/page-shell";
 import { pageTitle } from "@/lib/page-title";
 import { buscarEpisodioPodcast } from "@/lib/podcast-rss";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
@@ -139,7 +140,7 @@ export default async function AlbumPage({ params, searchParams }: PageProps) {
           session ? { id: session.sub, nome: session.nome } : null
         }
       />
-      <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+      <main className={`${PAGE_SHELL} py-6`}>
         <Link
           href={voltarHref}
           className="text-sm text-cmm-muted transition hover:text-cmm-red"

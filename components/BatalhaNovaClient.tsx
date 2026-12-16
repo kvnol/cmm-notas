@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { ITENS_POR_BATALHA } from "@/lib/batalhas";
+import { PAGE_SHELL } from "@/lib/page-shell";
 import { useToast } from "./Toast";
 
 type ItemForm = { titulo: string; imagem_url: string };
@@ -76,7 +77,7 @@ export function BatalhaNovaClient() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+    <div className={`${PAGE_SHELL} py-8`}>
       <Link
         href="/batalhas"
         className="text-sm text-cmm-muted hover:text-cmm-red"

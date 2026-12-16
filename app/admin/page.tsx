@@ -14,6 +14,7 @@ import {
   type OrdemAlbumAdmin,
 } from "@/components/AlbumAdminLista";
 import { useToast } from "@/components/Toast";
+import { PAGE_SHELL } from "@/lib/page-shell";
 
 type SyncLog = {
   executado_em: string;
@@ -631,7 +632,7 @@ export default function AdminPage() {
   const podeExcluirBatalha = ehGestao(nivel);
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+    <main className={`${PAGE_SHELL} py-8`}>
       <Link href="/" className="text-sm text-cmm-muted hover:text-cmm-red">
         ← Catálogo
       </Link>

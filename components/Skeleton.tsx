@@ -1,3 +1,5 @@
+import { PAGE_SHELL } from "@/lib/page-shell";
+
 /** Blocos de placeholder para evitar pulo de layout no carregamento. */
 
 type BoneProps = {
@@ -128,7 +130,7 @@ export function BatalhasListSkeleton({ qtd = 4 }: { qtd?: number }) {
 export function BatalhaDetalheSkeleton() {
   return (
     <div
-      className="mx-auto max-w-4xl px-4 py-8 sm:px-6"
+      className={`${PAGE_SHELL} py-8`}
       role="status"
       aria-label="Carregando batalha"
     >
@@ -188,7 +190,7 @@ export function ComentariosSkeleton({ qtd = 4 }: { qtd?: number }) {
 export function AlbumPageSkeleton() {
   return (
     <div
-      className="mx-auto max-w-5xl px-4 py-6 sm:px-6"
+      className={`${PAGE_SHELL} py-6`}
       role="status"
       aria-label="Carregando álbum"
     >
@@ -215,7 +217,7 @@ export function AlbumPageSkeleton() {
 
 export function CatalogPageSkeleton() {
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+    <div className={`${PAGE_SHELL} py-6`}>
       <div className="mb-4 flex flex-wrap gap-2">
         <Skeleton className="h-10 w-48" />
         <Skeleton className="h-10 w-28" />
@@ -230,7 +232,7 @@ export function CatalogPageSkeleton() {
 export function PerfilSkeleton() {
   return (
     <div
-      className="mx-auto max-w-5xl px-4 py-6 sm:px-6"
+      className={`${PAGE_SHELL} py-6`}
       role="status"
       aria-label="Carregando perfil"
     >

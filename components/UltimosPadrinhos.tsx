@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef } from "react";
 import type { PadrinhoResumo } from "@/lib/padrinhos-perfil-shared";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
+import { PAGE_SHELL } from "@/lib/page-shell";
 import { PadrinhoAvatar } from "./PadrinhoAvatar";
 
 type Props = {
@@ -24,7 +25,7 @@ export function UltimosPadrinhos({ itens }: Props) {
       className="border-b border-cmm-border/80 bg-cmm-card/40"
       aria-label="Últimos padrinhos a darem nota"
     >
-      <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6">
+      <div className={`${PAGE_SHELL} py-4`}>
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="font-display text-xl tracking-wide sm:text-2xl">
             Últimos padrinhos a darem nota

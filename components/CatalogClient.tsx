@@ -10,6 +10,7 @@ import {
 } from "react";
 import { trackFilter, trackSearch } from "@/lib/analytics";
 import { CATALOG_SCROLL_KEY } from "@/lib/catalog-url";
+import { PAGE_SHELL } from "@/lib/page-shell";
 import type { AlbumStats } from "@/lib/types";
 import { AlbumCard } from "./AlbumCard";
 import { AlbumCardSkeleton, CatalogGridSkeleton } from "./Skeleton";
@@ -403,7 +404,7 @@ export function CatalogClient({ inicial, autenticado = false }: Props) {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+    <div className={`${PAGE_SHELL} py-6`}>
       <div className="mb-6 space-y-3">
         <h1 className="font-display text-3xl tracking-wide sm:text-4xl">
           Catálogo

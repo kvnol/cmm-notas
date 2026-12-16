@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { trackNavClick } from "@/lib/analytics";
+import { PAGE_SHELL } from "@/lib/page-shell";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import { useAuthModal } from "./AuthProvider";
 import { HeaderNotificacoes } from "./HeaderNotificacoes";
@@ -304,7 +305,7 @@ export function Header({ padrinho }: Props) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-cmm-border/80 bg-cmm-bg/90 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-6">
+      <div className={`${PAGE_SHELL} flex h-14 items-center justify-between gap-3 sm:h-16`}>
         <Link
           href="/"
           className="flex min-w-0 items-center gap-3 focus-visible:ring-offset-0"

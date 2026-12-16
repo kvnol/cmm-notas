@@ -8,6 +8,12 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.23] — 2026-12-16
+
+### Alterado
+
+- UI: páginas alinhadas ao grid do header (`max-w-7xl`) — álbum, perfil, ranking, batalhas, padrinhos etc. deixam de usar larguras menores
+
 ## [1.25.22] — 2026-12-16
 
 ### Corrigido

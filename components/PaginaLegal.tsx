@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { PAGE_SHELL } from "@/lib/page-shell";
 import { DocumentTitle } from "./DocumentTitle";
 import { Header } from "./Header";
 
@@ -14,7 +15,8 @@ export function PaginaLegal({ titulo, tituloAba, children }: Props) {
     <>
       <DocumentTitle title={tituloAba} />
       <Header />
-      <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+      <main className={`${PAGE_SHELL} py-8`}>
+        <div className="max-w-3xl">
         <p className="text-xs uppercase tracking-wider text-cmm-muted">
           Padrinhos CMM
         </p>
@@ -36,6 +38,7 @@ export function PaginaLegal({ titulo, tituloAba, children }: Props) {
             Termos de uso
           </Link>
         </p>
+        </div>
       </main>
     </>
   );

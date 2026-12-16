@@ -21,6 +21,7 @@ import {
   decodificarChavePerfil,
   partirRotuloMusical,
 } from "@/lib/padrinhos-perfil-shared";
+import { PAGE_SHELL } from "@/lib/page-shell";
 import { pageTitle } from "@/lib/page-title";
 import { supabaseConfigured } from "@/lib/supabase";
 import {
@@ -188,7 +189,7 @@ export default async function PadrinhoPerfilPage({ params }: PageProps) {
       <Header
         padrinho={session ? { id: session.sub, nome: session.nome } : null}
       />
-      <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+      <main className={`${PAGE_SHELL} py-6`}>
         <Link
           href="/padrinhos"
           className="text-sm text-cmm-muted transition hover:text-cmm-red"

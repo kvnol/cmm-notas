@@ -24,6 +24,7 @@ import {
   type PadrinhoRanking,
   type RankingPadrinhos,
 } from "@/lib/ranking";
+import { PAGE_SHELL } from "@/lib/page-shell";
 import { RankingSkeleton } from "./Skeleton";
 
 const PADRINHOS_VAZIO: RankingPadrinhos = {
@@ -690,7 +691,7 @@ export function RankingClient() {
   );
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+    <div className={`${PAGE_SHELL} py-8`}>
       <h1 className="font-display text-4xl tracking-wide sm:text-5xl">
         Ranking
       </h1>

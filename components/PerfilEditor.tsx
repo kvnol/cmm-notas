@@ -15,6 +15,7 @@ import {
   type PadrinhoPerfilEditavel,
 } from "@/lib/padrinhos-perfil-shared";
 import type { TipoBuscaDeezer } from "@/lib/deezer-busca";
+import { PAGE_SHELL } from "@/lib/page-shell";
 import { ContaExclusao } from "./ContaExclusao";
 import { DeezerAutocomplete } from "./DeezerAutocomplete";
 import { PadrinhoAvatar } from "./PadrinhoAvatar";
@@ -209,7 +210,7 @@ export function PerfilEditor({ inicial }: Props) {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8 px-4 py-8 sm:px-6">
+    <div className={`${PAGE_SHELL} space-y-8 py-8`}>
     <form
       onSubmit={(e) => void salvar(e)}
       className="space-y-8"
