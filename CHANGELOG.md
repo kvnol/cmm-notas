@@ -8,6 +8,12 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.22] — 2026-12-16
+
+### Corrigido
+
+- Podcast: prioriza `CMM #N` do título sobre `itunes:episode` (tags defasadas no feed — ex.: Rust in Peace #111 puxava o MP3 do #112)
+
 ## [1.25.21] — 2026-12-15
 
 ### Alterado

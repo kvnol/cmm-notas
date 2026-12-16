@@ -35,4 +35,27 @@ describe("podcast-rss", () => {
     expect(mapa.has(0)).toBe(false);
     expect(mapa.size).toBe(2);
   });
+
+  it("prefere CMM #N do título quando itunes:episode está defasado", () => {
+    // Caso real do feed: #112 marcado como 111; #111 marcado como 109.
+    const xml = `<?xml version="1.0"?>
+<rss><channel>
+<item>
+  <title><![CDATA[CMM #112 - Batalha de Bateristas]]></title>
+  <enclosure url="https://cdn.example/112.mp3" type="audio/mpeg"/>
+  <itunes:episode>111</itunes:episode>
+</item>
+<item>
+  <title><![CDATA[CMM #111 - Megadeth: Rust in Peace]]></title>
+  <enclosure url="https://cdn.example/111.mp3" type="audio/mpeg"/>
+  <itunes:episode>109</itunes:episode>
+</item>
+</channel></rss>`;
+    const mapa = parsePodcastRss(xml);
+    expect(mapa.get(111)?.titulo).toContain("Rust in Peace");
+    expect(mapa.get(111)?.audioUrl).toContain("111.mp3");
+    expect(mapa.get(112)?.titulo).toContain("Batalha de Bateristas");
+    expect(mapa.get(112)?.audioUrl).toContain("112.mp3");
+    expect(mapa.has(109)).toBe(false);
+  });
 });

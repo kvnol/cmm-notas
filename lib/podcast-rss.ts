@@ -56,10 +56,15 @@ export function parsePodcastRss(xml: string): Map<number, PodcastEpisodio> {
     const audioUrl = attr(item, "enclosure", "url");
     if (!audioUrl) continue;
 
+    // Título "CMM #N" é a fonte canônica do catálogo. O feed da Anchor tem
+    // dezenas de itunes:episode defasados (ex.: #112 marcado como 111) — se
+    // preferirmos a tag, o MP3 do episódio vizinho sobrescreve a chave certa.
+    const doTitulo = episodioDoTitulo(titulo);
     const epTag = textoTag(item, "itunes:episode");
-    let episodio = epTag ? Number(epTag) : NaN;
+    const daTag = epTag ? Number(epTag) : NaN;
+    let episodio = doTitulo ?? NaN;
     if (!Number.isFinite(episodio) || episodio <= 0) {
-      episodio = episodioDoTitulo(titulo) ?? NaN;
+      episodio = Number.isFinite(daTag) && daTag > 0 ? daTag : NaN;
     }
     if (!Number.isFinite(episodio) || episodio <= 0) continue;
 
