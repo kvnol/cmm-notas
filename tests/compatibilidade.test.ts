@@ -740,8 +740,8 @@ describe("compatibilidade entre padrinhos", () => {
 });
 
 describe("extremosCompatibilidade", () => {
-  it("não ranqueia pares sem evidência suficiente (evita 100% fantasma)", () => {
-    const fraco = calcularCompatibilidade(
+  it("não ranqueia pares sem evidência suficiente (100% e 0% fracos)", () => {
+    const fraco100 = calcularCompatibilidade(
       perfil({
         albuns: [
           album("a", "Band", "A", 9),
@@ -755,9 +755,27 @@ describe("extremosCompatibilidade", () => {
         ],
       })
     );
-    expect(fraco?.percentual).toBe(100);
-    expect(fraco?.evidencia_suficiente).toBe(false);
-    expect(elegivelParaExtremos(fraco!)).toBe(false);
+    expect(fraco100?.percentual).toBe(100);
+    expect(elegivelParaExtremos(fraco100!)).toBe(false);
+
+    // Pilar único discordante + amostra fraca: 0% também fica fora do “menos”
+    const fraco0 = calcularCompatibilidade(
+      perfil({
+        albuns: [
+          album("a", "Band", "A", 10),
+          album("b", "Band", "B", 10),
+        ],
+      }),
+      perfil({
+        albuns: [
+          album("a", "Band", "A", 0),
+          album("b", "Band", "B", 0),
+        ],
+      })
+    );
+    expect(fraco0?.percentual).toBe(0);
+    expect(fraco0?.evidencia_suficiente).toBe(false);
+    expect(elegivelParaExtremos(fraco0!)).toBe(false);
 
     const forte = calcularCompatibilidade(
       perfil({
@@ -773,41 +791,88 @@ describe("extremosCompatibilidade", () => {
     );
     expect(elegivelParaExtremos(forte!)).toBe(true);
 
-    const pontuados = [fraco!, forte!]
+    const pontuados = [fraco100!, fraco0!, forte!]
       .filter(elegivelParaExtremos)
       .map((c, i) => ({ id: `p${i}`, percentual: c.percentual }));
-    expect(pontuados).toHaveLength(1);
-    expect(pontuados[0]!.percentual).toBe(100);
+    const { mais, menos } = extremosCompatibilidade(pontuados);
+    expect(mais).toHaveLength(1);
+    expect(mais[0]!.percentual).toBe(100);
+    expect(menos).toHaveLength(0);
   });
 
-  it("distingue poucos dados (overlap abaixo do piso) de sem overlap", () => {
-    const abaixoDoPiso = calcularCompatibilidade(
-      perfil({
-        albuns: [album("a", "Band", "A", 9)],
-        votos_batalha: ["c1|x"],
-      }),
-      perfil({
-        albuns: [album("a", "Band", "A", 9)],
-        votos_batalha: ["c1|x"],
-      })
+  it("estados de UI: overlap abaixo do piso vs nada em comum", () => {
+    // 1 álbum em comum, nada mais → poucos (C = 0, abaixo do piso)
+    const umAlbum = calcularCompatibilidade(
+      perfil({ albuns: [album("a", "Band", "A", 9)] }),
+      perfil({ albuns: [album("a", "Band", "A", 9)] })
     );
-    expect(abaixoDoPiso?.confianca_global).toBe(0);
-    expect(abaixoDoPiso?.notas_em_comum).toBe(1);
-    expect(estadoExibicaoCompatibilidade(abaixoDoPiso!)).toBe("poucos");
+    expect(umAlbum?.notas_em_comum).toBe(1);
+    expect(umAlbum?.confianca_global).toBe(0);
+    expect(estadoExibicaoCompatibilidade(umAlbum!)).toBe("poucos");
 
+    // Top 5 com 1 item igual → poucos (match existe, lista abaixo do piso)
+    const umTop = calcularCompatibilidade(
+      perfil({ top_bandas: ["Slayer"] }),
+      perfil({ top_bandas: ["Slayer"] })
+    );
+    expect(umTop?.bandas_em_comum).toBe(1);
+    expect(estadoExibicaoCompatibilidade(umTop!)).toBe("poucos");
+
+    // Dados nos dois lados, zero overlap real → nenhum
+    // (Top ≥2 ativo com score 0 ainda pode ter C > 0; não conta como poucos)
     const semOverlap = calcularCompatibilidade(
       perfil({ top_bandas: ["Slayer", "Metallica"] }),
       perfil({ top_bandas: ["ABBA", "Queen"] })
     );
-    expect(estadoExibicaoCompatibilidade(semOverlap!)).toBe("poucos");
-    // Tops ≥2 sem match: pilar ativo com score 0 → C > 0 → poucos, não “nenhum”
+    expect(semOverlap!.confianca_global).toBeGreaterThan(0);
+    expect(estadoExibicaoCompatibilidade(semOverlap!)).toBe("nenhum");
 
-    const nenhum = calcularCompatibilidade(
-      perfil({ top_bandas: ["Slayer"] }),
-      perfil({ top_bandas: ["ABBA"] })
+    // Só tags genéricas no cadastro: sem banda/álbum em comum → nenhum
+    const soGenerico = calcularCompatibilidade(
+      perfil({
+        top_albuns: [
+          "Slayer — Reign in Blood",
+          "Metallica — Master of Puppets",
+        ],
+        top_albuns_slug: ["reign", "master"],
+      }),
+      perfil({
+        top_albuns: [
+          "Black Sabbath — Paranoid",
+          "Deep Purple — Machine Head",
+        ],
+        top_albuns_slug: ["paranoid", "machine"],
+      }),
+      [
+        {
+          slug: "reign",
+          banda: "Slayer",
+          album: "Reign in Blood",
+          generos: ["Metal", "Rock"],
+        },
+        {
+          slug: "master",
+          banda: "Metallica",
+          album: "Master of Puppets",
+          generos: ["Metal", "Rock"],
+        },
+        {
+          slug: "paranoid",
+          banda: "Black Sabbath",
+          album: "Paranoid",
+          generos: ["Metal", "Rock"],
+        },
+        {
+          slug: "machine",
+          banda: "Deep Purple",
+          album: "Machine Head",
+          generos: ["Metal", "Rock"],
+        },
+      ]
     );
-    expect(nenhum?.confianca_global).toBe(0);
-    expect(estadoExibicaoCompatibilidade(nenhum!)).toBe("nenhum");
+    expect(soGenerico?.bandas_em_comum).toBe(0);
+    expect(soGenerico?.albuns_em_comum).toBe(0);
+    expect(estadoExibicaoCompatibilidade(soGenerico!)).toBe("nenhum");
   });
 
   it("separa top 5 mais e menos sem repetir pessoa", () => {

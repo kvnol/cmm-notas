@@ -51,7 +51,7 @@ export type Compatibilidade = {
  * Configuração calibrável do algoritmo — único lugar para pesos, k, pisos,
  * camadas do Top e cortes de nível. Calibração futura = editar estes valores.
  */
-export const COMPATIBILIDADE_VERSAO = "1.25.13";
+export const COMPATIBILIDADE_VERSAO = "1.25.14";
 
 export const PESOS_COMPATIBILIDADE = {
   notas: 0.5,
@@ -172,7 +172,12 @@ export function rotuloNivel(nivel: NivelCompatibilidade): string {
   return nivel.charAt(0).toUpperCase() + nivel.slice(1);
 }
 
-/** Há overlap contado no anel (mesmo abaixo do piso dos pilares). */
+/**
+ * Overlap real nos três pilares (contagens do anel): bandas/álbuns/músicas
+ * (Top + cadastro), notas avaliadas e confrontos de batalha.
+ * Não usa match de estilo/gênero — tags genéricas (Rock/Metal) filtradas
+ * no Top não criam “overlap” aqui.
+ */
 export function temOverlapCompatibilidade(c: Compatibilidade): boolean {
   return (
     c.bandas_em_comum > 0 ||
@@ -186,14 +191,15 @@ export function temOverlapCompatibilidade(c: Compatibilidade): boolean {
 /**
  * Três estados de UI:
  * - suficiente → nível (e %);
- * - poucos → overlap ou C > 0, mas abaixo do limiar / piso;
- * - nenhum → nada em comum (C = 0 e contagens zeradas).
+ * - poucos → há overlap real, mas abaixo do limiar/piso (C pode ser 0);
+ * - nenhum → nenhum overlap real (mesmo com Top preenchido / C > 0 por listas
+ *   sem match, ou só tags genéricas ignoradas).
  */
 export function estadoExibicaoCompatibilidade(
   c: Compatibilidade
 ): "suficiente" | "poucos" | "nenhum" {
   if (c.evidencia_suficiente) return "suficiente";
-  if (c.confianca_global > 0 || temOverlapCompatibilidade(c)) return "poucos";
+  if (temOverlapCompatibilidade(c)) return "poucos";
   return "nenhum";
 }
 

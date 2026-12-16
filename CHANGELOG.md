@@ -8,6 +8,12 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.14] — 2026-12-15
+
+### Alterado
+
+- Compatibilidade: “Poucos dados” só com overlap real (bandas/álbuns/músicas/notas/batalhas); C > 0 sem match ou só tags genéricas → “Sem dados em comum”
+
 ## [1.25.13] — 2026-12-15
 
 ### Alterado
