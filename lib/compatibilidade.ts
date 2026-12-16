@@ -22,9 +22,24 @@ export type PerfilComparavel = {
   votos_batalha?: string[];
 };
 
+export type PilarId = "notas" | "top" | "batalha";
+
 export type Compatibilidade = {
+  /** Versão do algoritmo (acompanha package quando a fórmula muda). */
+  algoritmo_versao: string;
   percentual: number;
   nivel: NivelCompatibilidade;
+  /**
+   * False se nenhum pilar passou do piso, ou se a massa de evidência
+   * C = Σ w_i·c_i (inativos = 0) fica abaixo do limiar — o anel mostra
+   * “poucos dados”, sem tratar o % como medida confiável.
+   * Pilar abaixo do piso fica fora do peso e de C.
+   */
+  evidencia_suficiente: boolean;
+  /** Massa de evidência Σ w_i·c_i ∈ [0, 1]. */
+  confianca_global: number;
+  /** Pilares que entraram no peso (passaram no piso). */
+  pilares_ativos: PilarId[];
   bandas_em_comum: number;
   albuns_em_comum: number;
   musicas_em_comum: number;
@@ -32,12 +47,95 @@ export type Compatibilidade = {
   votos_batalha_em_comum: number;
 };
 
-/** Pesos relativos: tops juntos, notas em álbuns, votos iguais em confrontos. */
+/**
+ * Configuração calibrável do algoritmo — único lugar para pesos, k, pisos,
+ * camadas do Top e cortes de nível. Calibração futura = editar estes valores.
+ */
+export const COMPATIBILIDADE_VERSAO = "1.25.8";
+
 export const PESOS_COMPATIBILIDADE = {
-  top: 10,
-  notas: 5,
-  batalha: 2,
+  notas: 0.5,
+  top: 0.3,
+  batalha: 0.2,
 } as const;
+
+export const K_CONFIANCA_NOTAS = 5;
+export const K_CONFIANCA_BATALHA = 2;
+export const K_CONFIANCA_TOP = 2;
+
+export const MIN_INTERSECAO_NOTAS = 2;
+export const MIN_INTERSECAO_BATALHA = 2;
+export const MIN_ITENS_TOP = 2;
+
+/**
+ * Massa mínima C = Σ w_i·c_i. Tetos de pilar único (intencional):
+ * batalhas ≤ 0,20; Top ≤ 0,3·5/7 ≈ 0,214; notas só com n ≥ 8.
+ */
+export const MIN_CONFIANCA_GLOBAL = 0.3;
+
+export const TETO_TOP5 = 5;
+
+/** Pontos base das camadas exclusivas do Top 5. */
+export const TOP_MATCH = {
+  exato: 1,
+  mesmaBanda: 0.5,
+  estilo: 0.25,
+} as const;
+
+/**
+ * Posição: max(PISO, 1 - QUEDA · d / max(1, n-1)).
+ * Com n=5, distância máxima dá exatamente PISO.
+ */
+export const TOP_POSICAO = {
+  piso: 0.45,
+  queda: 0.55,
+} as const;
+
+/** Cortes inferiores de cada nível (inclusive). */
+export const NIVEIS_COMPAT = {
+  super: 90,
+  muitoAlta: 75,
+  alta: 60,
+  media: 40,
+  baixa: 20,
+} as const;
+
+/**
+ * Gêneros Discogs/cadastro amplos demais — empatariam quase todo o catálogo
+ * de rock/metal. Só estilos/subgêneros entram na afinidade 0,25.
+ */
+const GENEROS_GENERICO_COMPAT = new Set([
+  "rock",
+  "metal",
+  "pop",
+  "electronic",
+  "jazz",
+  "blues",
+  "classical",
+  "folk",
+  "folk world country",
+  "world",
+  "country",
+  "hip hop",
+  "hiphop",
+  "latin",
+  "reggae",
+  "funk soul",
+  "funk",
+  "soul",
+  "stage screen",
+  "soundtrack",
+  "non music",
+  "childrens",
+  "brass military",
+]);
+
+/** True se o tag é específico o bastante para contar na camada de gênero. */
+export function generoUtilParaCompatibilidade(valor: string): boolean {
+  const g = normalizarNomeMusical(valor);
+  if (!g) return false;
+  return !GENEROS_GENERICO_COMPAT.has(g);
+}
 
 /** Chave estável de um voto (mesmo confronto + mesmo item escolhido). */
 export function chaveVotoBatalha(confrontoId: string, itemId: string): string {
@@ -58,11 +156,11 @@ function semEdicao(valor: string): string {
 }
 
 export function nivelCompatibilidade(percentual: number): NivelCompatibilidade {
-  if (percentual >= 90) return "super";
-  if (percentual >= 75) return "muito alta";
-  if (percentual >= 60) return "alta";
-  if (percentual >= 40) return "média";
-  if (percentual >= 20) return "baixa";
+  if (percentual >= NIVEIS_COMPAT.super) return "super";
+  if (percentual >= NIVEIS_COMPAT.muitoAlta) return "muito alta";
+  if (percentual >= NIVEIS_COMPAT.alta) return "alta";
+  if (percentual >= NIVEIS_COMPAT.media) return "média";
+  if (percentual >= NIVEIS_COMPAT.baixa) return "baixa";
   return "muito baixa";
 }
 
@@ -88,22 +186,6 @@ export function corCompatibilidade(percentual: number): string {
   const t = (p - inicio.em) / (fim.em - inicio.em);
   const canal = (a: number, b: number) => Math.round(a + (b - a) * t);
   return `rgb(${canal(inicio.rgb[0], fim.rgb[0])}, ${canal(inicio.rgb[1], fim.rgb[1])}, ${canal(inicio.rgb[2], fim.rgb[2])})`;
-}
-
-/**
- * Similaridade pelos itens em comum.
- * O quanto o menor conjunto está contido no outro pesa mais,
- * e tamanhos muito diferentes reduzem um pouco o resultado.
- */
-function similaridadeConjuntos(inter: number, a: number, b: number): number {
-  if (!a || !b || !inter) return 0;
-  const menor = Math.min(a, b);
-  const maior = Math.max(a, b);
-  return (inter / menor) * (0.7 + 0.3 * (menor / maior));
-}
-
-function similaridadeSets(a: Set<string>, b: Set<string>): number {
-  return similaridadeConjuntos(intersecao(a, b), a.size, b.size);
 }
 
 function intersecao(a: Set<string>, b: Set<string>): number {
@@ -203,7 +285,7 @@ function albunsDe(
 function sobreposicaoAlbuns(
   a: string[][],
   b: string[][]
-): { comuns: number; similaridade: number } {
+): { comuns: number } {
   const usados = new Set<number>();
   let comuns = 0;
   for (const aliases of a) {
@@ -216,15 +298,10 @@ function sobreposicaoAlbuns(
       comuns += 1;
     }
   }
-  return {
-    comuns,
-    similaridade: similaridadeConjuntos(comuns, a.length, b.length),
-  };
+  return { comuns };
 }
 
-function notasDe(
-  perfil: PerfilComparavel
-): Map<string, number> {
+function notasDe(perfil: PerfilComparavel): Map<string, number> {
   const map = new Map<string, number>();
   for (const album of perfil.albuns) {
     map.set(album.slug, album.nota);
@@ -237,10 +314,26 @@ export function proximidadeNotas(a: number, b: number): number {
   return 1 - Math.min(10, Math.abs(a - b)) / 10;
 }
 
-function scoreNotas(
+export type ScorePilar = {
+  /** Tamanho da amostra (álbuns/confrontos em comum). */
+  comuns: number;
+  /** Concordância pura (sem shrinkage). */
+  score: number;
+  /** n / (n + k) — reduz o peso do pilar, não a concordância. */
+  confianca: number;
+};
+
+/**
+ * S_notas: P = média das proximidades só na interseção I
+ * (álbuns avaliados pelos dois). Confiança = |I|/(|I|+k) vai para o peso.
+ * Sem interseção → null. Abaixo de MIN_INTERSECAO_NOTAS o pilar não entra.
+ */
+export function scoreNotasIntersecao(
   a: Map<string, number>,
-  b: Map<string, number>
-): { comuns: number; score: number } {
+  b: Map<string, number>,
+  k = K_CONFIANCA_NOTAS
+): ScorePilar | null {
+  if (!a.size || !b.size) return null;
   let comuns = 0;
   let soma = 0;
   for (const [slug, nota] of a) {
@@ -249,15 +342,23 @@ function scoreNotas(
     comuns += 1;
     soma += proximidadeNotas(nota, outra);
   }
-  if (!comuns) return { comuns: 0, score: 0 };
+  if (!comuns) return null;
   const proximidade = soma / comuns;
-  const cobertura = similaridadeConjuntos(comuns, a.size, b.size);
-  return { comuns, score: proximidade * cobertura };
+  return {
+    comuns,
+    score: proximidade,
+    confianca: comuns / (comuns + k),
+  };
 }
 
 /**
- * Mesma posição no top = peso 1; quanto mais longe, menor
- * (nunca abaixo de 0.45, para ainda contar o item em comum).
+ * Multiplicador de posição no Top.
+ * `tamanho` = **n (por lista)** = max(|A|, |B|) daquela lista (até 5) —
+ * distinto de **n̄ (média)** usada só na confiança do pilar Top.
+ * Mesma posição → 1; distância d → 1 - 0,55·d / max(1, n-1),
+ * com piso 0,45 (atingido na distância máxima quando n = 5).
+ * Vale em todas as camadas (exato, banda e estilo) — intencional:
+ * match de estilo em posições distantes vale no máx. ~0,11.
  */
 export function pesoPosicaoTop(
   indiceA: number,
@@ -266,114 +367,297 @@ export function pesoPosicaoTop(
 ): number {
   if (indiceA === indiceB) return 1;
   const alcance = Math.max(1, tamanho - 1);
-  return Math.max(0.45, 1 - (0.55 * Math.abs(indiceA - indiceB)) / alcance);
+  return Math.max(
+    TOP_POSICAO.piso,
+    1 - (TOP_POSICAO.queda * Math.abs(indiceA - indiceB)) / alcance
+  );
 }
 
-type ItemTopChaveado = { indice: number; chaves: string[] };
+type ItemTopCamada = {
+  indice: number;
+  /** Chaves de match exato (álbum/faixa/banda). */
+  exato: string[];
+  /** Chave de afinidade parcial (banda/artista). */
+  parcial: string | null;
+  /** Gêneros do cadastro do álbum (normalizados), quando houver. */
+  generos: string[];
+};
 
-function scoreTopOrdenado(
-  a: ItemTopChaveado[],
-  b: ItemTopChaveado[]
-): number {
-  if (!a.length || !b.length) return 0;
+function temGeneroEmComum(a: string[], b: string[]): boolean {
+  if (!a.length || !b.length) return false;
+  const setB = new Set(b);
+  return a.some((g) => setB.has(g));
+}
+
+/**
+ * Camadas do Top 5 (exclusivas: vale só o melhor match por item de A):
+ * - item exato → TOP_MATCH.exato
+ * - mesmo artista/banda → TOP_MATCH.mesmaBanda
+ * - ≥1 estilo/subgênero → TOP_MATCH.estilo (heurística; posição ainda multiplica)
+ *
+ * Ordem: itens de A por posição (índice 0…n). Para cada A, varre B livres e
+ * fica com o maior pts; empate → menor |pos_A − pos_B|. B escolhido não reusa.
+ * Piso: **ambas** as listas precisam de ≥ MIN_ITENS_TOP itens
+ * (|A| ≥ 2 e |B| ≥ 2); senão a lista fica fora do pilar.
+ * Normaliza por n = max(|A|, |B|) limitado a 5.
+ */
+function scoreTopCamadas(
+  a: ItemTopCamada[],
+  b: ItemTopCamada[]
+): { score: number; n: number } | null {
+  if (a.length < MIN_ITENS_TOP || b.length < MIN_ITENS_TOP) return null;
+  const denom = Math.min(TETO_TOP5, Math.max(a.length, b.length));
+
   const usados = new Set<number>();
-  let comuns = 0;
-  let somaPesos = 0;
+  let soma = 0;
   const tamanho = Math.max(
     a.reduce((m, x) => Math.max(m, x.indice + 1), 0),
-    b.reduce((m, x) => Math.max(m, x.indice + 1), 0)
+    b.reduce((m, x) => Math.max(m, x.indice + 1), 0),
+    1
   );
 
-  for (const itemA of a) {
-    let melhor: { indice: number; peso: number } | null = null;
+  const ordenadosA = [...a].sort((x, y) => x.indice - y.indice);
+  for (const itemA of ordenadosA) {
+    let melhor: { indice: number; pts: number; dist: number } | null = null;
     for (const itemB of b) {
       if (usados.has(itemB.indice)) continue;
-      const bate = itemA.chaves.some((chave) => itemB.chaves.includes(chave));
-      if (!bate) continue;
-      const peso = pesoPosicaoTop(itemA.indice, itemB.indice, tamanho);
-      if (!melhor || peso > melhor.peso) {
-        melhor = { indice: itemB.indice, peso };
+      const mesmoExato = itemA.exato.some((chave) =>
+        itemB.exato.includes(chave)
+      );
+      let base = 0;
+      if (mesmoExato) base = TOP_MATCH.exato;
+      else if (
+        itemA.parcial &&
+        itemB.parcial &&
+        itemA.parcial === itemB.parcial
+      ) {
+        base = TOP_MATCH.mesmaBanda;
+      } else if (temGeneroEmComum(itemA.generos, itemB.generos)) {
+        base = TOP_MATCH.estilo;
+      } else continue;
+      const dist = Math.abs(itemA.indice - itemB.indice);
+      const pts = base * pesoPosicaoTop(itemA.indice, itemB.indice, tamanho);
+      if (
+        !melhor ||
+        pts > melhor.pts ||
+        (pts === melhor.pts && dist < melhor.dist)
+      ) {
+        melhor = { indice: itemB.indice, pts, dist };
       }
     }
     if (!melhor) continue;
     usados.add(melhor.indice);
-    comuns += 1;
-    somaPesos += melhor.peso;
+    soma += melhor.pts;
   }
 
-  if (!comuns) return 0;
-  const proximidadePosicao = somaPesos / comuns;
-  const cobertura = similaridadeConjuntos(comuns, a.length, b.length);
-  return proximidadePosicao * cobertura;
+  return { score: Math.min(1, soma / denom), n: denom };
 }
 
-function topBandasChaveadas(perfil: PerfilComparavel): ItemTopChaveado[] {
-  return perfil.top_bandas
-    .map((banda, indice) => {
-      const chave = normalizarNomeMusical(banda);
-      return chave ? { indice, chaves: [chave] } : null;
-    })
-    .filter((item): item is ItemTopChaveado => item != null);
+function generosDoCatalogo(
+  match: AlbumCatalogoRef | null | undefined
+): string[] {
+  if (!match?.generos?.length) return [];
+  const out: string[] = [];
+  const vistos = new Set<string>();
+  for (const bruto of match.generos) {
+    if (typeof bruto !== "string") continue;
+    if (!generoUtilParaCompatibilidade(bruto)) continue;
+    const g = normalizarNomeMusical(bruto);
+    if (!g || vistos.has(g)) continue;
+    vistos.add(g);
+    out.push(g);
+  }
+  return out;
 }
 
-function topMusicasChaveadas(perfil: PerfilComparavel): ItemTopChaveado[] {
-  return perfil.top_musicas
-    .map((item, indice) => {
-      const { artista, titulo } = partirRotuloMusical(item);
-      const chave = `${normalizarNomeMusical(artista)}|${semEdicao(titulo ?? item)}`;
-      return chave !== "|" ? { indice, chaves: [chave] } : null;
-    })
-    .filter((item): item is ItemTopChaveado => item != null);
+function topBandasCamadas(perfil: PerfilComparavel): ItemTopCamada[] {
+  const out: ItemTopCamada[] = [];
+  perfil.top_bandas.forEach((banda, indice) => {
+    const chave = normalizarNomeMusical(banda);
+    if (!chave) return;
+    out.push({ indice, exato: [chave], parcial: chave, generos: [] });
+  });
+  return out;
 }
 
-function topAlbunsChaveados(
+function topMusicasCamadas(perfil: PerfilComparavel): ItemTopCamada[] {
+  const out: ItemTopCamada[] = [];
+  perfil.top_musicas.forEach((item, indice) => {
+    const { artista, titulo } = partirRotuloMusical(item);
+    const artistaN = normalizarNomeMusical(artista);
+    const faixa = `${artistaN}|${semEdicao(titulo ?? item)}`;
+    if (faixa === "|") return;
+    out.push({
+      indice,
+      exato: [faixa],
+      parcial: artistaN || null,
+      generos: [],
+    });
+  });
+  return out;
+}
+
+function topAlbunsCamadas(
   perfil: PerfilComparavel,
   catalogo: AlbumCatalogoRef[]
-): ItemTopChaveado[] {
-  return perfil.top_albuns
-    .map((rotulo, indice) => {
-      const slugSalvo = perfil.top_albuns_slug?.[indice] ?? null;
-      const match = slugSalvo
-        ? catalogo.find((item) => item.slug === slugSalvo) ?? {
-            slug: slugSalvo,
-            banda: partirRotuloMusical(rotulo).artista,
-            album: partirRotuloMusical(rotulo).titulo ?? rotulo,
-          }
-        : acharAlbumCatalogo(rotulo, catalogo);
-      const partes = partirRotuloMusical(rotulo);
-      const chaves = aliasesAlbum({
-        slug: match?.slug ?? slugSalvo,
-        banda: match?.banda ?? partes.artista,
-        album: match?.album ?? partes.titulo ?? rotulo,
-      });
-      return chaves.length ? { indice, chaves } : null;
-    })
-    .filter((item): item is ItemTopChaveado => item != null);
+): ItemTopCamada[] {
+  const out: ItemTopCamada[] = [];
+  perfil.top_albuns.forEach((rotulo, indice) => {
+    const slugSalvo = perfil.top_albuns_slug?.[indice] ?? null;
+    const match = slugSalvo
+      ? catalogo.find((item) => item.slug === slugSalvo) ?? null
+      : acharAlbumCatalogo(rotulo, catalogo);
+    const partes = partirRotuloMusical(rotulo);
+    const banda = match?.banda ?? partes.artista;
+    const album = match?.album ?? partes.titulo ?? rotulo;
+    const exato = aliasesAlbum({
+      slug: match?.slug ?? slugSalvo,
+      banda,
+      album,
+    });
+    if (!exato.length) return;
+    out.push({
+      indice,
+      exato,
+      parcial: normalizarNomeMusical(banda) || null,
+      generos: generosDoCatalogo(match),
+    });
+  });
+  return out;
 }
 
+/**
+ * S_top5: média das listas em que **ambos** têm ≥ MIN_ITENS_TOP itens
+ * (bandas, álbuns e/ou músicas). Lista abaixo do piso ou só de um lado
+ * é ignorada (fora do peso e de C).
+ *
+ * **n (por lista)** = max(|A|, |B|) ≤ 5 — usado na posição e na normalização.
+ * **n̄ (média)** = média desses n entre as listas que passaram no piso —
+ * usado só na confiança: c = n̄ / (n̄ + k).
+ *
+ * Confiança do Top cresce com o tamanho das listas, não com os matches
+ * (diferente de Notas/Batalhas, que usam interseção): duas listas cheias
+ * sem overlap são evidência real de gostos diferentes, não “falta de dados”.
+ */
 function scoreTopListas(
   a: PerfilComparavel,
   b: PerfilComparavel,
   catalogo: AlbumCatalogoRef[]
-): number | null {
-  const partes: number[] = [];
-  const bandasA = topBandasChaveadas(a);
-  const bandasB = topBandasChaveadas(b);
-  if (bandasA.length || bandasB.length) {
-    partes.push(scoreTopOrdenado(bandasA, bandasB));
-  }
-  const albunsA = topAlbunsChaveados(a, catalogo);
-  const albunsB = topAlbunsChaveados(b, catalogo);
-  if (albunsA.length || albunsB.length) {
-    partes.push(scoreTopOrdenado(albunsA, albunsB));
-  }
-  const musicasA = topMusicasChaveadas(a);
-  const musicasB = topMusicasChaveadas(b);
-  if (musicasA.length || musicasB.length) {
-    partes.push(scoreTopOrdenado(musicasA, musicasB));
-  }
+): ScorePilar | null {
+  const partes: { score: number; n: number }[] = [];
+  const bandas = scoreTopCamadas(topBandasCamadas(a), topBandasCamadas(b));
+  if (bandas != null) partes.push(bandas);
+  const albuns = scoreTopCamadas(
+    topAlbunsCamadas(a, catalogo),
+    topAlbunsCamadas(b, catalogo)
+  );
+  if (albuns != null) partes.push(albuns);
+  const musicas = scoreTopCamadas(topMusicasCamadas(a), topMusicasCamadas(b));
+  if (musicas != null) partes.push(musicas);
   if (!partes.length) return null;
-  return partes.reduce((acc, v) => acc + v, 0) / partes.length;
+  const score =
+    partes.reduce((acc, v) => acc + v.score, 0) / partes.length;
+  const nBarra = partes.reduce((acc, v) => acc + v.n, 0) / partes.length;
+  return {
+    comuns: Math.round(nBarra),
+    score,
+    confianca: nBarra / (nBarra + K_CONFIANCA_TOP),
+  };
+}
+
+/**
+ * Percentual final: half-up sobre 100·bruto, sem arredondar S_i, c_i nem
+ * pesos no meio. Epsilon evita 28,499999… → 28 por erro de float.
+ */
+export function arredondarPercentual(bruto: number): number {
+  const x = Math.min(1, Math.max(0, bruto)) * 100;
+  return Math.floor(x + 0.5 + 1e-9);
+}
+
+/** Mapa confrontoId → itemId escolhido. */
+function mapaVotosBatalha(
+  votos: Iterable<string>
+): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const chave of votos) {
+    const sep = chave.indexOf("|");
+    if (sep <= 0 || sep >= chave.length - 1) continue;
+    const confronto = chave.slice(0, sep);
+    const item = chave.slice(sep + 1);
+    if (confronto && item) map.set(confronto, item);
+  }
+  return map;
+}
+
+/**
+ * S_batalhas: taxa = (mesmo lado) / (confrontos em que ambos votaram).
+ * Confiança = |B|/(|B|+k) vai para o peso (k menor — batalhas são mais raras).
+ * Sem confronto em comum → null.
+ */
+export function scoreBatalhasConcordancia(
+  votosA: Iterable<string>,
+  votosB: Iterable<string>,
+  k = K_CONFIANCA_BATALHA
+): ScorePilar | null {
+  const a = mapaVotosBatalha(votosA);
+  const b = mapaVotosBatalha(votosB);
+  if (!a.size || !b.size) return null;
+  let confrontos = 0;
+  let iguais = 0;
+  for (const [confronto, itemA] of a) {
+    const itemB = b.get(confronto);
+    if (itemB == null) continue;
+    confrontos += 1;
+    if (itemA === itemB) iguais += 1;
+  }
+  if (!confrontos) return null;
+  return {
+    comuns: confrontos,
+    score: iguais / confrontos,
+    confianca: confrontos / (confrontos + k),
+  };
+}
+
+/**
+ * Peso efetivo = base × confiança; normaliza entre os pilares ativos.
+ */
+export function pesosDinamicos(
+  ativos: { id: PilarId; confianca: number }[]
+): Record<PilarId, number> {
+  const base = PESOS_COMPATIBILIDADE;
+  const out: Record<PilarId, number> = {
+    notas: 0,
+    top: 0,
+    batalha: 0,
+  };
+  let soma = 0;
+  const brutos: { id: PilarId; w: number }[] = [];
+  for (const { id, confianca } of ativos) {
+    const w = base[id] * Math.min(1, Math.max(0, confianca));
+    brutos.push({ id, w });
+    soma += w;
+  }
+  if (soma <= 0) return out;
+  for (const { id, w } of brutos) {
+    out[id] = w / soma;
+  }
+  return out;
+}
+
+/**
+ * Massa de evidência: Σ w_i·c_i com pilares inativos (ou abaixo do piso) = 0.
+ * Diferente da normalização relativa dos pesos — um pilar sozinho fraco
+ * não “vira” confiança 100%.
+ */
+export function confiancaGlobal(
+  ativos: { id: PilarId; confianca: number }[]
+): number {
+  let soma = 0;
+  for (const { id, confianca } of ativos) {
+    soma +=
+      PESOS_COMPATIBILIDADE[id] * Math.min(1, Math.max(0, confianca));
+  }
+  return soma;
 }
 
 export function calcularCompatibilidade(
@@ -389,43 +673,110 @@ export function calcularCompatibilidade(
   const albunsB = albunsDe(b, catalogo);
   const notasA = notasDe(a);
   const notasB = notasDe(b);
-  const votosA = new Set(a.votos_batalha ?? []);
-  const votosB = new Set(b.votos_batalha ?? []);
+  const votosA = a.votos_batalha ?? [];
+  const votosB = b.votos_batalha ?? [];
   const albuns = sobreposicaoAlbuns(albunsA, albunsB);
-  const notas = scoreNotas(notasA, notasB);
+  const notas = scoreNotasIntersecao(notasA, notasB);
   const top = scoreTopListas(a, b, catalogo);
-  const batalhaComuns = intersecao(votosA, votosB);
-  const batalha =
-    votosA.size || votosB.size
-      ? similaridadeSets(votosA, votosB)
+  const batalha = scoreBatalhasConcordancia(votosA, votosB);
+  /** Abaixo do piso: fora do peso e de C; ainda pode aparecer na contagem. */
+  const notasNoScore =
+    notas != null && notas.comuns >= MIN_INTERSECAO_NOTAS ? notas : null;
+  const topNoScore = top;
+  const batalhaNoScore =
+    batalha != null && batalha.comuns >= MIN_INTERSECAO_BATALHA
+      ? batalha
       : null;
 
-  const partes: { peso: number; valor: number }[] = [];
-  if (top != null) {
-    partes.push({ peso: PESOS_COMPATIBILIDADE.top, valor: top });
+  const ativos: { id: PilarId; confianca: number }[] = [];
+  if (notasNoScore != null) {
+    ativos.push({ id: "notas", confianca: notasNoScore.confianca });
   }
-  if (notasA.size || notasB.size) {
-    partes.push({ peso: PESOS_COMPATIBILIDADE.notas, valor: notas.score });
+  if (topNoScore != null) {
+    ativos.push({ id: "top", confianca: topNoScore.confianca });
   }
-  if (batalha != null) {
-    partes.push({ peso: PESOS_COMPATIBILIDADE.batalha, valor: batalha });
+  if (batalhaNoScore != null) {
+    ativos.push({ id: "batalha", confianca: batalhaNoScore.confianca });
   }
-  if (!partes.length) return null;
 
-  const totalPeso = partes.reduce((acc, parte) => acc + parte.peso, 0);
-  const bruto =
-    partes.reduce((acc, parte) => acc + parte.peso * parte.valor, 0) / totalPeso;
-  const percentual = Math.round(Math.min(1, Math.max(0, bruto)) * 100);
+  const bandasComuns = intersecao(bandasA, bandasB);
+  const musicasComuns = intersecao(musicasA, musicasB);
+  const temDados =
+    bandasA.size > 0 ||
+    bandasB.size > 0 ||
+    albunsA.length > 0 ||
+    albunsB.length > 0 ||
+    musicasA.size > 0 ||
+    musicasB.size > 0 ||
+    notasA.size > 0 ||
+    notasB.size > 0 ||
+    votosA.length > 0 ||
+    votosB.length > 0;
+
+  const C = confiancaGlobal(ativos);
+  const evidencia = ativos.length > 0 && C >= MIN_CONFIANCA_GLOBAL;
+
+  if (!ativos.length) {
+    if (!temDados) return null;
+    return {
+      algoritmo_versao: COMPATIBILIDADE_VERSAO,
+      percentual: 0,
+      nivel: nivelCompatibilidade(0),
+      evidencia_suficiente: false,
+      confianca_global: 0,
+      pilares_ativos: [],
+      bandas_em_comum: bandasComuns,
+      albuns_em_comum: albuns.comuns,
+      musicas_em_comum: musicasComuns,
+      notas_em_comum: notas?.comuns ?? 0,
+      votos_batalha_em_comum: batalha?.comuns ?? 0,
+    };
+  }
+
+  const pesos = pesosDinamicos(ativos);
+  let bruto = 0;
+  if (notasNoScore != null) bruto += pesos.notas * notasNoScore.score;
+  if (topNoScore != null) bruto += pesos.top * topNoScore.score;
+  if (batalhaNoScore != null) bruto += pesos.batalha * batalhaNoScore.score;
+
+  const percentual = arredondarPercentual(bruto);
 
   return {
+    algoritmo_versao: COMPATIBILIDADE_VERSAO,
     percentual,
     nivel: nivelCompatibilidade(percentual),
-    bandas_em_comum: intersecao(bandasA, bandasB),
+    evidencia_suficiente: evidencia,
+    confianca_global: C,
+    pilares_ativos: ativos.map((p) => p.id),
+    bandas_em_comum: bandasComuns,
     albuns_em_comum: albuns.comuns,
-    musicas_em_comum: intersecao(musicasA, musicasB),
-    notas_em_comum: notas.comuns,
-    votos_batalha_em_comum: batalhaComuns,
+    musicas_em_comum: musicasComuns,
+    notas_em_comum: notas?.comuns ?? 0,
+    votos_batalha_em_comum: batalha?.comuns ?? 0,
   };
+}
+
+/**
+ * Log anonimizado para calibração (Vercel/logs). Sem IDs de usuário.
+ * Ligado por padrão; desliga com COMPAT_LOG=0.
+ */
+export function registrarCompatibilidadeCalibracao(
+  c: Compatibilidade
+): void {
+  if (process.env.COMPAT_LOG === "0") return;
+  console.info(
+    "[compat]",
+    JSON.stringify({
+      v: c.algoritmo_versao,
+      pct: c.percentual,
+      nivel: c.nivel,
+      C: Math.round(c.confianca_global * 1000) / 1000,
+      evidencia: c.evidencia_suficiente,
+      pilares: c.pilares_ativos,
+      notas_n: c.notas_em_comum,
+      batalha_n: c.votos_batalha_em_comum,
+    })
+  );
 }
 
 export const TOP_COMPATIVEIS = 5;

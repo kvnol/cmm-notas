@@ -55,6 +55,8 @@ export type AlbumCatalogoRef = {
   slug: string;
   banda: string;
   album: string;
+  /** Gêneros do cadastro (ex.: enrich Discogs/Deezer/iTunes). */
+  generos?: string[];
 };
 
 export type PadrinhoPerfilPublico = {

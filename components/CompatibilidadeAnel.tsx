@@ -12,9 +12,18 @@ export function CompatibilidadeAnel({
   const tamanho = 132;
   const raio = 54;
   const circunferencia = 2 * Math.PI * raio;
-  const progresso = circunferencia * (1 - compatibilidade.percentual / 100);
-  const cor = corCompatibilidade(compatibilidade.percentual);
-  const rotulo = rotuloNivel(compatibilidade.nivel);
+  const comEvidencia = compatibilidade.evidencia_suficiente;
+  const progresso = comEvidencia
+    ? circunferencia * (1 - compatibilidade.percentual / 100)
+    : circunferencia;
+  const cor = comEvidencia
+    ? corCompatibilidade(compatibilidade.percentual)
+    : "rgb(120, 120, 120)";
+  const rotulo = comEvidencia
+    ? rotuloNivel(compatibilidade.nivel)
+    : compatibilidade.confianca_global > 0
+      ? "Poucos dados"
+      : "Sem dados em comum";
 
   return (
     <section className="mt-6 flex flex-wrap items-center gap-5 rounded-lg border border-cmm-border bg-cmm-card p-4">
@@ -22,7 +31,11 @@ export function CompatibilidadeAnel({
         className="relative shrink-0"
         style={{ width: tamanho, height: tamanho }}
         role="img"
-        aria-label={`Compatibilidade ${compatibilidade.percentual}%, ${rotulo}`}
+        aria-label={
+          comEvidencia
+            ? `Compatibilidade ${compatibilidade.percentual}%, ${rotulo}`
+            : `Compatibilidade: ${rotulo.toLowerCase()}`
+        }
       >
         <svg
           width={tamanho}
@@ -38,22 +51,24 @@ export function CompatibilidadeAnel({
             stroke="#2A2A2A"
             strokeWidth="10"
           />
-          <circle
-            cx={tamanho / 2}
-            cy={tamanho / 2}
-            r={raio}
-            fill="none"
-            stroke={cor}
-            strokeWidth="10"
-            strokeLinecap="round"
-            strokeDasharray={circunferencia}
-            strokeDashoffset={progresso}
-            transform={`rotate(-90 ${tamanho / 2} ${tamanho / 2})`}
-          />
+          {comEvidencia && (
+            <circle
+              cx={tamanho / 2}
+              cy={tamanho / 2}
+              r={raio}
+              fill="none"
+              stroke={cor}
+              strokeWidth="10"
+              strokeLinecap="round"
+              strokeDasharray={circunferencia}
+              strokeDashoffset={progresso}
+              transform={`rotate(-90 ${tamanho / 2} ${tamanho / 2})`}
+            />
+          )}
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span className="font-display text-3xl tracking-wide text-cmm-text">
-            {compatibilidade.percentual}%
+            {comEvidencia ? `${compatibilidade.percentual}%` : "—"}
           </span>
         </div>
       </div>
@@ -86,8 +101,9 @@ export function CompatibilidadeAnel({
           )}
         </p>
         <p className="mt-1 text-xs text-cmm-muted">
-          Compara tops (peso maior, sobretudo na mesma posição), notas em álbuns
-          (notas mais próximas valem mais) e votos iguais em batalhas.
+          Inspirado no Tasteometer: notas, Top 5 e batalhas. Pilar ausente ou
+          abaixo do piso não conta; pouca evidência reduz o peso e, se a amostra
+          global for fraca, o anel mostra “poucos dados”.
         </p>
       </div>
     </section>

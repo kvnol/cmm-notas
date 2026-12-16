@@ -233,13 +233,23 @@ async function carregarCatalogoAlbuns(): Promise<AlbumCatalogoRef[]> {
   for (;;) {
     const { data, error } = await getSupabase()
       .from("albuns")
-      .select("slug, banda, album")
+      .select("slug, banda, album, generos")
       .eq("ativo", true)
       .range(from, from + pageSize - 1);
     if (error || !data?.length) break;
     for (const row of data) {
       if (row.slug && row.banda && row.album) {
-        out.push({ slug: row.slug, banda: row.banda, album: row.album });
+        out.push({
+          slug: row.slug,
+          banda: row.banda,
+          album: row.album,
+          generos: Array.isArray(row.generos)
+            ? row.generos.filter(
+                (g: unknown): g is string =>
+                  typeof g === "string" && g.trim().length > 0
+              )
+            : [],
+        });
       }
     }
     if (data.length < pageSize) break;
@@ -306,7 +316,7 @@ export async function notificarEngajamentoTops(opts: {
         ),
       };
       const comp = calcularCompatibilidade(eu, alvo, catalogo);
-      if (comp && comp.percentual >= 60) {
+      if (comp?.evidencia_suficiente && comp.percentual >= 60) {
         await avisarSeNovo({
           destinatarioId: outro.id,
           atorId: opts.autorId,

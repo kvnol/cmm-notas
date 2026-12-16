@@ -59,13 +59,23 @@ async function listarAlbunsCatalogo(): Promise<AlbumCatalogoRef[]> {
   for (;;) {
     const { data, error } = await supabase
       .from("albuns")
-      .select("slug, banda, album")
+      .select("slug, banda, album, generos")
       .eq("ativo", true)
       .range(from, from + pageSize - 1);
     if (error || !data?.length) break;
     for (const row of data) {
       if (row.slug && row.banda && row.album) {
-        out.push({ slug: row.slug, banda: row.banda, album: row.album });
+        out.push({
+          slug: row.slug,
+          banda: row.banda,
+          album: row.album,
+          generos: Array.isArray(row.generos)
+            ? row.generos.filter(
+                (g: unknown): g is string =>
+                  typeof g === "string" && g.trim().length > 0
+              )
+            : [],
+        });
       }
     }
     if (data.length < pageSize) break;

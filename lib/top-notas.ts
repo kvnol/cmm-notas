@@ -4,6 +4,7 @@ import {
   calcularCompatibilidade,
   chaveVotoBatalha,
   extremosCompatibilidade,
+  registrarCompatibilidadeCalibracao,
   type Compatibilidade,
   type PerfilComparavel,
 } from "./compatibilidade";
@@ -128,13 +129,23 @@ async function listarAlbunsCatalogo(): Promise<AlbumCatalogoRef[]> {
   for (;;) {
     const { data, error } = await supabase
       .from("albuns")
-      .select("slug, banda, album")
+      .select("slug, banda, album, generos")
       .eq("ativo", true)
       .range(from, from + pageSize - 1);
     if (error || !data?.length) break;
     for (const row of data) {
       if (row.slug && row.banda && row.album) {
-        out.push({ slug: row.slug, banda: row.banda, album: row.album });
+        out.push({
+          slug: row.slug,
+          banda: row.banda,
+          album: row.album,
+          generos: Array.isArray(row.generos)
+            ? row.generos.filter(
+                (g: unknown): g is string =>
+                  typeof g === "string" && g.trim().length > 0
+              )
+            : [],
+        });
       }
     }
     if (data.length < pageSize) break;
@@ -219,6 +230,11 @@ async function listarVotosBatalhaPorPadrinho(): Promise<Map<string, string[]>> {
   return porPadrinho;
 }
 
+/**
+ * Compatibilidade sob demanda a partir do estado atual no banco.
+ * Sem cache próprio: a página do padrinho é `force-dynamic`, então nota,
+ * voto ou Top 5 alterados refletem no próximo request sem invalidação extra.
+ */
 export async function carregarCompatibilidade(
   alvo: PadrinhoPerfilPublico,
   visitanteId: string | null
@@ -233,11 +249,13 @@ export async function carregarCompatibilidade(
     listarVotosBatalhaDe(visitanteId),
     listarVotosBatalhaDe(alvo.id),
   ]);
-  return calcularCompatibilidade(
+  const comp = calcularCompatibilidade(
     paraComparacao(visitante, votosVisitante),
     paraComparacao(alvo, votosAlvo),
     catalogo
   );
+  if (comp) registrarCompatibilidadeCalibracao(comp);
+  return comp;
 }
 
 export type PadrinhoCompatRank = {

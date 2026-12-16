@@ -8,6 +8,64 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.8] — 2026-12-15
+
+### Adicionado
+
+- Compatibilidade: constantes calibráveis num único bloco; `algoritmo_versao` + `pilares_ativos` no resultado; log anonimizado `[compat]` para calibração
+
+### Alterado
+
+- Compatibilidade: spec Tasteometer fechada (confiança no peso, C global ≥ 0,3, pisos ≥2, Top com n/n̄, half-up com epsilon)
+
+## [1.25.7] — 2026-12-15
+
+### Alterado
+
+- Compatibilidade: epsilon no half-up; piso do Top exige ≥2 nos dois lados; n (posição) vs n̄ (confiança) e confiança por tamanho de lista documentados
+
+## [1.25.6] — 2026-12-15
+
+### Alterado
+
+- Compatibilidade: arredondamento half-up explícito (ex.: 80,51 → 81%); limiar C=0,3 documentado (Top/batalhas sozinhos nunca bastam; notas sozinhas ≥8); n̄ do Top = média dos max(|A|,|B|) por lista
+
+## [1.25.5] — 2026-12-15
+
+### Alterado
+
+- Compatibilidade: massa de evidência global Σ w·c (pilar único fraco → “poucos dados”); Top 5 com piso ≥2 e confiança por tamanho; ordem gulosa e desempate por posição documentados
+
+## [1.25.4] — 2026-12-15
+
+### Alterado
+
+- Compatibilidade: confiança por amostra vai para o peso do pilar (não multiplica o score); piso ≥2 também nas batalhas; anel mostra “sem dados em comum” quando nenhum pilar se aplica
+
+## [1.25.3] — 2026-12-15
+
+### Alterado
+
+- Compatibilidade: confiança bayesiana também nas batalhas (k=2); pilar de notas só entra no peso com ≥2 álbuns em comum (1 ainda aparece na contagem)
+
+## [1.25.2] — 2026-12-15
+
+### Alterado
+
+- Compatibilidade: ignora gêneros genéricos (Rock, Metal, Pop…) na afinidade 0,25 — só estilos/subgêneros do cadastro contam
+
+## [1.25.1] — 2026-12-15
+
+### Adicionado
+
+- Compatibilidade Top 5: afinidade por gênero do cadastro do álbum (0,25), além de item exato (1,0) e mesma banda (0,5)
+
+## [1.25.0] — 2026-12-15
+
+### Alterado
+
+- Compatibilidade: algoritmo estilo Last.fm — notas só na interseção com suavização bayesiana; Top 5 em camadas (álbum/faixa exata ou mesma banda); batalhas por concordância no confronto; pesos dinâmicos (50/30/20) redistribuídos quando um pilar falta (mitiga cold start)
+
 ## [1.24.5] — 2026-12-15
 
 ### Alterado
