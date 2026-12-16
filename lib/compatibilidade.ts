@@ -40,6 +40,12 @@ export type Compatibilidade = {
   confianca_global: number;
   /** Pilares que entraram no peso (passaram no piso). */
   pilares_ativos: PilarId[];
+  /**
+   * True se o Top 5 teve S > 0 (item, banda ou estilo específico).
+   * Estilo conta no cálculo e no rótulo “poucos”; não entra nas contagens
+   * bandas/álbuns/músicas. Tags genéricas (Rock/Metal) não ligam este flag.
+   */
+  tem_afinidade_top: boolean;
   bandas_em_comum: number;
   albuns_em_comum: number;
   musicas_em_comum: number;
@@ -51,7 +57,7 @@ export type Compatibilidade = {
  * Configuração calibrável do algoritmo — único lugar para pesos, k, pisos,
  * camadas do Top e cortes de nível. Calibração futura = editar estes valores.
  */
-export const COMPATIBILIDADE_VERSAO = "1.25.14";
+export const COMPATIBILIDADE_VERSAO = "1.25.15";
 
 export const PESOS_COMPATIBILIDADE = {
   notas: 0.5,
@@ -173,10 +179,8 @@ export function rotuloNivel(nivel: NivelCompatibilidade): string {
 }
 
 /**
- * Overlap real nos três pilares (contagens do anel): bandas/álbuns/músicas
- * (Top + cadastro), notas avaliadas e confrontos de batalha.
- * Não usa match de estilo/gênero — tags genéricas (Rock/Metal) filtradas
- * no Top não criam “overlap” aqui.
+ * Contagens do anel (bandas/álbuns/músicas/notas/batalhas).
+ * Estilo/subgênero do Top não entra aqui — vai em `tem_afinidade_top`.
  */
 export function temOverlapCompatibilidade(c: Compatibilidade): boolean {
   return (
@@ -191,15 +195,16 @@ export function temOverlapCompatibilidade(c: Compatibilidade): boolean {
 /**
  * Três estados de UI:
  * - suficiente → nível (e %);
- * - poucos → há overlap real, mas abaixo do limiar/piso (C pode ser 0);
- * - nenhum → nenhum overlap real (mesmo com Top preenchido / C > 0 por listas
- *   sem match, ou só tags genéricas ignoradas).
+ * - poucos → overlap nas contagens **ou** afinidade de Top (inclui estilo
+ *   específico 0,25), mas abaixo do limiar/piso;
+ * - nenhum → sem contagens e sem S_top > 0 (Top vazio de match, ou só
+ *   tags genéricas Rock/Metal ignoradas).
  */
 export function estadoExibicaoCompatibilidade(
   c: Compatibilidade
 ): "suficiente" | "poucos" | "nenhum" {
   if (c.evidencia_suficiente) return "suficiente";
-  if (temOverlapCompatibilidade(c)) return "poucos";
+  if (temOverlapCompatibilidade(c) || c.tem_afinidade_top) return "poucos";
   return "nenhum";
 }
 
@@ -764,6 +769,8 @@ export function calcularCompatibilidade(
   const C = confiancaGlobal(ativos);
   const evidencia = ativos.length > 0 && C >= MIN_CONFIANCA_GLOBAL;
 
+  const temAfinidadeTop = topNoScore != null && topNoScore.score > 0;
+
   if (!ativos.length) {
     if (!temDados) return null;
     return {
@@ -773,6 +780,7 @@ export function calcularCompatibilidade(
       evidencia_suficiente: false,
       confianca_global: 0,
       pilares_ativos: [],
+      tem_afinidade_top: false,
       bandas_em_comum: bandasComuns,
       albuns_em_comum: albuns.comuns,
       musicas_em_comum: musicasComuns,
@@ -796,6 +804,7 @@ export function calcularCompatibilidade(
     evidencia_suficiente: evidencia,
     confianca_global: C,
     pilares_ativos: ativos.map((p) => p.id),
+    tem_afinidade_top: temAfinidadeTop,
     bandas_em_comum: bandasComuns,
     albuns_em_comum: albuns.comuns,
     musicas_em_comum: musicasComuns,

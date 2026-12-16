@@ -827,7 +827,7 @@ describe("extremosCompatibilidade", () => {
     expect(semOverlap!.confianca_global).toBeGreaterThan(0);
     expect(estadoExibicaoCompatibilidade(semOverlap!)).toBe("nenhum");
 
-    // Só tags genéricas no cadastro: sem banda/álbum em comum → nenhum
+    // Só tags genéricas: sem S_top → nenhum
     const soGenerico = calcularCompatibilidade(
       perfil({
         top_albuns: [
@@ -870,9 +870,58 @@ describe("extremosCompatibilidade", () => {
         },
       ]
     );
-    expect(soGenerico?.bandas_em_comum).toBe(0);
-    expect(soGenerico?.albuns_em_comum).toBe(0);
+    expect(soGenerico?.tem_afinidade_top).toBe(false);
     expect(estadoExibicaoCompatibilidade(soGenerico!)).toBe("nenhum");
+
+    // Estilo específico (Thrash), álbum/banda diferentes → S_top > 0, sem
+    // contagem de banda/álbum → ainda “poucos” (afinidade de Top)
+    const soEstilo = calcularCompatibilidade(
+      perfil({
+        top_albuns: [
+          "Slayer — Reign in Blood",
+          "Anthrax — Among the Living",
+        ],
+        top_albuns_slug: ["reign", "among"],
+      }),
+      perfil({
+        top_albuns: [
+          "Metallica — Master of Puppets",
+          "Megadeth — Rust in Peace",
+        ],
+        top_albuns_slug: ["master", "rust"],
+      }),
+      [
+        {
+          slug: "reign",
+          banda: "Slayer",
+          album: "Reign in Blood",
+          generos: ["Thrash"],
+        },
+        {
+          slug: "among",
+          banda: "Anthrax",
+          album: "Among the Living",
+          generos: ["Thrash"],
+        },
+        {
+          slug: "master",
+          banda: "Metallica",
+          album: "Master of Puppets",
+          generos: ["Thrash"],
+        },
+        {
+          slug: "rust",
+          banda: "Megadeth",
+          album: "Rust in Peace",
+          generos: ["Thrash"],
+        },
+      ]
+    );
+    expect(soEstilo?.bandas_em_comum).toBe(0);
+    expect(soEstilo?.albuns_em_comum).toBe(0);
+    expect(soEstilo?.tem_afinidade_top).toBe(true);
+    expect(soEstilo?.evidencia_suficiente).toBe(false);
+    expect(estadoExibicaoCompatibilidade(soEstilo!)).toBe("poucos");
   });
 
   it("separa top 5 mais e menos sem repetir pessoa", () => {
