@@ -12,9 +12,7 @@ export function CompatibilidadeLogin() {
       <p className="text-[10px] font-semibold uppercase tracking-wider text-cmm-muted">
         Compatibilidade
       </p>
-      <p className="mt-1 text-sm text-cmm-muted">
-        Entre para ver a compatibilidade musical com este padrinho.
-      </p>
+      <p className="mt-1 text-sm text-cmm-muted">Entre para ver a compatibilidade.</p>
       <button
         type="button"
         onClick={() => openAuth({ onSuccess: () => router.refresh() })}

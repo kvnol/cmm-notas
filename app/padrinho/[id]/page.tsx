@@ -253,10 +253,7 @@ export default async function PadrinhoPerfilPage({ params }: PageProps) {
           <CompatibilidadeAnel compatibilidade={compatibilidade} />
         )}
         {!ehDono && session && !compatibilidade && (
-          <p className="mt-6 text-sm text-cmm-muted">
-            Ainda não há bandas, álbuns, músicas ou notas suficientes para
-            comparar.
-          </p>
+          <p className="mt-6 text-sm text-cmm-muted">Sem dados para comparar.</p>
         )}
 
         <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
@@ -267,11 +264,12 @@ export default async function PadrinhoPerfilPage({ params }: PageProps) {
             <p className="mt-1 font-display text-3xl text-cmm-red">
               {mediaPerfil.media != null ? mediaPerfil.media.toFixed(1) : "—"}
             </p>
-            <p className="mt-1 text-xs text-cmm-muted">
-              {mediaPerfil.qtd === 0
-                ? "Notas recebidas nos tops"
-                : `${mediaPerfil.qtd} ${mediaPerfil.qtd === 1 ? "nota recebida" : "notas recebidas"} nos tops`}
-            </p>
+            {mediaPerfil.qtd > 0 && (
+              <p className="mt-1 text-xs text-cmm-muted">
+                {mediaPerfil.qtd}{" "}
+                {mediaPerfil.qtd === 1 ? "nota" : "notas"} nos tops
+              </p>
+            )}
           </div>
           <div className="rounded-lg border border-cmm-border bg-cmm-card p-4">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-cmm-muted">

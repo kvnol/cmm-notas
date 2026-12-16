@@ -661,8 +661,7 @@ export function CatalogClient({ inicial, autenticado = false }: Props) {
 
       {!carregando && albuns.length === 0 && (
         <div className="rounded-lg border border-dashed border-cmm-border px-6 py-16 text-center text-cmm-muted">
-          Nenhum álbum encontrado. Ajuste a busca ou sincronize a planilha no
-          admin.
+          Nenhum álbum encontrado.
         </div>
       )}
 

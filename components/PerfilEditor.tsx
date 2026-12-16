@@ -88,9 +88,6 @@ function TopEditor({
   return (
     <fieldset className="space-y-2">
       <legend className="font-display text-xl tracking-wide">{titulo}</legend>
-      <p className="text-xs text-cmm-muted">
-        Busque no Deezer e escolha o resultado para cadastrar o nome certo.
-      </p>
       <ol className="space-y-1.5">
         {valores.map((v, i) => (
           <li key={i} className="flex items-center gap-1.5">
@@ -222,9 +219,6 @@ export function PerfilEditor({ inicial }: Props) {
           <h1 className="font-display text-4xl tracking-wide sm:text-5xl">
             Perfil
           </h1>
-          <p className="mt-2 text-sm text-cmm-muted">
-            Foto, redes e tops são opcionais e podem ser editados quando quiser.
-          </p>
         </div>
         <div className="flex flex-wrap gap-3">
           <Link
@@ -308,9 +302,6 @@ export function PerfilEditor({ inicial }: Props) {
         <legend className="font-display text-xl tracking-wide">
           Redes sociais
         </legend>
-        <p className="text-xs text-cmm-muted">
-          Adicione o título e o link de cada rede.
-        </p>
         {redes.length > 0 && (
           <ul className="space-y-2">
             {redes.map((linha, i) => (

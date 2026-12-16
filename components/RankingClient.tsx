@@ -17,8 +17,6 @@ import {
   listarNota10,
   listarQuase10,
   listarTopMediaPadrinhos,
-  MIN_NOTAS_MEDIA_PADRINHO,
-  MIN_VOTOS_TOP_MEDIA,
   type AlbumRanking,
   type ContagemItem,
   type FonteNota,
@@ -341,7 +339,7 @@ function PadrinhoBlock({
   valor,
 }: {
   titulo: string;
-  subtitulo: string;
+  subtitulo?: string;
   itens: PadrinhoRanking[];
   empty: string;
   valor: "qtd" | "media";
@@ -398,7 +396,7 @@ function AlbumBlock({
   listar,
 }: {
   titulo: string;
-  subtitulo: string;
+  subtitulo?: string;
   albuns: AlbumRanking[];
   listar: (albuns: AlbumRanking[], fonte: FonteNota) => AlbumRanking[];
 }) {
@@ -440,7 +438,7 @@ function MediaGrupoBlock({
   anoComoTags = false,
 }: {
   titulo: string;
-  subtitulo: string;
+  subtitulo?: string;
   itens: (ano: number | null, fonte: FonteNota) => MediaGrupoRanking[];
   anos?: number[];
   empty: string | ((fonte: FonteNota) => string);
@@ -575,7 +573,7 @@ function AlbumMetricBlock({
   valor,
 }: {
   titulo: string;
-  subtitulo: string;
+  subtitulo?: string;
   albuns: AlbumRanking[];
   listar: (albuns: AlbumRanking[]) => AlbumRanking[];
   empty: string;
@@ -695,10 +693,6 @@ export function RankingClient() {
       <h1 className="font-display text-4xl tracking-wide sm:text-5xl">
         Ranking
       </h1>
-      <p className="mt-2 text-sm text-cmm-muted">
-        Estatísticas da história do CMM — notas, bandas, gêneros, anos e
-        padrinhos. Cada bloco de nota tem filtro próprio (podcast / padrinhos).
-      </p>
 
       {erro && (
         <p className="mt-4 text-sm text-red-300" role="alert">
@@ -710,61 +704,46 @@ export function RankingClient() {
         <p className="mt-8 text-sm text-cmm-muted">Carregando ranking…</p>
       ) : (
         <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          <AlbumBlock
-            titulo="Nota 10"
-            subtitulo="Álbuns que bateram 10,0 na fonte do bloco."
-            albuns={albuns}
-            listar={listarNota10}
-          />
+          <AlbumBlock titulo="Nota 10" albuns={albuns} listar={listarNota10} />
           <AlbumBlock
             titulo="Quase 10"
-            subtitulo="Somente nota 9,9 — quase perfeitos."
             albuns={albuns}
             listar={listarQuase10}
           />
           <AlbumBlock
             titulo="Médias baixas"
-            subtitulo="Abaixo de 4,0 (equivalente ao “abaixo de 40” numa escala 0–100)."
             albuns={albuns}
             listar={listarMediasBaixas}
           />
           <AlbumMetricBlock
             titulo="Top da galera"
-            subtitulo={`Média dos padrinhos com pelo menos ${MIN_VOTOS_TOP_MEDIA} votos.`}
             albuns={albuns}
             listar={listarTopMediaPadrinhos}
-            empty={`Nenhum álbum com ${MIN_VOTOS_TOP_MEDIA}+ votos ainda.`}
+            empty="Nenhum álbum neste bloco."
             valor="media"
           />
           <AlbumMetricBlock
             titulo="Mais votados"
-            subtitulo="Álbuns com mais notas de padrinhos."
             albuns={albuns}
             listar={listarMaisVotados}
-            empty="Ainda sem votos de padrinhos."
+            empty="Ainda sem votos."
             valor="votos"
           />
           <AlbumMetricBlock
             titulo="Maior briga"
-            subtitulo={`Maior distância entre podcast e padrinhos (${MIN_VOTOS_TOP_MEDIA}+ votos).`}
             albuns={albuns}
             listar={listarMaiorDivergencia}
-            empty={`Nenhum álbum com ${MIN_VOTOS_TOP_MEDIA}+ votos para comparar.`}
+            empty="Nenhum álbum para comparar."
             valor="divergencia"
           />
           <div className="col-span-full grid grid-cols-1 gap-4 md:grid-cols-2">
             <MediaGrupoBlock
               titulo="Álbuns com melhores médias"
-              subtitulo="Melhores notas por fonte (podcast ou padrinhos) e ano."
               itens={albunsMedias}
               anos={anosFiltro}
               comFonte
               anoComoTags
-              empty={(fonte) =>
-                fonte === "podcast"
-                  ? "Nenhum álbum neste recorte."
-                  : "Nenhum álbum com votos de padrinhos neste recorte."
-              }
+              empty={() => "Nenhum álbum neste recorte."}
               detalheQtd={(qtd, fonte) =>
                 fonte === "podcast"
                   ? qtd > 0
@@ -775,15 +754,10 @@ export function RankingClient() {
             />
             <MediaGrupoBlock
               titulo="Bandas com melhores médias"
-              subtitulo="Média por banda conforme a fonte (podcast ou padrinhos)."
               itens={bandasMedias}
               comFonte
               comAno={false}
-              empty={(fonte) =>
-                fonte === "podcast"
-                  ? "Nenhuma banda neste recorte."
-                  : "Nenhuma banda com álbum votado neste recorte."
-              }
+              empty={() => "Nenhuma banda neste recorte."}
               detalheQtd={(qtd) =>
                 `${qtd} ${qtd === 1 ? "álbum" : "álbuns"}`
               }
@@ -792,40 +766,37 @@ export function RankingClient() {
           <ContagemBlock
             titulo="Bandas com mais podcasts"
             itens={bandas}
-            empty="Sem dados de bandas."
+            empty="Sem dados."
             filtro="banda"
           />
           <ContagemBlock
             titulo="Gêneros com mais podcasts"
             itens={generos}
-            empty="Ainda sem gêneros — rode o sync para enriquecer via Deezer."
+            empty="Sem dados."
             filtro="genero"
           />
           <ContagemBlock
             titulo="Anos com mais podcasts"
             itens={anos}
-            empty="Ainda sem anos — o sync grava o lançamento mais antigo (não remaster)."
+            empty="Sem dados."
             filtro="ano"
           />
           <PadrinhoBlock
             titulo="Padrinhos com mais notas"
-            subtitulo="Quem mais votou no catálogo."
             itens={padrinhos.mais_notas}
-            empty="Ainda sem votos de padrinhos."
+            empty="Ainda sem votos."
             valor="qtd"
           />
           <PadrinhoBlock
             titulo="Padrinhos com maiores notas"
-            subtitulo={`Média geral acima de 7,0 (mín. ${MIN_NOTAS_MEDIA_PADRINHO} notas).`}
             itens={padrinhos.maiores_medias}
-            empty={`Nenhum padrinho com ${MIN_NOTAS_MEDIA_PADRINHO}+ notas e média acima de 7,0.`}
+            empty="Nenhum padrinho neste bloco."
             valor="media"
           />
           <PadrinhoBlock
             titulo="Padrinhos com menores notas"
-            subtitulo={`Média geral abaixo de 6,9 (mín. ${MIN_NOTAS_MEDIA_PADRINHO} notas).`}
             itens={padrinhos.menores_medias}
-            empty={`Nenhum padrinho com ${MIN_NOTAS_MEDIA_PADRINHO}+ notas e média abaixo de 6,9.`}
+            empty="Nenhum padrinho neste bloco."
             valor="media"
           />
         </div>

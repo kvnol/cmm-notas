@@ -85,18 +85,21 @@ export function CompatibilidadeAnel({
           {compatibilidade.albuns_em_comum}{" "}
           {compatibilidade.albuns_em_comum === 1 ? "álbum" : "álbuns"} ·{" "}
           {compatibilidade.musicas_em_comum}{" "}
-          {compatibilidade.musicas_em_comum === 1 ? "música" : "músicas"} ·{" "}
-          {compatibilidade.notas_em_comum}{" "}
-          {compatibilidade.notas_em_comum === 1
-            ? "álbum avaliado em comum"
-            : "álbuns avaliados em comum"}
+          {compatibilidade.musicas_em_comum === 1 ? "música" : "músicas"}
+          {compatibilidade.notas_em_comum > 0 && (
+            <>
+              {" "}
+              · {compatibilidade.notas_em_comum}{" "}
+              {compatibilidade.notas_em_comum === 1 ? "nota" : "notas"}
+            </>
+          )}
           {compatibilidade.votos_batalha_em_comum > 0 && (
             <>
               {" "}
               · {compatibilidade.votos_batalha_em_comum}{" "}
               {compatibilidade.votos_batalha_em_comum === 1
-                ? "voto em batalha em comum"
-                : "votos em batalha em comum"}
+                ? "batalha"
+                : "batalhas"}
             </>
           )}
         </p>
