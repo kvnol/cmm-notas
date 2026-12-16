@@ -3,9 +3,13 @@ import { getSession } from "@/lib/auth";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import { albunsQuerySchema } from "@/lib/validators";
 import type { AlbumStats } from "@/lib/types";
+import {
+  anexarMeusVotos,
+  CACHE_CONTROL_PERSONALIZADO,
+  mapaNotasPessoais,
+} from "@/lib/votos";
 
 export const dynamic = "force-dynamic";
-export const revalidate = 60;
 
 export async function GET(req: Request) {
   try {
@@ -164,6 +168,7 @@ export async function GET(req: Request) {
     }
 
     let albuns = (data ?? []) as AlbumStats[];
+    let mapa: Map<string, number> | null = null;
 
     if (session && albuns.length) {
       const ids = albuns.map((a) => a.id);
@@ -172,15 +177,11 @@ export async function GET(req: Request) {
         .select("album_id, nota")
         .eq("padrinho_id", session.sub)
         .in("album_id", ids);
-
-      const mapa = new Map(
-        (votos ?? []).map((v) => [v.album_id, Number(v.nota)])
-      );
-      albuns = albuns.map((a) => ({
-        ...a,
-        meu_voto: mapa.has(a.id) ? mapa.get(a.id)! : null,
-      }));
+      mapa = mapaNotasPessoais(votos ?? []);
     }
+
+    // Sempre define meu_voto (null se anônimo) — nunca herda de cache/view.
+    albuns = anexarMeusVotos(albuns, mapa);
 
     return NextResponse.json(
       {
@@ -192,7 +193,8 @@ export async function GET(req: Request) {
       },
       {
         headers: {
-          "Cache-Control": "s-maxage=60, stale-while-revalidate=120",
+          // Lista inclui meu_voto por sessão — sem CDN/SW compartilhado.
+          "Cache-Control": CACHE_CONTROL_PERSONALIZADO,
         },
       }
     );

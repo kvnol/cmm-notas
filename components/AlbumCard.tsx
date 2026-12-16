@@ -2,6 +2,7 @@ import Link from "next/link";
 import { trackSelectAlbum } from "@/lib/analytics";
 import { CATALOG_SCROLL_KEY } from "@/lib/catalog-url";
 import type { AlbumStats } from "@/lib/types";
+import { notaPessoalValida } from "@/lib/votos";
 import { AlbumCover } from "./AlbumCover";
 import { ScoreBadge } from "./ScoreBadge";
 
@@ -12,7 +13,10 @@ type Props = {
 };
 
 export function AlbumCard({ album, catalogQs }: Props) {
-  const votado = album.meu_voto != null;
+  const minhaNota = notaPessoalValida(album.meu_voto)
+    ? album.meu_voto
+    : null;
+  const votado = minhaNota != null;
   const qtdComentarios = Number(album.qtd_comentarios ?? 0);
   const href = catalogQs
     ? `/album/${album.slug}?de=${encodeURIComponent(catalogQs)}`
@@ -87,9 +91,9 @@ export function AlbumCard({ album, catalogQs }: Props) {
             votos={album.qtd_votos}
           />
         </div>
-        {album.meu_voto != null && (
+        {minhaNota != null && (
           <p className="text-xs bg-cmm-red p-3">
-            Sua nota: {Number(album.meu_voto).toFixed(1)}
+            Sua nota: {minhaNota.toFixed(1)}
           </p>
         )}
       </div>

@@ -9,8 +9,9 @@ import {
 } from "@/lib/padrinhos-perfil";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import type { AlbumStats } from "@/lib/types";
+import { anexarMeusVotos, mapaNotasPessoais } from "@/lib/votos";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 async function carregarInicial(): Promise<{
   albuns: AlbumStats[];
@@ -30,6 +31,7 @@ async function carregarInicial(): Promise<{
 
     let albuns = (data ?? []) as AlbumStats[];
     const session = await getSession();
+    let mapa: Map<string, number> | null = null;
     if (session && albuns.length) {
       const { data: votos } = await supabase
         .from("votos")
@@ -39,14 +41,9 @@ async function carregarInicial(): Promise<{
           "album_id",
           albuns.map((a) => a.id)
         );
-      const mapa = new Map(
-        (votos ?? []).map((v) => [v.album_id, Number(v.nota)])
-      );
-      albuns = albuns.map((a) => ({
-        ...a,
-        meu_voto: mapa.has(a.id) ? mapa.get(a.id)! : null,
-      }));
+      mapa = mapaNotasPessoais(votos ?? []);
     }
+    albuns = anexarMeusVotos(albuns, mapa);
 
     const total = count ?? 0;
     return { albuns, total, tem_mais: total > 20 };

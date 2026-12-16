@@ -8,6 +8,12 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.17] — 2026-12-15
+
+### Corrigido
+
+- Catálogo: “Sua nota” só com voto real do padrinho logado — APIs/páginas com `meu_voto` passam a `private, no-store` (CDN não misturava mais votos); service worker deixa de cachear `/api/albuns`
+
 ## [1.25.16] — 2026-12-15
 
 ### Corrigido

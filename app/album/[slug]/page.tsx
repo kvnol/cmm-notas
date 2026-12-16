@@ -17,8 +17,9 @@ import { pageTitle } from "@/lib/page-title";
 import { buscarEpisodioPodcast } from "@/lib/podcast-rss";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import type { AlbumDetalhe, VotoPublico } from "@/lib/types";
+import { notaPessoalValida } from "@/lib/votos";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 type PageProps = {
   params: { slug: string };
@@ -107,7 +108,8 @@ async function carregar(slug: string): Promise<AlbumDetalhe | null> {
         .eq("album_id", album.id)
         .eq("padrinho_id", session.sub)
         .maybeSingle();
-      if (meu) meu_voto = Number(meu.nota);
+      const nota = meu != null ? Number(meu.nota) : NaN;
+      if (notaPessoalValida(nota)) meu_voto = nota;
     }
 
     return {

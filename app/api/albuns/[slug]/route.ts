@@ -2,8 +2,12 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { getSupabase } from "@/lib/supabase";
 import type { AlbumDetalhe, VotoPublico } from "@/lib/types";
+import {
+  CACHE_CONTROL_PERSONALIZADO,
+  notaPessoalValida,
+} from "@/lib/votos";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 function distribuicao(notas: number[]): { faixa: string; qtd: number }[] {
   const buckets = Array.from({ length: 11 }, (_, i) => ({
@@ -69,7 +73,8 @@ export async function GET(
         .eq("album_id", album.id)
         .eq("padrinho_id", session.sub)
         .maybeSingle();
-      if (meu) meu_voto = Number(meu.nota);
+      const nota = meu != null ? Number(meu.nota) : NaN;
+      if (notaPessoalValida(nota)) meu_voto = nota;
     }
 
     const detalhe: AlbumDetalhe = {
@@ -81,7 +86,7 @@ export async function GET(
 
     return NextResponse.json(detalhe, {
       headers: {
-        "Cache-Control": "s-maxage=60, stale-while-revalidate=120",
+        "Cache-Control": CACHE_CONTROL_PERSONALIZADO,
       },
     });
   } catch (e) {
