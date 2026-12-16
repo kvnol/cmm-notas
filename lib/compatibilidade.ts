@@ -51,7 +51,7 @@ export type Compatibilidade = {
  * Configuração calibrável do algoritmo — único lugar para pesos, k, pisos,
  * camadas do Top e cortes de nível. Calibração futura = editar estes valores.
  */
-export const COMPATIBILIDADE_VERSAO = "1.25.8";
+export const COMPATIBILIDADE_VERSAO = "1.25.9";
 
 export const PESOS_COMPATIBILIDADE = {
   notas: 0.5,
@@ -757,13 +757,20 @@ export function calcularCompatibilidade(
 }
 
 /**
- * Log anonimizado para calibração (Vercel/logs). Sem IDs de usuário.
- * Ligado por padrão; desliga com COMPAT_LOG=0.
+ * Log anonimizado para calibração (Vercel/logs).
+ * Só: versão, pct, nível, C, evidência, pilares e contagens agregadas.
+ * Sem IDs de usuário, nicknames ou slugs de álbuns.
+ *
+ * Amostra 1 em N (padrão 10) para não virar ruído em force-dynamic.
+ * COMPAT_LOG=0 desliga; COMPAT_LOG_SAMPLE=1 registra tudo.
  */
 export function registrarCompatibilidadeCalibracao(
   c: Compatibilidade
 ): void {
   if (process.env.COMPAT_LOG === "0") return;
+  const amostra = Number(process.env.COMPAT_LOG_SAMPLE ?? "10");
+  const n = Number.isFinite(amostra) && amostra >= 1 ? amostra : 10;
+  if (n > 1 && Math.random() * n >= 1) return;
   console.info(
     "[compat]",
     JSON.stringify({

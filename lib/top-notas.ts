@@ -234,6 +234,8 @@ async function listarVotosBatalhaPorPadrinho(): Promise<Map<string, string[]>> {
  * Compatibilidade sob demanda a partir do estado atual no banco.
  * Sem cache próprio: a página do padrinho é `force-dynamic`, então nota,
  * voto ou Top 5 alterados refletem no próximo request sem invalidação extra.
+ * Se o TTFB dessa página subir com o tráfego, o primeiro alívio é cache
+ * curto (30–60 s) ou por par de usuários — não mexer na fórmula.
  */
 export async function carregarCompatibilidade(
   alvo: PadrinhoPerfilPublico,
