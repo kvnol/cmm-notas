@@ -26,6 +26,8 @@ async function carregarInicial(): Promise<{
       .select("*", { count: "exact" })
       .eq("ativo", true)
       .order("episodio", { ascending: false, nullsFirst: false })
+      .order("criado_em", { ascending: false })
+      .order("id", { ascending: true })
       .range(0, 19);
 
     if (error) throw error;
