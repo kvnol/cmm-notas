@@ -738,6 +738,26 @@ describe("compatibilidade entre padrinhos", () => {
 });
 
 describe("extremosCompatibilidade", () => {
+  it("não ranqueia pares sem evidência suficiente (evita 100% fantasma)", () => {
+    const fraco = calcularCompatibilidade(
+      perfil({
+        albuns: [
+          album("a", "Band", "A", 9),
+          album("b", "Band", "B", 8),
+        ],
+      }),
+      perfil({
+        albuns: [
+          album("a", "Band", "A", 9),
+          album("b", "Band", "B", 8),
+        ],
+      })
+    );
+    expect(fraco?.percentual).toBe(100);
+    expect(fraco?.evidencia_suficiente).toBe(false);
+    // O filtro fica em carregarExtremosCompatibilidade; aqui só documenta o contrato
+  });
+
   it("separa top 5 mais e menos sem repetir pessoa", () => {
     const itens = [90, 80, 70, 60, 50, 40, 30, 20, 10, 5].map(
       (percentual, i) => ({

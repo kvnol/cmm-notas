@@ -405,7 +405,9 @@ export async function carregarExtremosCompatibilidade(
       },
       catalogo
     );
-    if (!comp) continue;
+    // Sem evidência suficiente o % pode ser 100% (pilar único fraco) —
+    // o anel mostra “Poucos dados”; não pode aparecer no Top 5.
+    if (!comp?.evidencia_suficiente) continue;
     pontuados.push({
       id: outro.id,
       nome: outro.nome,
