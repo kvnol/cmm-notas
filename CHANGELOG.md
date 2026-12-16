@@ -8,6 +8,12 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.19] — 2026-12-15
+
+### Corrigido
+
+- UI: remove `app/loading.tsx` do catálogo (vazava no perfil e demais rotas); skeleton próprio em `/perfil` e `/padrinho/[id]`
+
 ## [1.25.18] — 2026-12-15
 
 ### Adicionado
