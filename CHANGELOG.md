@@ -8,6 +8,12 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.13] — 2026-12-15
+
+### Alterado
+
+- Compatibilidade: três estados de UI (suficiente / poucos / nenhum) — overlap abaixo do piso vira “Poucos dados”, não “Sem dados em comum”
+
 ## [1.25.12] — 2026-12-15
 
 ### Alterado

@@ -1,6 +1,7 @@
 import {
   corCompatibilidade,
-  rotuloNivel,
+  estadoExibicaoCompatibilidade,
+  rotuloEstadoCompatibilidade,
   type Compatibilidade,
 } from "@/lib/compatibilidade";
 
@@ -12,18 +13,15 @@ export function CompatibilidadeAnel({
   const tamanho = 132;
   const raio = 54;
   const circunferencia = 2 * Math.PI * raio;
-  const comEvidencia = compatibilidade.evidencia_suficiente;
+  const estado = estadoExibicaoCompatibilidade(compatibilidade);
+  const comEvidencia = estado === "suficiente";
   const progresso = comEvidencia
     ? circunferencia * (1 - compatibilidade.percentual / 100)
     : circunferencia;
   const cor = comEvidencia
     ? corCompatibilidade(compatibilidade.percentual)
     : "rgb(120, 120, 120)";
-  const rotulo = comEvidencia
-    ? rotuloNivel(compatibilidade.nivel)
-    : compatibilidade.confianca_global > 0
-      ? "Poucos dados"
-      : "Sem dados em comum";
+  const rotulo = rotuloEstadoCompatibilidade(compatibilidade);
 
   return (
     <section className="mt-6 flex flex-wrap items-center gap-5 rounded-lg border border-cmm-border bg-cmm-card p-4">

@@ -1,6 +1,7 @@
 import { nomeRodada } from "@/lib/batalhas";
 import {
   calcularCompatibilidade,
+  elegivelParaExtremos,
   normalizarNomeMusical,
 } from "@/lib/compatibilidade";
 import {
@@ -316,7 +317,7 @@ export async function notificarEngajamentoTops(opts: {
         ),
       };
       const comp = calcularCompatibilidade(eu, alvo, catalogo);
-      if (comp?.evidencia_suficiente && comp.percentual >= 60) {
+      if (comp && elegivelParaExtremos(comp) && comp.percentual >= 60) {
         await avisarSeNovo({
           destinatarioId: outro.id,
           atorId: opts.autorId,

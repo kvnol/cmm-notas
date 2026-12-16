@@ -51,7 +51,7 @@ export type Compatibilidade = {
  * Configuração calibrável do algoritmo — único lugar para pesos, k, pisos,
  * camadas do Top e cortes de nível. Calibração futura = editar estes valores.
  */
-export const COMPATIBILIDADE_VERSAO = "1.25.12";
+export const COMPATIBILIDADE_VERSAO = "1.25.13";
 
 export const PESOS_COMPATIBILIDADE = {
   notas: 0.5,
@@ -70,6 +70,8 @@ export const MIN_ITENS_TOP = 2;
 /**
  * Massa mínima C = Σ w_i·c_i. Tetos de pilar único (intencional):
  * batalhas ≤ 0,20; Top ≤ 0,3·5/7 ≈ 0,214; notas só com n ≥ 8.
+ * A confiança só altera a proporção entre pilares e o valor de C;
+ * nunca o S (concordância) de cada pilar.
  */
 export const MIN_CONFIANCA_GLOBAL = 0.3;
 
@@ -84,7 +86,8 @@ export const TOP_MATCH = {
 
 /**
  * Posição: max(PISO, 1 - QUEDA · d / max(1, n-1)).
- * Com n=5, distância máxima dá exatamente PISO.
+ * Com posições válidas o mínimo é exatamente PISO (distância n−1);
+ * o max é só piso de segurança e nunca atua nesse domínio.
  */
 export const TOP_POSICAO = {
   piso: 0.45,
@@ -167,6 +170,45 @@ export function nivelCompatibilidade(percentual: number): NivelCompatibilidade {
 export function rotuloNivel(nivel: NivelCompatibilidade): string {
   if (nivel === "super") return "Super";
   return nivel.charAt(0).toUpperCase() + nivel.slice(1);
+}
+
+/** Há overlap contado no anel (mesmo abaixo do piso dos pilares). */
+export function temOverlapCompatibilidade(c: Compatibilidade): boolean {
+  return (
+    c.bandas_em_comum > 0 ||
+    c.albuns_em_comum > 0 ||
+    c.musicas_em_comum > 0 ||
+    c.notas_em_comum > 0 ||
+    c.votos_batalha_em_comum > 0
+  );
+}
+
+/**
+ * Três estados de UI:
+ * - suficiente → nível (e %);
+ * - poucos → overlap ou C > 0, mas abaixo do limiar / piso;
+ * - nenhum → nada em comum (C = 0 e contagens zeradas).
+ */
+export function estadoExibicaoCompatibilidade(
+  c: Compatibilidade
+): "suficiente" | "poucos" | "nenhum" {
+  if (c.evidencia_suficiente) return "suficiente";
+  if (c.confianca_global > 0 || temOverlapCompatibilidade(c)) return "poucos";
+  return "nenhum";
+}
+
+export function rotuloEstadoCompatibilidade(
+  c: Compatibilidade
+): string {
+  const estado = estadoExibicaoCompatibilidade(c);
+  if (estado === "suficiente") return rotuloNivel(c.nivel);
+  if (estado === "poucos") return "Poucos dados";
+  return "Sem dados em comum";
+}
+
+/** Top 5 mais/menos e notificações só usam pares com evidência suficiente. */
+export function elegivelParaExtremos(c: Compatibilidade): boolean {
+  return c.evidencia_suficiente;
 }
 
 const COR_ANEL: { em: number; rgb: [number, number, number] }[] = [

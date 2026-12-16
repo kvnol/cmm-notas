@@ -5,6 +5,8 @@ import {
   COMPATIBILIDADE_VERSAO,
   confiancaGlobal,
   corCompatibilidade,
+  elegivelParaExtremos,
+  estadoExibicaoCompatibilidade,
   extremosCompatibilidade,
   generoUtilParaCompatibilidade,
   K_CONFIANCA_BATALHA,
@@ -755,7 +757,57 @@ describe("extremosCompatibilidade", () => {
     );
     expect(fraco?.percentual).toBe(100);
     expect(fraco?.evidencia_suficiente).toBe(false);
-    // O filtro fica em carregarExtremosCompatibilidade; aqui só documenta o contrato
+    expect(elegivelParaExtremos(fraco!)).toBe(false);
+
+    const forte = calcularCompatibilidade(
+      perfil({
+        albuns: Array.from({ length: 8 }, (_, i) =>
+          album(`a${i}`, "Band", `Album ${i}`, 9)
+        ),
+      }),
+      perfil({
+        albuns: Array.from({ length: 8 }, (_, i) =>
+          album(`a${i}`, "Band", `Album ${i}`, 9)
+        ),
+      })
+    );
+    expect(elegivelParaExtremos(forte!)).toBe(true);
+
+    const pontuados = [fraco!, forte!]
+      .filter(elegivelParaExtremos)
+      .map((c, i) => ({ id: `p${i}`, percentual: c.percentual }));
+    expect(pontuados).toHaveLength(1);
+    expect(pontuados[0]!.percentual).toBe(100);
+  });
+
+  it("distingue poucos dados (overlap abaixo do piso) de sem overlap", () => {
+    const abaixoDoPiso = calcularCompatibilidade(
+      perfil({
+        albuns: [album("a", "Band", "A", 9)],
+        votos_batalha: ["c1|x"],
+      }),
+      perfil({
+        albuns: [album("a", "Band", "A", 9)],
+        votos_batalha: ["c1|x"],
+      })
+    );
+    expect(abaixoDoPiso?.confianca_global).toBe(0);
+    expect(abaixoDoPiso?.notas_em_comum).toBe(1);
+    expect(estadoExibicaoCompatibilidade(abaixoDoPiso!)).toBe("poucos");
+
+    const semOverlap = calcularCompatibilidade(
+      perfil({ top_bandas: ["Slayer", "Metallica"] }),
+      perfil({ top_bandas: ["ABBA", "Queen"] })
+    );
+    expect(estadoExibicaoCompatibilidade(semOverlap!)).toBe("poucos");
+    // Tops ≥2 sem match: pilar ativo com score 0 → C > 0 → poucos, não “nenhum”
+
+    const nenhum = calcularCompatibilidade(
+      perfil({ top_bandas: ["Slayer"] }),
+      perfil({ top_bandas: ["ABBA"] })
+    );
+    expect(nenhum?.confianca_global).toBe(0);
+    expect(estadoExibicaoCompatibilidade(nenhum!)).toBe("nenhum");
   });
 
   it("separa top 5 mais e menos sem repetir pessoa", () => {

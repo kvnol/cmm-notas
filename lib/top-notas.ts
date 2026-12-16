@@ -3,6 +3,7 @@ import { mediaRecebidaTops, type MediaPerfil } from "./media-perfil";
 import {
   calcularCompatibilidade,
   chaveVotoBatalha,
+  elegivelParaExtremos,
   extremosCompatibilidade,
   registrarCompatibilidadeCalibracao,
   type Compatibilidade,
@@ -405,9 +406,7 @@ export async function carregarExtremosCompatibilidade(
       },
       catalogo
     );
-    // Sem evidência suficiente o % pode ser 100% (pilar único fraco) —
-    // o anel mostra “Poucos dados”; não pode aparecer no Top 5.
-    if (!comp?.evidencia_suficiente) continue;
+    if (!comp || !elegivelParaExtremos(comp)) continue;
     pontuados.push({
       id: outro.id,
       nome: outro.nome,
