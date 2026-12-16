@@ -8,6 +8,7 @@ import { mutacaoPadrinho, pedirBackgroundSync } from "@/lib/offline-fila";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import { CommentsSection } from "./CommentsSection";
 import { useAuthModal } from "./AuthProvider";
+import { BatalhaDetalheSkeleton } from "./Skeleton";
 import { useToast } from "./Toast";
 
 type ItemView = {
@@ -536,11 +537,7 @@ export function BatalhaDetalheClient({ slug, autenticado }: Props) {
   }
 
   if (carregando) {
-    return (
-      <div className="mx-auto max-w-4xl px-4 py-8 text-sm text-cmm-muted">
-        Carregando batalha…
-      </div>
-    );
+    return <BatalhaDetalheSkeleton />;
   }
 
   if (!data) {

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { CatalogClient } from "@/components/CatalogClient";
 import { Header } from "@/components/Header";
+import { CatalogPageSkeleton } from "@/components/Skeleton";
 import { UltimosPadrinhos } from "@/components/UltimosPadrinhos";
 import { getSession } from "@/lib/auth";
 import {
@@ -77,13 +78,7 @@ export default async function HomePage() {
       />
       <UltimosPadrinhos itens={ultimos} />
       <main>
-        <Suspense
-          fallback={
-            <div className="mx-auto max-w-7xl px-4 py-6 text-sm text-cmm-muted sm:px-6">
-              Carregando catálogo…
-            </div>
-          }
-        >
+        <Suspense fallback={<CatalogPageSkeleton />}>
           <CatalogClient
             inicial={inicial}
             autenticado={Boolean(session)}

@@ -8,6 +8,12 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.18] — 2026-12-15
+
+### Adicionado
+
+- UI: placeholders de loading (skeleton) no catálogo, ranking, batalhas, comentários e rotas principais — reduz pulo de layout no carregamento
+
 ## [1.25.17] — 2026-12-15
 
 ### Corrigido

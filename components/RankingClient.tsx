@@ -24,6 +24,7 @@ import {
   type PadrinhoRanking,
   type RankingPadrinhos,
 } from "@/lib/ranking";
+import { RankingSkeleton } from "./Skeleton";
 
 const PADRINHOS_VAZIO: RankingPadrinhos = {
   mais_notas: [],
@@ -701,7 +702,7 @@ export function RankingClient() {
       )}
 
       {carregando && albuns.length === 0 ? (
-        <p className="mt-8 text-sm text-cmm-muted">Carregando ranking…</p>
+        <RankingSkeleton />
       ) : (
         <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           <AlbumBlock titulo="Nota 10" albuns={albuns} listar={listarNota10} />

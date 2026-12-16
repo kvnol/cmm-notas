@@ -12,6 +12,7 @@ import { trackFilter, trackSearch } from "@/lib/analytics";
 import { CATALOG_SCROLL_KEY } from "@/lib/catalog-url";
 import type { AlbumStats } from "@/lib/types";
 import { AlbumCard } from "./AlbumCard";
+import { AlbumCardSkeleton, CatalogGridSkeleton } from "./Skeleton";
 
 type Props = {
   inicial: {
@@ -665,37 +666,26 @@ export function CatalogClient({ inicial, autenticado = false }: Props) {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-        {albuns.map((a) => (
-          <AlbumCard key={a.id} album={a} catalogQs={catalogQs} />
-        ))}
-        {carregando &&
-          albuns.length === 0 &&
-          Array.from({ length: 8 }).map((_, i) => (
-            <div
-              key={i}
-              className="animate-pulse overflow-hidden rounded-lg border border-cmm-border bg-cmm-card"
-            >
-              <div className="aspect-square bg-gradient-to-br from-cmm-card to-cmm-red/20" />
-              <div className="space-y-2 p-3">
-                <div className="h-3 w-1/3 rounded bg-cmm-border" />
-                <div className="h-4 w-2/3 rounded bg-cmm-border" />
-                <div className="h-3 w-1/2 rounded bg-cmm-border" />
-              </div>
-            </div>
+      {carregando && albuns.length === 0 ? (
+        <CatalogGridSkeleton qtd={10} />
+      ) : (
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          {albuns.map((a) => (
+            <AlbumCard key={a.id} album={a} catalogQs={catalogQs} />
           ))}
-      </div>
+          {carregando &&
+            albuns.length > 0 &&
+            Array.from({ length: 5 }).map((_, i) => (
+              <AlbumCardSkeleton key={`mais-${i}`} />
+            ))}
+        </div>
+      )}
 
       <div
         ref={sentinelRef}
         className="flex min-h-12 items-center justify-center py-6"
         aria-hidden={!temMais && !carregando}
       >
-        {carregando && albuns.length > 0 && (
-          <p className="text-sm text-cmm-muted" aria-live="polite">
-            Carregando…
-          </p>
-        )}
         {!temMais && albuns.length > 0 && !carregando && (
           <p className="text-xs text-cmm-muted">Fim do catálogo</p>
         )}

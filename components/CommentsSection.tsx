@@ -8,6 +8,7 @@ import type { ComentarioDTO } from "@/lib/comentarios";
 import { mutacaoPadrinho, pedirBackgroundSync } from "@/lib/offline-fila";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import { useAuthModal } from "./AuthProvider";
+import { ComentariosSkeleton } from "./Skeleton";
 import { useToast } from "./Toast";
 
 type Ordem = "recentes" | "antigos" | "relevantes";
@@ -722,7 +723,7 @@ export function CommentsSection({
       )}
 
       {carregando ? (
-        <p className="mt-6 text-sm text-cmm-muted">Carregando comentários…</p>
+        <ComentariosSkeleton />
       ) : comentarios.length === 0 && !erro ? (
         <p className="mt-6 text-sm text-cmm-muted">
           {vazio}

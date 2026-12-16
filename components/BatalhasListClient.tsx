@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { nomeRodada } from "@/lib/batalhas";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import { useAuthModal } from "./AuthProvider";
+import { BatalhasListSkeleton } from "./Skeleton";
 import { useToast } from "./Toast";
 
 type BatalhaLista = {
@@ -101,9 +102,7 @@ export function BatalhasListClient({ autenticado }: Props) {
       )}
 
       <div className="mt-8 space-y-3">
-        {carregando && (
-          <p className="text-sm text-cmm-muted">Carregando…</p>
-        )}
+        {carregando && <BatalhasListSkeleton />}
         {!carregando && batalhas.length === 0 && (
           <p className="rounded-lg border border-dashed border-cmm-border p-6 text-sm text-cmm-muted">
             Ainda não há batalhas. Seja o primeiro a criar uma.
