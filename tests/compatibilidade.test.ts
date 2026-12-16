@@ -922,6 +922,99 @@ describe("extremosCompatibilidade", () => {
     expect(soEstilo?.tem_afinidade_top).toBe(true);
     expect(soEstilo?.evidencia_suficiente).toBe(false);
     expect(estadoExibicaoCompatibilidade(soEstilo!)).toBe("poucos");
+
+    // Intencional: Top só por estilo + outro pilar → C ≥ 0,3 e % aparece,
+    // com S_top puxado pelo 0,25 de estilo (sem item/banda/faixa de Top).
+    const catalogoEstilo = [
+      {
+        slug: "reign",
+        banda: "Slayer",
+        album: "Reign in Blood",
+        generos: ["Thrash"],
+      },
+      {
+        slug: "among",
+        banda: "Anthrax",
+        album: "Among the Living",
+        generos: ["Thrash"],
+      },
+      {
+        slug: "master",
+        banda: "Metallica",
+        album: "Master of Puppets",
+        generos: ["Thrash"],
+      },
+      {
+        slug: "rust",
+        banda: "Megadeth",
+        album: "Rust in Peace",
+        generos: ["Thrash"],
+      },
+    ];
+    const topsEstiloA = {
+      top_albuns: [
+        "Slayer — Reign in Blood",
+        "Anthrax — Among the Living",
+      ],
+      top_albuns_slug: ["reign", "among"],
+    };
+    const topsEstiloB = {
+      top_albuns: [
+        "Metallica — Master of Puppets",
+        "Megadeth — Rust in Peace",
+      ],
+      top_albuns_slug: ["master", "rust"],
+    };
+
+    // 8 notas idênticas: o anel mostra as notas (e álbuns/bandas delas);
+    // o Top por estilo ainda baixa o % vs notas sozinhas.
+    const notasOito = Array.from({ length: 8 }, (_, i) =>
+      album(`n${i}`, "Band", `Nota ${i}`, 9)
+    );
+    const soNotas = calcularCompatibilidade(
+      perfil({ albuns: notasOito }),
+      perfil({ albuns: notasOito })
+    );
+    const estiloMaisNotas = calcularCompatibilidade(
+      perfil({ albuns: notasOito, ...topsEstiloA }),
+      perfil({ albuns: notasOito, ...topsEstiloB }),
+      catalogoEstilo
+    );
+    expect(estiloMaisNotas?.notas_em_comum).toBe(8);
+    expect(estiloMaisNotas?.tem_afinidade_top).toBe(true);
+    expect(estiloMaisNotas?.pilares_ativos).toEqual(
+      expect.arrayContaining(["notas", "top"])
+    );
+    expect(estiloMaisNotas?.evidencia_suficiente).toBe(true);
+    expect(estadoExibicaoCompatibilidade(estiloMaisNotas!)).toBe(
+      "suficiente"
+    );
+    expect(estiloMaisNotas!.percentual).toBeLessThan(soNotas!.percentual);
+    expect(estiloMaisNotas!.percentual).toBeGreaterThan(0);
+
+    // Top estilo + batalhas: zero banda/álbum/música no anel, % mesmo assim
+    // (C ≈ 0,15 + 0,2·6/8 = 0,3).
+    const votosSeis = Array.from({ length: 6 }, (_, i) => `c${i}|x`);
+    const estiloMaisBatalha = calcularCompatibilidade(
+      perfil({ ...topsEstiloA, votos_batalha: votosSeis }),
+      perfil({ ...topsEstiloB, votos_batalha: votosSeis }),
+      catalogoEstilo
+    );
+    expect(estiloMaisBatalha?.bandas_em_comum).toBe(0);
+    expect(estiloMaisBatalha?.albuns_em_comum).toBe(0);
+    expect(estiloMaisBatalha?.musicas_em_comum).toBe(0);
+    expect(estiloMaisBatalha?.notas_em_comum).toBe(0);
+    expect(estiloMaisBatalha?.votos_batalha_em_comum).toBe(6);
+    expect(estiloMaisBatalha?.tem_afinidade_top).toBe(true);
+    expect(estiloMaisBatalha?.confianca_global).toBeGreaterThanOrEqual(
+      MIN_CONFIANCA_GLOBAL
+    );
+    expect(estiloMaisBatalha?.evidencia_suficiente).toBe(true);
+    expect(estadoExibicaoCompatibilidade(estiloMaisBatalha!)).toBe(
+      "suficiente"
+    );
+    expect(estiloMaisBatalha!.percentual).toBeGreaterThan(0);
+    expect(estiloMaisBatalha!.percentual).toBeLessThan(100);
   });
 
   it("separa top 5 mais e menos sem repetir pessoa", () => {

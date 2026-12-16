@@ -12,7 +12,9 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ### Alterado
 
-- Compatibilidade: match só por estilo específico (0,25) marca `tem_afinidade_top` e “Poucos dados”; tags genéricas continuam em “Sem dados em comum”
+- Compatibilidade: match só por estilo específico (0,25) marca `tem_afinidade_top` e “Poucos dados”; tags genéricas (Rock/Metal) continuam em “Sem dados em comum”
+- Contagens do anel = só itens reais (bandas/álbuns/músicas/notas/batalhas); estilo entra no S_top e no rótulo, não nessas contagens
+- Top sozinho não passa de C ≈ 0,214; com outro pilar (notas ou batalhas), C pode ≥ 0,3 e o % aparece com S_top só por estilo — intencional (testado)
 
 ## [1.25.14] — 2026-12-15
 
