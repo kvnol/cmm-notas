@@ -51,7 +51,7 @@ export type Compatibilidade = {
  * Configuração calibrável do algoritmo — único lugar para pesos, k, pisos,
  * camadas do Top e cortes de nível. Calibração futura = editar estes valores.
  */
-export const COMPATIBILIDADE_VERSAO = "1.25.10";
+export const COMPATIBILIDADE_VERSAO = "1.25.11";
 
 export const PESOS_COMPATIBILIDADE = {
   notas: 0.5,

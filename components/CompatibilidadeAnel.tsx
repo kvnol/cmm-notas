@@ -100,11 +100,6 @@ export function CompatibilidadeAnel({
             </>
           )}
         </p>
-        <p className="mt-1 text-xs text-cmm-muted">
-          Inspirado no Tasteometer: notas, Top 5 e batalhas. Pilar ausente ou
-          abaixo do piso não conta; pouca evidência reduz o peso e, se a amostra
-          global for fraca, o anel mostra “poucos dados”.
-        </p>
       </div>
     </section>
   );
