@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   arredondarPercentual,
+  atingeLimiarConfianca,
   calcularCompatibilidade,
   COMPATIBILIDADE_VERSAO,
   confiancaGlobal,
   corCompatibilidade,
   elegivelParaExtremos,
+  EPS_CONFIANCA,
   estadoExibicaoCompatibilidade,
   extremosCompatibilidade,
   generoUtilParaCompatibilidade,
@@ -349,6 +351,13 @@ describe("compatibilidade entre padrinhos", () => {
     // Abaixo da fronteira: epsilon não empurra para cima
     expect(arredondarPercentual(0.284)).toBe(28);
     expect(arredondarPercentual(0.2849999)).toBe(28);
+  });
+
+  it("limiar de C: epsilon corrige float sem promover valores abaixo", () => {
+    expect(atingeLimiarConfianca(0.3)).toBe(true);
+    expect(atingeLimiarConfianca(0.3 - EPS_CONFIANCA / 2)).toBe(true);
+    expect(atingeLimiarConfianca(0.2999999)).toBe(false);
+    expect(atingeLimiarConfianca(MIN_CONFIANCA_GLOBAL - 1e-6)).toBe(false);
   });
 
   it("piso do Top exige ≥2 itens nos dois lados", () => {
@@ -939,6 +948,24 @@ describe("extremosCompatibilidade", () => {
         generos: ["Thrash"],
       },
       {
+        slug: "peace",
+        banda: "Nuclear Assault",
+        album: "Game Over",
+        generos: ["Thrash"],
+      },
+      {
+        slug: "eternal",
+        banda: "Overkill",
+        album: "The Years of Decay",
+        generos: ["Thrash"],
+      },
+      {
+        slug: "bonded",
+        banda: "Exodus",
+        album: "Bonded by Blood",
+        generos: ["Thrash"],
+      },
+      {
         slug: "master",
         banda: "Metallica",
         album: "Master of Puppets",
@@ -950,20 +977,44 @@ describe("extremosCompatibilidade", () => {
         album: "Rust in Peace",
         generos: ["Thrash"],
       },
+      {
+        slug: "beneath",
+        banda: "Testament",
+        album: "The Legacy",
+        generos: ["Thrash"],
+      },
+      {
+        slug: "darkness",
+        banda: "Kreator",
+        album: "Pleasure to Kill",
+        generos: ["Thrash"],
+      },
+      {
+        slug: "scream",
+        banda: "Death Angel",
+        album: "The Ultra-Violence",
+        generos: ["Thrash"],
+      },
     ];
     const topsEstiloA = {
       top_albuns: [
         "Slayer — Reign in Blood",
         "Anthrax — Among the Living",
+        "Nuclear Assault — Game Over",
+        "Overkill — The Years of Decay",
+        "Exodus — Bonded by Blood",
       ],
-      top_albuns_slug: ["reign", "among"],
+      top_albuns_slug: ["reign", "among", "peace", "eternal", "bonded"],
     };
     const topsEstiloB = {
       top_albuns: [
         "Metallica — Master of Puppets",
         "Megadeth — Rust in Peace",
+        "Testament — The Legacy",
+        "Kreator — Pleasure to Kill",
+        "Death Angel — The Ultra-Violence",
       ],
-      top_albuns_slug: ["master", "rust"],
+      top_albuns_slug: ["master", "rust", "beneath", "darkness", "scream"],
     };
 
     // 8 notas idênticas: o anel mostra as notas (e álbuns/bandas delas);
@@ -992,8 +1043,8 @@ describe("extremosCompatibilidade", () => {
     expect(estiloMaisNotas!.percentual).toBeLessThan(soNotas!.percentual);
     expect(estiloMaisNotas!.percentual).toBeGreaterThan(0);
 
-    // Top estilo + batalhas: zero banda/álbum/música no anel, % mesmo assim
-    // (C ≈ 0,15 + 0,2·6/8 = 0,3).
+    // Top 5 estilo + 6 batalhas: longe da fronteira
+    // (C = 0,3·5/7 + 0,2·6/8 ≈ 0,364). Zero banda/álbum/música no anel.
     const votosSeis = Array.from({ length: 6 }, (_, i) => `c${i}|x`);
     const estiloMaisBatalha = calcularCompatibilidade(
       perfil({ ...topsEstiloA, votos_batalha: votosSeis }),
@@ -1006,8 +1057,9 @@ describe("extremosCompatibilidade", () => {
     expect(estiloMaisBatalha?.notas_em_comum).toBe(0);
     expect(estiloMaisBatalha?.votos_batalha_em_comum).toBe(6);
     expect(estiloMaisBatalha?.tem_afinidade_top).toBe(true);
-    expect(estiloMaisBatalha?.confianca_global).toBeGreaterThanOrEqual(
-      MIN_CONFIANCA_GLOBAL
+    expect(estiloMaisBatalha?.confianca_global).toBeCloseTo(
+      0.3 * (5 / 7) + 0.2 * (6 / 8),
+      4
     );
     expect(estiloMaisBatalha?.evidencia_suficiente).toBe(true);
     expect(estadoExibicaoCompatibilidade(estiloMaisBatalha!)).toBe(
@@ -1015,6 +1067,27 @@ describe("extremosCompatibilidade", () => {
     );
     expect(estiloMaisBatalha!.percentual).toBeGreaterThan(0);
     expect(estiloMaisBatalha!.percentual).toBeLessThan(100);
+
+    // Fronteira exata C = 0,15 + 0,15 (Top n=2 + 6 batalhas): epsilon
+    // garante evidencia_suficiente mesmo se o float cair um ULP abaixo.
+    const fronteira = calcularCompatibilidade(
+      perfil({
+        top_albuns: topsEstiloA.top_albuns.slice(0, 2),
+        top_albuns_slug: topsEstiloA.top_albuns_slug.slice(0, 2),
+        votos_batalha: votosSeis,
+      }),
+      perfil({
+        top_albuns: topsEstiloB.top_albuns.slice(0, 2),
+        top_albuns_slug: topsEstiloB.top_albuns_slug.slice(0, 2),
+        votos_batalha: votosSeis,
+      }),
+      catalogoEstilo
+    );
+    expect(fronteira?.confianca_global).toBeCloseTo(0.3, 10);
+    expect(
+      (fronteira?.confianca_global ?? 0) + EPS_CONFIANCA
+    ).toBeGreaterThanOrEqual(MIN_CONFIANCA_GLOBAL);
+    expect(fronteira?.evidencia_suficiente).toBe(true);
   });
 
   it("separa top 5 mais e menos sem repetir pessoa", () => {

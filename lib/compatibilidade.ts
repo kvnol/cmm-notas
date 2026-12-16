@@ -57,7 +57,7 @@ export type Compatibilidade = {
  * Configuração calibrável do algoritmo — único lugar para pesos, k, pisos,
  * camadas do Top e cortes de nível. Calibração futura = editar estes valores.
  */
-export const COMPATIBILIDADE_VERSAO = "1.25.15";
+export const COMPATIBILIDADE_VERSAO = "1.25.16";
 
 export const PESOS_COMPATIBILIDADE = {
   notas: 0.5,
@@ -80,6 +80,13 @@ export const MIN_ITENS_TOP = 2;
  * nunca o S (concordância) de cada pilar.
  */
 export const MIN_CONFIANCA_GLOBAL = 0.3;
+/** Mesmo epsilon do arredondamento: C na fronteira 0,3 não falha por float. */
+export const EPS_CONFIANCA = 1e-9;
+
+/** Único ponto de comparação do limiar C — anel, extremos e logs usam o booleano. */
+export function atingeLimiarConfianca(C: number): boolean {
+  return C + EPS_CONFIANCA >= MIN_CONFIANCA_GLOBAL;
+}
 
 export const TETO_TOP5 = 5;
 
@@ -767,7 +774,7 @@ export function calcularCompatibilidade(
     votosB.length > 0;
 
   const C = confiancaGlobal(ativos);
-  const evidencia = ativos.length > 0 && C >= MIN_CONFIANCA_GLOBAL;
+  const evidencia = ativos.length > 0 && atingeLimiarConfianca(C);
 
   const temAfinidadeTop = topNoScore != null && topNoScore.score > 0;
 
