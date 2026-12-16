@@ -11,8 +11,7 @@ html {
 }
 
 body {
-  @apply bg-cmm-bg text-cmm-text font-sans antialiased;
-  min-height: 100dvh;
+  @apply flex min-h-dvh flex-col bg-cmm-bg text-cmm-text font-sans antialiased;
 }
 
 /* iOS Safari dá zoom no foco se o font-size do campo for < 16px */
