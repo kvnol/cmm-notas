@@ -143,19 +143,39 @@ export function NotaTopControl({
     router.refresh();
   }
 
+  const labelAcao = podeAvaliar
+    ? resumo.minha == null
+      ? "Dê uma nota para este top"
+      : "Alterar sua nota neste top"
+    : "Notas deste top";
+
+  const ariaResumo =
+    resumo.minha != null
+      ? `${labelAcao}. Média ${mediaTexto}. Sua nota ${resumo.minha.toFixed(1)}.`
+      : `${labelAcao}. Média ${mediaTexto}.`;
+
   return (
-    <div className="mt-auto pt-3">
-      <div className="border-t border-cmm-border pt-3">
+    <div className="mt-auto">
+      <div className="border-t border-cmm-border">
       <button
         type="button"
         onClick={abrir}
         aria-haspopup="dialog"
         aria-expanded={aberto}
-        className="flex w-full items-baseline justify-between gap-3 text-left transition hover:text-cmm-red"
-        aria-label={`Média ${mediaTexto} das notas deste top. Ver quem avaliou.`}
+        className="group flex w-full flex-col text-left transition hover:bg-cmm-bg/40"
+        aria-label={ariaResumo}
       >
-        <span className="text-xs text-cmm-muted">Média</span>
-        <span className="font-display text-xl text-cmm-red">{mediaTexto}</span>
+        <span className="flex w-full items-baseline justify-between gap-3 px-4 pt-3 pb-3">
+          <span className="text-xs text-cmm-muted group-hover:text-cmm-red">
+            {labelAcao}
+          </span>
+          <span className="font-display text-xl text-cmm-red">{mediaTexto}</span>
+        </span>
+        {resumo.minha != null ? (
+          <span className="block bg-cmm-red p-3 text-xs text-white">
+            Sua nota: {resumo.minha.toFixed(1)}
+          </span>
+        ) : null}
       </button>
 
       {aberto && (

@@ -80,44 +80,46 @@ function TopLista({
 }) {
   if (!itens.length) return null;
   return (
-    <section className="flex h-full flex-col rounded-lg border border-cmm-border bg-cmm-card p-4">
-      <h2 className="font-display text-xl tracking-wide">{titulo}</h2>
-      <ol className="mt-3 space-y-1.5">
-        {itens.map((item, i) => (
-          <li key={`${item.texto}-${i}`} className="flex gap-2 text-sm">
-            <span className="w-5 shrink-0 font-display text-cmm-muted">
-              {i + 1}
-            </span>
-            <span className="min-w-0">
-              {item.ligarArtista && item.artista && item.titulo ? (
-                <>
-                  <Link
-                    href={catalogHref({ banda: item.artista })}
-                    className={linkClass}
-                  >
-                    {item.artista}
-                  </Link>
-                  {" — "}
-                  {item.href ? (
-                    <Link href={item.href} className={linkClass}>
-                      {item.titulo}
+    <section className="flex h-full flex-col overflow-hidden rounded-lg border border-cmm-border bg-cmm-card">
+      <div className="flex flex-1 flex-col p-4 pb-0">
+        <h2 className="font-display text-xl tracking-wide">{titulo}</h2>
+        <ol className="mt-3 space-y-1.5">
+          {itens.map((item, i) => (
+            <li key={`${item.texto}-${i}`} className="flex gap-2 text-sm">
+              <span className="w-5 shrink-0 font-display text-cmm-muted">
+                {i + 1}
+              </span>
+              <span className="min-w-0">
+                {item.ligarArtista && item.artista && item.titulo ? (
+                  <>
+                    <Link
+                      href={catalogHref({ banda: item.artista })}
+                      className={linkClass}
+                    >
+                      {item.artista}
                     </Link>
-                  ) : (
-                    item.titulo
-                  )}
-                </>
-              ) : item.href ? (
-                <Link href={item.href} className={linkClass}>
-                  {item.texto}
-                </Link>
-              ) : (
-                item.texto
-              )}
-            </span>
-          </li>
-        ))}
-      </ol>
-      {notas?.mostrar && (
+                    {" — "}
+                    {item.href ? (
+                      <Link href={item.href} className={linkClass}>
+                        {item.titulo}
+                      </Link>
+                    ) : (
+                      item.titulo
+                    )}
+                  </>
+                ) : item.href ? (
+                  <Link href={item.href} className={linkClass}>
+                    {item.texto}
+                  </Link>
+                ) : (
+                  item.texto
+                )}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
+      {notas?.mostrar ? (
         <NotaTopControl
           key={`${notas.tipo}-${notas.resumo.minha ?? "nova"}-${notas.resumo.qtd}`}
           alvoId={notas.alvoId}
@@ -126,6 +128,8 @@ function TopLista({
           autenticado={notas.autenticado}
           podeAvaliar={notas.podeAvaliar}
         />
+      ) : (
+        <div className="pb-4" aria-hidden />
       )}
     </section>
   );
