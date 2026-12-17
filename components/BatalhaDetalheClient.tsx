@@ -187,7 +187,7 @@ function ConfrontoResumo({
             } ${venceu ? "bg-cmm-red/5" : ""}`}
           >
             <span
-              className={`truncate text-sm ${
+              className={`min-w-0 flex-1 break-words text-sm leading-snug line-clamp-2 ${
                 venceu
                   ? "font-medium text-cmm-text"
                   : "text-cmm-muted"
@@ -272,7 +272,7 @@ function ConfrontoCompactoVoto({
                 type="button"
                 onClick={() => onVerVotantes(item.id)}
                 title="Ver quem votou"
-                className="min-w-0 flex-1 truncate text-left text-sm hover:text-cmm-red"
+                className="min-w-0 flex-1 break-words text-left text-sm leading-snug line-clamp-2 hover:text-cmm-red"
               >
                 {titulo}{" "}
                 <span className="font-display text-cmm-red">
@@ -280,7 +280,7 @@ function ConfrontoCompactoVoto({
                 </span>
               </button>
             ) : (
-              <span className="min-w-0 flex-1 truncate text-sm">
+              <span className="min-w-0 flex-1 break-words text-sm leading-snug line-clamp-2">
                 {titulo}
               </span>
             )}
