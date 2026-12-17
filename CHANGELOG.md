@@ -8,6 +8,67 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.28] — 2026-12-16
+
+### Corrigido / medição (antes do checkpoint 30/12)
+
+- **Atribuição:** `localStorage` 14d (não GA4); `reco_random` / “Sortear um da lista” conta como exibição; GA `reco_exibida` 1×/álbum/sessão via `sessionStorage`. **Piso:** troca de aparelho e Safari ~7d sem uso podem apagar storage → meta de 13/01 lê como subcontagem.
+- Você vs. Podcast: concordância só `|Δ| ≤ 1`; exclui o que já está em discordam.
+- Reco: título **Bem avaliados pela galera**; botão **Sortear um da lista**; carrossel horizontal; galera no formato do catálogo (`0.0` + votos); previsão inteira em 8–15 notas; `faixa_notas` nos eventos (não contagem exata); **Desfazer** dismiss.
+
+## [1.25.27] — 2026-12-16
+
+### Adicionado
+
+- **Bem avaliados pela galera** (home, ≥8 notas): média suavizada (m=5), mín. 5 votos, diversidade, sorteio top 30, “Não quero” (`reco_sem_interesse`), previsão user+viés+podcast
+- Eventos GA4 `reco_*`; atribuição 14d; migration `reco_sem_interesse` (aplicada)
+
+
+### Alterado
+
+- Você vs. Podcast: resumo em **% de afinidade de notas com o podcast** (`P = 1 − MAE/10`); MAE só como detalhe; discórdias só com `|Δ| ≥ 1,5` (desempate por votos da galera)
+
+### Meta — lançamento da seção (relógio 4 semanas)
+
+- **Data de lançamento:** 2026-12-16 → leitura formal **13/01/2027** (4 semanas)
+- **Checkpoints:** **30/12/2026** (só saúde dos eventos GA4, sem veredito); **13/01/2027** (leitura formal; estender janela se menos de 15 `reco_clicada` ou tráfego de fim de ano baixo). Leitura de `reco_avaliada_14d` é **piso** (atribuição em localStorage — ver `[1.25.28]`).
+- **Episódios CMM no catálogo (mais recentes no lançamento):** #794, #793, #791, #789, #788
+- **Sanity Hit@10 (mín. 5 votos):** galera suavizada LOO — sem filtro 16,2% (242/1497); com mín. 5 → **23,0%** (238/1034). Filtro **não custa** precisão (pool menor, álbuns mais conhecidos). Ver `scripts/results/hit10-sanity-min-votos.json`. Diversidade na UI permanece.
+- Spec onboarding **0→8**: `docs/spec-onboarding-0-5.md` (barra única até 8; próximo disco após voto; “não conheço”; álbum inicial por popularidade; eventos `onboarding_5_notas` / `onboarding_8_notas` / `onboarding_top5_ok`; metas em contagens)
+
+## [1.25.26] — 2026-12-16
+
+### Adicionado
+
+- **Você vs. Podcast** (`/voce-vs-podcast`): afinidade (MAE), top 5 concordâncias e top 3 discórdias com direção (“você deu X, o podcast deu Y”); estado “faltam N notas” abaixo de 8; nav para logados; eventos `vs_podcast_vista` / `vs_podcast_album_click` (sem ID do padrinho)
+- Spec UI camada 1: `docs/spec-camada1-ui.md`
+
+## [1.25.25] — 2026-12-16
+
+### Adicionado
+
+- Avaliação offline: `scripts/leave-one-out-reco.ts` (+ JSON em `scripts/results/`) — LOO sem vazamento, baselines, Hit@10, Spearman, cobertura, bootstrap por usuário, experimento de gênero
+
+### Decisão
+
+- **Recomendação por vizinhança (camada 2) adiada.** Critério fixado antes da execução: MAE ≥5% abaixo do melhor baseline com IC (bootstrap por usuário), Hit@10 melhor e cobertura >70%. Resultado: MAE macro 3% pior (IC [−0,10; −0,002]); Hit@10 e cobertura passaram. Lançada só a camada 1 (galera + podcast + viés). Reavaliar com o mesmo critério quando o total de votos dobrar (~3.900) ou houver ≥15 usuários na faixa de 16 a 40 notas. Só em 40+ notas a c2 ganhou em MAE (0,74 contra 0,77). Não usar configs escolhidas pós-hoc (ex.: score² sem centrar) para reabrir a decisão.
+- **Gênero na camada 1: não entra.** Experimento único (`média por gênero + viés + podcast`) vs melhor baseline: melhoria ~1% com IC incluindo zero. Manter `user + viés + podcast` sem média por gênero.
+
+### Meta do produto (fixada antes da UI — camada 1)
+
+- **Quem conta:** padrinhos com ≥8 notas que viram a seção “Bem avaliados que você ainda não ouviu” ≥1 vez (~31 pessoas).
+- **Faixas em 4 semanas** (padrinhos distintos com ≥1 `reco_avaliada_14d`):
+  - **≥10:** sucesso.
+  - **3 a 9:** manter e **reavaliar em 8 semanas**, olhando também a taxa clique→nota (quando válida).
+  - **menos de 3 avaliações** vindas da seção: desligar ou rever a UI.
+- **Taxa clique→nota:** meta ≥**1/3** (`reco_clicada` → `reco_avaliada_14d`), mas **só concluir com ≥15 `reco_clicada`**. Abaixo disso, reporte contagens sem veredito.
+- **Contrafactual (indício):** notas/semana por padrinho ativo nas 4 semanas antes vs 4 depois — sem grupo de controle.
+- **Contexto nos eventos:** `posicao`, `origem` (`galera` \| `random`), `tem_nota_podcast`; `reco_exibida` só no viewport (1×/álbum/sessão); `reco_avaliada_14d` se o álbum foi exibido ao padrinho nos 14d (mesmo voto pelo catálogo), com flag se houve clique na reco. **Sem ID/nome do padrinho** nos eventos.
+- **Funil GA4:** `reco_exibida` → `reco_clicada` → `reco_avaliada_14d` (+ `vs_podcast_vista` / `vs_podcast_album_click`).
+- **Sazonalidade:** registrar data de lançamento e episódios CMM publicados na janela. Fim de ano (dez/jan) tende a menos tráfego — se cair muito, **estender a janela** antes de concluir falha.
+- **Ordem de construção:** (1) Você vs. Podcast → (2) bem avaliados + Random top 30 + eventos → (3) onboarding 0→8 em paralelo.
+- Spec: `docs/spec-camada1-ui.md`.
+
 ## [1.25.24] — 2026-12-16
 
 ### Corrigido
