@@ -8,6 +8,12 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.34] — 2026-12-17
+
+### Alterado
+
+- Batalhas: o card/linha inteira do item vota (não só a seta); contagem continua abrindo “quem votou”.
+
 ## [1.25.33] — 2026-12-17
 
 ### Corrigido

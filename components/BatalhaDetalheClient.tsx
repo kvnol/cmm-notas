@@ -96,12 +96,31 @@ function ItemCard({
   const selecionado = confronto.meu_voto_item_id === item.id;
   return (
     <div
-      className={`flex flex-1 flex-col gap-2 rounded-lg border p-3 ${
+      role={podeVotar ? "button" : undefined}
+      tabIndex={podeVotar ? 0 : undefined}
+      aria-pressed={podeVotar ? selecionado : undefined}
+      aria-label={podeVotar ? `Votar em ${item.titulo}` : undefined}
+      onClick={podeVotar ? () => onVotar(item.id) : undefined}
+      onKeyDown={
+        podeVotar
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onVotar(item.id);
+              }
+            }
+          : undefined
+      }
+      className={`flex flex-1 flex-col gap-2 rounded-lg border p-3 transition ${
         vencedor
           ? "border-cmm-red bg-cmm-red/10"
           : selecionado
             ? "border-cmm-red/60 bg-cmm-card"
             : "border-cmm-border bg-cmm-card"
+      } ${
+        podeVotar
+          ? "cursor-pointer hover:border-cmm-red/70"
+          : "cursor-default"
       }`}
     >
       {item.imagem_url ? (
@@ -120,22 +139,21 @@ function ItemCard({
         {item.titulo}
       </p>
       <div className="mt-auto flex items-center justify-between gap-2">
-        <button
-          type="button"
-          disabled={!podeVotar}
-          onClick={() => onVotar(item.id)}
-          aria-pressed={selecionado}
-          aria-label={`Votar em ${item.titulo}`}
+        <span
+          aria-hidden
           className={`text-lg leading-none transition ${
-            selecionado ? "text-cmm-red" : "text-cmm-muted hover:text-cmm-red"
-          } disabled:cursor-default disabled:opacity-40`}
+            selecionado ? "text-cmm-red" : "text-cmm-muted"
+          } ${!podeVotar ? "opacity-40" : ""}`}
         >
           ▲
-        </button>
+        </span>
         {revelarVotos ? (
           <button
             type="button"
-            onClick={() => onVerVotantes(item.id)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onVerVotantes(item.id);
+            }}
             className="min-w-[2rem] font-display text-lg text-cmm-text hover:text-cmm-red"
             title="Ver quem votou"
             aria-label={`${item.votos} votos — ver nomes`}
@@ -243,7 +261,7 @@ function ConfrontoCompactoVoto({
         return (
           <div
             key={item.id}
-            className={`flex min-w-0 flex-1 items-center gap-2 px-2.5 py-2 ${
+            className={`flex min-w-0 flex-1 items-center gap-1 ${
               idx > 0 ? "border-l border-cmm-border" : ""
             } ${
               venceu
@@ -259,31 +277,33 @@ function ConfrontoCompactoVoto({
               onClick={() => onVotar(item.id)}
               aria-pressed={selecionado}
               aria-label={`Votar em ${item.titulo}`}
-              className={`shrink-0 text-sm leading-none transition ${
-                selecionado
-                  ? "text-cmm-red"
-                  : "text-cmm-muted hover:text-cmm-red"
-              } disabled:cursor-default disabled:opacity-40`}
+              className={`flex min-w-0 flex-1 items-center gap-2 px-2.5 py-2 text-left transition ${
+                podeVotar ? "hover:bg-cmm-bg" : "cursor-default opacity-60"
+              }`}
             >
-              ▲
+              <span
+                aria-hidden
+                className={`shrink-0 text-sm leading-none ${
+                  selecionado ? "text-cmm-red" : "text-cmm-muted"
+                }`}
+              >
+                ▲
+              </span>
+              <span className="min-w-0 flex-1 break-words text-sm leading-snug line-clamp-2">
+                {titulo}
+              </span>
             </button>
             {revelarVotos ? (
               <button
                 type="button"
                 onClick={() => onVerVotantes(item.id)}
                 title="Ver quem votou"
-                className="min-w-0 flex-1 break-words text-left text-sm leading-snug line-clamp-2 hover:text-cmm-red"
+                aria-label={`${item.votos} votos — ver nomes`}
+                className="shrink-0 px-2 py-2 font-display text-sm text-cmm-red hover:text-cmm-text"
               >
-                {titulo}{" "}
-                <span className="font-display text-cmm-red">
-                  ({item.votos})
-                </span>
+                ({item.votos})
               </button>
-            ) : (
-              <span className="min-w-0 flex-1 break-words text-sm leading-snug line-clamp-2">
-                {titulo}
-              </span>
-            )}
+            ) : null}
           </div>
         );
       })}
