@@ -435,18 +435,44 @@ export async function carregarPerfilPublico(
 
   if (!padrinho.ativo) return null;
 
-  const { data: votosRaw } = await supabase
-    .from("votos")
-    .select("nota, atualizado_em, albuns(slug, banda, album, capa_url, ativo)")
-    .eq("padrinho_id", id)
-    .order("atualizado_em", { ascending: false });
+  // Pagina: PostgREST limita ~1000 linhas por request; power users não podem
+  // truncar notas e distorcer compatibilidade / perfil.
+  const votosRaw: {
+    nota: number | string;
+    atualizado_em: string;
+    albuns: AlbumJoin | AlbumJoin[] | null;
+  }[] = [];
+  {
+    let from = 0;
+    const pageSize = 1000;
+    for (;;) {
+      const { data, error } = await supabase
+        .from("votos")
+        .select(
+          "nota, atualizado_em, albuns(slug, banda, album, capa_url, ativo)"
+        )
+        .eq("padrinho_id", id)
+        .order("atualizado_em", { ascending: false })
+        .range(from, from + pageSize - 1);
+      if (error || !data?.length) break;
+      for (const v of data) {
+        votosRaw.push({
+          nota: v.nota,
+          atualizado_em: v.atualizado_em,
+          albuns: v.albuns as AlbumJoin | AlbumJoin[] | null,
+        });
+      }
+      if (data.length < pageSize) break;
+      from += pageSize;
+    }
+  }
 
-  const albuns = (votosRaw ?? [])
+  const albuns = votosRaw
     .map((v) =>
       mapAlbumNota({
         nota: v.nota,
         atualizado_em: v.atualizado_em,
-        albuns: v.albuns as AlbumJoin | AlbumJoin[] | null,
+        albuns: v.albuns,
       })
     )
     .filter((a): a is AlbumNotaPadrinho => a != null);
