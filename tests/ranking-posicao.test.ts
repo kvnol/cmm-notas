@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatarLegendaPosicoes,
+  hrefNotificacaoRanking,
   ordenarAlbunsPorMediaDesc,
   posicaoNoRecorteLocal,
   type PosicaoRankingItem,
@@ -41,5 +42,18 @@ describe("ranking-posicao", () => {
       "12º no geral · 3º em 1986 · 5º em Thrash"
     );
     expect(formatarLegendaPosicoes([])).toBeNull();
+  });
+
+  it("monta deep-link da notificação de ranking", () => {
+    expect(
+      hrefNotificacaoRanking({
+        slug: "slayer-reign-in-blood",
+        chave: "ano:1986",
+        antes: 4,
+        depois: 2,
+      })
+    ).toBe(
+      "/album/slayer-reign-in-blood?rk=ano%3A1986&rk_de=4&rk_para=2"
+    );
   });
 });

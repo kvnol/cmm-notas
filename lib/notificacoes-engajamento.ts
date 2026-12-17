@@ -16,7 +16,10 @@ import {
   perfilHref,
   type AlbumCatalogoRef,
 } from "@/lib/padrinhos-perfil-shared";
-import { calcularPosicoesRankingAlbum } from "@/lib/ranking-posicao";
+import {
+  calcularPosicoesRankingAlbum,
+  hrefNotificacaoRanking,
+} from "@/lib/ranking-posicao";
 import { getSupabase } from "@/lib/supabase";
 
 export function textoBatalhaNova(titulo: string): string {
@@ -435,7 +438,12 @@ export async function notificarRankingSeMudou(opts: {
           atorNome: "Padrinhos CMM",
           tipo: "ranking_movimento",
           texto: textoRanking(opts.rotulo, r.rotulo, antes, r.posicao),
-          href: "/ranking",
+          href: hrefNotificacaoRanking({
+            slug: opts.slug,
+            chave: r.chave,
+            antes,
+            depois: r.posicao,
+          }),
           recursoId: `${opts.albumId}:${r.chave}`,
           horas: 24,
         });

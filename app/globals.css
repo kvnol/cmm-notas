@@ -47,3 +47,49 @@ textarea {
   white-space: nowrap;
   border-width: 0;
 }
+
+/* Highlight de movimento no ranking (deep-link da notificação) */
+@keyframes ranking-subiu {
+  0% {
+    transform: translateY(0.55em);
+    opacity: 0.55;
+  }
+  55% {
+    transform: translateY(-0.12em);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes ranking-desceu {
+  0% {
+    transform: translateY(-0.55em);
+    opacity: 0.55;
+  }
+  55% {
+    transform: translateY(0.12em);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+.ranking-hl {
+  font-weight: 600;
+  box-shadow: 0 0 0 1px currentColor;
+}
+
+.ranking-hl-subiu {
+  color: #4ade80;
+  background: rgba(74, 222, 128, 0.14);
+  animation: ranking-subiu 0.75s ease-out;
+}
+
+.ranking-hl-desceu {
+  color: #fb923c;
+  background: rgba(251, 146, 60, 0.16);
+  animation: ranking-desceu 0.75s ease-out;
+}

@@ -8,6 +8,12 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.39] — 2026-12-17
+
+### Alterado
+
+- Notificação de ranking: link vai para a **página do álbum** com highlight no recorte que mudou (animação subir/descer + cor ~3,5s).
+
 ## [1.25.38] — 2026-12-17
 
 ### Alterado

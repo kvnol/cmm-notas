@@ -34,7 +34,14 @@ export const dynamic = "force-dynamic";
 
 type PageProps = {
   params: { slug: string };
-  searchParams: { de?: string; onboarding?: string };
+  searchParams: {
+    de?: string;
+    onboarding?: string;
+    /** Deep-link notificação ranking: chave do recorte (geral | ano:… | genero:…). */
+    rk?: string;
+    rk_de?: string;
+    rk_para?: string;
+  };
 };
 
 async function tituloAlbum(
@@ -167,6 +174,15 @@ export default async function AlbumPage({ params, searchParams }: PageProps) {
   const tab = pageTitle(`${album.banda} — ${album.album}`);
   const voltarHref = catalogVoltarHref(searchParams.de);
   const modoOnboarding = searchParams.onboarding === "1" && Boolean(session);
+  const rkDe = Number(searchParams.rk_de);
+  const rkPara = Number(searchParams.rk_para);
+  const rankingHighlight =
+    searchParams.rk &&
+    Number.isFinite(rkDe) &&
+    Number.isFinite(rkPara) &&
+    rkDe !== rkPara
+      ? { chave: searchParams.rk, de: rkDe, para: rkPara }
+      : null;
 
   return (
     <>
@@ -193,7 +209,10 @@ export default async function AlbumPage({ params, searchParams }: PageProps) {
               priority
               className="rounded-lg border border-cmm-border"
             />
-            <AlbumRankingLegenda posicoes={album.posicoes_ranking} />
+            <AlbumRankingLegenda
+              posicoes={album.posicoes_ranking}
+              highlight={rankingHighlight}
+            />
           </div>
 
           <div className="space-y-6">

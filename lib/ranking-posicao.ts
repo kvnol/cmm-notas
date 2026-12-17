@@ -124,17 +124,34 @@ export async function calcularPosicoesRankingAlbum(opts: {
   return out;
 }
 
+/** Um recorte: "12º no geral" / "3º em 1986". */
+export function formatarPosicaoRankingItem(
+  i: Pick<PosicaoRankingItem, "rotulo" | "posicao">
+): string {
+  if (i.rotulo === "geral") return `${i.posicao}º no geral`;
+  const em = i.rotulo.replace(/^de\s+/, "em ");
+  return `${i.posicao}º ${em}`;
+}
+
 /** Legenda compacta: "12º no geral · 3º em 1986". */
 export function formatarLegendaPosicoes(
   itens: PosicaoRankingItem[]
 ): string | null {
   if (!itens.length) return null;
-  return itens
-    .map((i) => {
-      if (i.rotulo === "geral") return `${i.posicao}º no geral`;
-      // "de 1986" → "em 1986"; "de Thrash" → "em Thrash"
-      const em = i.rotulo.replace(/^de\s+/, "em ");
-      return `${i.posicao}º ${em}`;
-    })
-    .join(" · ");
+  return itens.map(formatarPosicaoRankingItem).join(" · ");
+}
+
+/** Deep-link da notificação de movimento → álbum com highlight. */
+export function hrefNotificacaoRanking(opts: {
+  slug: string;
+  chave: string;
+  antes: number;
+  depois: number;
+}): string {
+  const q = new URLSearchParams({
+    rk: opts.chave,
+    rk_de: String(opts.antes),
+    rk_para: String(opts.depois),
+  });
+  return `/album/${encodeURIComponent(opts.slug)}?${q.toString()}`;
 }
