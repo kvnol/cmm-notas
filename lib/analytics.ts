@@ -215,3 +215,103 @@ export function trackOfflineQueued(label: string) {
 export function trackOfflineSynced(publicados: number) {
   trackEvent("offline_synced", { value: publicados });
 }
+
+/* ——— Você vs. Podcast / recomendações (sem ID do padrinho) ——— */
+
+export function trackVsPodcastVista(opts: {
+  n_notas: number;
+  estado: "completo" | "poucos" | "deslogado";
+}) {
+  trackEvent("vs_podcast_vista", {
+    n_notas: opts.n_notas,
+    estado: opts.estado,
+  });
+}
+
+export function trackVsPodcastAlbumClick(opts: {
+  slug: string;
+  bloco: "concordam" | "discordam";
+  delta: number;
+}) {
+  trackEvent("vs_podcast_album_click", {
+    item_id: opts.slug,
+    bloco: opts.bloco,
+    delta: opts.delta,
+  });
+}
+
+export function trackRecoExibida(opts: {
+  slug: string;
+  posicao: number;
+  origem: "galera" | "random";
+  tem_nota_podcast: boolean;
+  /** Faixa 8-15 | 16-40 | 40+ (evita reidentificar por contagem exata). */
+  faixa_notas: "8-15" | "16-40" | "40+" | "0-7";
+}) {
+  trackEvent("reco_exibida", {
+    item_id: opts.slug,
+    posicao: opts.posicao,
+    origem: opts.origem,
+    tem_nota_podcast: opts.tem_nota_podcast,
+    faixa_notas: opts.faixa_notas,
+  });
+}
+
+export function trackRecoClicada(opts: {
+  slug: string;
+  posicao: number;
+  origem: "galera" | "random";
+  tem_nota_podcast: boolean;
+  faixa_notas: "8-15" | "16-40" | "40+" | "0-7";
+}) {
+  trackEvent("reco_clicada", {
+    item_id: opts.slug,
+    posicao: opts.posicao,
+    origem: opts.origem,
+    tem_nota_podcast: opts.tem_nota_podcast,
+    faixa_notas: opts.faixa_notas,
+  });
+}
+
+export function trackRecoRandom(opts: { slug: string; posicao: number }) {
+  trackEvent("reco_random", {
+    item_id: opts.slug,
+    posicao: opts.posicao,
+  });
+}
+
+export function trackRecoDismiss(opts: {
+  slug: string;
+  posicao: number;
+  motivo: "ja_ouvi" | "nao_curto_estilo" | "outro" | "nenhum";
+}) {
+  trackEvent("reco_dismiss", {
+    item_id: opts.slug,
+    posicao: opts.posicao,
+    motivo: opts.motivo,
+  });
+}
+
+export function trackRecoAvaliada14d(opts: {
+  slug: string;
+  posicao: number;
+  /** Origem da *exibição* na seção (galera | random). */
+  origem: "galera" | "random";
+  tem_nota_podcast: boolean;
+  nota: number;
+  dias_desde_exibicao: number;
+  via_clique_reco: boolean;
+  /** De onde o padrinho salvou a nota: seção (clique) vs catálogo/álbum direto. */
+  via_voto: "reco" | "catalogo";
+}) {
+  trackEvent("reco_avaliada_14d", {
+    item_id: opts.slug,
+    posicao: opts.posicao,
+    origem: opts.origem,
+    tem_nota_podcast: opts.tem_nota_podcast,
+    nota: opts.nota,
+    dias_desde_exibicao: opts.dias_desde_exibicao,
+    via_clique_reco: opts.via_clique_reco,
+    via_voto: opts.via_voto,
+  });
+}

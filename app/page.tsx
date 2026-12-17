@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { BemAvaliadosSection } from "@/components/BemAvaliadosSection";
 import { CatalogClient } from "@/components/CatalogClient";
 import { Header } from "@/components/Header";
 import { CatalogPageSkeleton } from "@/components/Skeleton";
@@ -79,6 +80,7 @@ export default async function HomePage() {
         }
       />
       <UltimosPadrinhos itens={ultimos} />
+      <BemAvaliadosSection autenticado={Boolean(session)} />
       <main>
         <Suspense fallback={<CatalogPageSkeleton />}>
           <CatalogClient

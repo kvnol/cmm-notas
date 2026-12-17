@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { trackVote } from "@/lib/analytics";
+import { trackRecoAvaliada14d, trackVote } from "@/lib/analytics";
+import { consumirAtribuicaoReco } from "@/lib/reco-attribution";
 import { mutacaoPadrinho, pedirBackgroundSync } from "@/lib/offline-fila";
 import { useAuthModal } from "./AuthProvider";
 import { useToast } from "./Toast";
@@ -48,6 +49,23 @@ export function VoteControl({ slug, autenticado, notaInicial }: Props) {
     }
     const acao = anterior == null ? "salvar" : "atualizar";
     trackVote({ slug, nota, acao, offline: r.offline });
+    if (acao === "salvar" || acao === "atualizar") {
+      const atr = consumirAtribuicaoReco(slug);
+      if (atr) {
+        const viaClique = Boolean(atr.via_clique);
+        trackRecoAvaliada14d({
+          slug,
+          posicao: atr.posicao,
+          origem: atr.origem,
+          tem_nota_podcast: atr.tem_nota_podcast,
+          nota,
+          dias_desde_exibicao: atr.dias_desde_exibicao,
+          via_clique_reco: viaClique,
+          // Voto pelo catálogo/página do álbum sem clique na seção → catalogo
+          via_voto: viaClique ? "reco" : "catalogo",
+        });
+      }
+    }
     if (r.offline) {
       setPendente(true);
       void pedirBackgroundSync();
