@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  abaNotificacao,
   colunaNotificacoesAusente,
   idsComNotaMaior,
   textoCurtidaComentario,
@@ -111,6 +112,17 @@ describe("textos de notificação", () => {
         "eu"
       )
     ).toEqual(["a", "c"]);
+  });
+});
+
+describe("abaNotificacao", () => {
+  it("separa importante e geral", () => {
+    expect(abaNotificacao("novo_seguidor")).toBe("importante");
+    expect(abaNotificacao("batalha_rodada")).toBe("importante");
+    expect(abaNotificacao("comentario_resposta")).toBe("importante");
+    expect(abaNotificacao("ranking_movimento")).toBe("geral");
+    expect(abaNotificacao("novo_album")).toBe("geral");
+    expect(abaNotificacao("novo_padrinho")).toBe("geral");
   });
 });
 

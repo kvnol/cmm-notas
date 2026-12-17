@@ -8,6 +8,12 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.35] — 2026-12-17
+
+### Alterado
+
+- Notificações: abas **Importante** (seguidores, mensagens, batalhas, notas) e **Geral** (ranking, novo álbum/padrinho); badge por aba; “marcar todas” só a aba atual.
+
 ## [1.25.34] — 2026-12-17
 
 ### Alterado

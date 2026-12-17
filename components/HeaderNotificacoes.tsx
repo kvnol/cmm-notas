@@ -10,7 +10,12 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import type { Notificacao, TipoNotificacao } from "@/lib/notificacoes";
+import {
+  abaNotificacao,
+  type AbaNotificacao,
+  type Notificacao,
+  type TipoNotificacao,
+} from "@/lib/notificacoes";
 
 const MQ_COMPACTA = "(max-width: 559px)";
 
@@ -166,8 +171,19 @@ function PainelNotificacoes({
   naoLidas: number;
   compacta: boolean;
   onFechar: () => void;
-  onMarcar: (id?: string, todas?: boolean) => void;
+  onMarcar: (opts: { id?: string; ids?: string[]; todas?: boolean }) => void;
 }) {
+  const [aba, setAba] = useState<AbaNotificacao>("importante");
+
+  const importantes = itens.filter(
+    (n) => abaNotificacao(n.tipo) === "importante"
+  );
+  const gerais = itens.filter((n) => abaNotificacao(n.tipo) === "geral");
+  const visiveis = aba === "importante" ? importantes : gerais;
+  const idsNaoLidasAba = visiveis.filter((n) => !n.lida).map((n) => n.id);
+  const naoLidasImportante = importantes.filter((n) => !n.lida).length;
+  const naoLidasGeral = gerais.filter((n) => !n.lida).length;
+
   return (
     <div
       className={
@@ -186,10 +202,10 @@ function PainelNotificacoes({
       >
         <p className="text-sm font-medium">Notificações</p>
         <div className="flex items-center gap-3">
-          {naoLidas > 0 && (
+          {idsNaoLidasAba.length > 0 && (
             <button
               type="button"
-              onClick={() => onMarcar(undefined, true)}
+              onClick={() => onMarcar({ ids: idsNaoLidasAba })}
               className="text-xs text-cmm-muted hover:text-cmm-red"
             >
               Marcar todas como lidas
@@ -207,21 +223,67 @@ function PainelNotificacoes({
           )}
         </div>
       </div>
-      {itens.length === 0 ? (
+
+      <div
+        className={`flex shrink-0 gap-1 border-b border-cmm-border ${
+          compacta ? "px-4 pt-2" : "px-3 pt-2"
+        }`}
+        role="tablist"
+        aria-label="Tipo de notificação"
+      >
+        {(
+          [
+            {
+              id: "importante" as const,
+              label: "Importante",
+              count: naoLidasImportante,
+            },
+            { id: "geral" as const, label: "Geral", count: naoLidasGeral },
+          ] as const
+        ).map((t) => {
+          const ativa = aba === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={ativa}
+              onClick={() => setAba(t.id)}
+              className={`relative -mb-px border-b-2 px-2.5 pb-2 text-sm transition ${
+                ativa
+                  ? "border-cmm-red text-cmm-text"
+                  : "border-transparent text-cmm-muted hover:text-cmm-text"
+              }`}
+            >
+              {t.label}
+              {t.count > 0 ? (
+                <span className="ml-1.5 inline-flex min-w-[1.1rem] justify-center rounded-full bg-cmm-red px-1 text-[10px] font-medium leading-4 text-white">
+                  {t.count > 9 ? "9+" : t.count}
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+
+      {visiveis.length === 0 ? (
         <p
           className={`px-3 py-6 text-center text-sm text-cmm-muted ${
             compacta ? "flex-1 px-4" : ""
           }`}
         >
-          Nada por aqui ainda.
+          {aba === "importante"
+            ? "Nenhuma notificação importante."
+            : "Nada no geral ainda."}
         </p>
       ) : (
         <ul
           className={`overflow-y-auto overscroll-contain ${
             compacta ? "min-h-0 flex-1" : "max-h-80"
           }`}
+          role="tabpanel"
         >
-          {itens.map((n) => (
+          {visiveis.map((n) => (
             <li
               key={n.id}
               className={n.lida ? "" : "bg-cmm-red/10"}
@@ -230,7 +292,7 @@ function PainelNotificacoes({
                 href={n.href}
                 onClick={() => {
                   onFechar();
-                  if (!n.lida) onMarcar(n.id);
+                  if (!n.lida) onMarcar({ id: n.id });
                 }}
                 className={`flex gap-2.5 text-sm transition ${
                   n.lida
@@ -262,6 +324,8 @@ function PainelNotificacoes({
           ))}
         </ul>
       )}
+      {/* naoLidas total ainda alimenta o badge do sino */}
+      <span className="sr-only">{naoLidas} não lidas no total</span>
     </div>
   );
 }
@@ -342,12 +406,21 @@ export function HeaderNotificacoes() {
     };
   }, [aberto, compacta]);
 
-  async function marcar(id?: string, todas = false) {
+  async function marcar(opts: {
+    id?: string;
+    ids?: string[];
+    todas?: boolean;
+  }) {
     try {
+      const body = opts.todas
+        ? { todas: true }
+        : opts.ids?.length
+          ? { ids: opts.ids }
+          : { id: opts.id };
       await fetch("/api/me/notificacoes", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(todas ? { todas: true } : { id }),
+        body: JSON.stringify(body),
       });
       await carregar();
     } catch {
@@ -364,7 +437,7 @@ export function HeaderNotificacoes() {
       naoLidas={naoLidas}
       compacta={compacta}
       onFechar={() => setAberto(false)}
-      onMarcar={(id, todas) => void marcar(id, todas)}
+      onMarcar={(opts) => void marcar(opts)}
     />
   );
 

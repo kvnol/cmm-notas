@@ -23,6 +23,25 @@ export const TIPOS_NOTIFICACAO = [
 
 export type TipoNotificacao = (typeof TIPOS_NOTIFICACAO)[number];
 
+/** Aba do painel: direta/pessoal vs ambient/broadcast. */
+export type AbaNotificacao = "importante" | "geral";
+
+/**
+ * Importante = alguém te falou / te seguiu / batalha / nota no seu top.
+ * Geral = ranking, catálogo e comunidade em massa.
+ */
+export const TIPOS_NOTIFICACAO_GERAL = [
+  "ranking_movimento",
+  "novo_padrinho",
+  "novo_album",
+] as const satisfies readonly TipoNotificacao[];
+
+const TIPOS_GERAL = new Set<string>(TIPOS_NOTIFICACAO_GERAL);
+
+export function abaNotificacao(tipo: TipoNotificacao): AbaNotificacao {
+  return TIPOS_GERAL.has(tipo) ? "geral" : "importante";
+}
+
 export type Notificacao = {
   id: string;
   tipo: TipoNotificacao;
