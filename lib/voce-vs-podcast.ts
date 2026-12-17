@@ -156,15 +156,20 @@ export async function carregarComparacaoVsPodcast(
   let from = 0;
   const pageSize = 1000;
 
+  // qtd_votos vive em albuns_com_stats, não em albuns — não pedir no embed.
   for (;;) {
     const { data, error } = await supabase
       .from("votos")
       .select(
-        "nota, albuns(slug, banda, album, capa_url, ativo, nota_podcast, qtd_votos)"
+        "nota, albuns(slug, banda, album, capa_url, ativo, nota_podcast)"
       )
       .eq("padrinho_id", padrinhoId)
       .range(from, from + pageSize - 1);
-    if (error || !data?.length) break;
+    if (error) {
+      console.error("[voce-vs-podcast] votos", error.message);
+      break;
+    }
+    if (!data?.length) break;
 
     for (const row of data) {
       const al = asAlbum(
@@ -183,12 +188,32 @@ export async function carregarComparacaoVsPodcast(
         nota_user: notaUser,
         nota_podcast: notaPod,
         delta: notaUser - notaPod,
-        qtd_votos: num(al.qtd_votos) ?? 0,
+        qtd_votos: 0,
       });
     }
 
     if (data.length < pageSize) break;
     from += pageSize;
+  }
+
+  // Desempate por popularidade: qtd_votos da view de stats.
+  if (itens.length) {
+    const qtdPorSlug = new Map<string, number>();
+    const slugs = [...new Set(itens.map((i) => i.slug))];
+    for (let i = 0; i < slugs.length; i += 200) {
+      const fatia = slugs.slice(i, i + 200);
+      const { data, error } = await supabase
+        .from("albuns_com_stats")
+        .select("slug, qtd_votos")
+        .in("slug", fatia);
+      if (error || !data) continue;
+      for (const row of data) {
+        qtdPorSlug.set(String(row.slug), num(row.qtd_votos) ?? 0);
+      }
+    }
+    for (const item of itens) {
+      item.qtd_votos = qtdPorSlug.get(item.slug) ?? 0;
+    }
   }
 
   return montarComparacaoVsPodcast(itens, nNotas);

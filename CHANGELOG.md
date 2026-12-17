@@ -8,6 +8,12 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.30] — 2026-12-17
+
+### Corrigido
+
+- Você vs. Podcast: loader não falhava mais em silêncio pedindo `qtd_votos` em `albuns` (coluna só existe em `albuns_com_stats`) — quem tinha dezenas de notas via “faltam 8”. Limiar continua **8**, não 100.
+
 ## [1.25.29] — 2026-12-16
 
 ### Adicionado
