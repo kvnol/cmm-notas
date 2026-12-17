@@ -16,6 +16,7 @@ import {
   perfilHref,
   type AlbumCatalogoRef,
 } from "@/lib/padrinhos-perfil-shared";
+import { calcularPosicoesRankingAlbum } from "@/lib/ranking-posicao";
 import { getSupabase } from "@/lib/supabase";
 
 export function textoBatalhaNova(titulo: string): string {
@@ -385,53 +386,6 @@ function colunaRankingAusente(err: { message?: string; code?: string } | null) {
   return /ranking_posicoes/i.test(m) || err?.code === "42P01";
 }
 
-const MIN_VOTOS_RANKING_GERAL = 5;
-
-function ordenarPorMediaDesc(
-  rows: { id: string; media_padrinhos?: number | string | null }[]
-): typeof rows {
-  return [...rows].sort((a, b) => {
-    const da = Number(a.media_padrinhos ?? 0);
-    const db = Number(b.media_padrinhos ?? 0);
-    return db - da;
-  });
-}
-
-async function posicaoNoRecorte(
-  recorteCampo: "ano" | "genero" | "geral",
-  valor: string | number | null,
-  albumId: string
-): Promise<number | null> {
-  const supabase = getSupabase();
-  let query = supabase
-    .from("albuns_com_stats")
-    .select("id, media_padrinhos, qtd_votos")
-    .eq("ativo", true)
-    .not("media_padrinhos", "is", null);
-  if (recorteCampo === "ano") {
-    query = query.eq("ano", valor);
-  } else if (recorteCampo === "genero") {
-    query = query.contains("generos", [String(valor)]);
-  } else {
-    query = query.gte("qtd_votos", MIN_VOTOS_RANKING_GERAL);
-  }
-  let { data, error } = await query;
-  if (error && recorteCampo === "genero") {
-    const fallback = await supabase
-      .from("albuns_com_stats")
-      .select("id, media_padrinhos, qtd_votos")
-      .eq("ativo", true)
-      .not("media_padrinhos", "is", null)
-      .eq("genero", valor);
-    data = fallback.data;
-    error = fallback.error;
-  }
-  if (error || !data?.length) return null;
-  const ordenados = ordenarPorMediaDesc(data);
-  const idx = ordenados.findIndex((a) => a.id === albumId);
-  return idx < 0 ? null : idx + 1;
-}
-
 export async function notificarRankingSeMudou(opts: {
   albumId: string;
   slug: string;
@@ -441,27 +395,11 @@ export async function notificarRankingSeMudou(opts: {
   autorId: string;
 }): Promise<void> {
   try {
-    const recortes: { chave: string; rotulo: string; pos: number | null }[] =
-      [];
-    recortes.push({
-      chave: "geral",
-      rotulo: "geral",
-      pos: await posicaoNoRecorte("geral", null, opts.albumId),
+    const recortes = await calcularPosicoesRankingAlbum({
+      albumId: opts.albumId,
+      ano: opts.ano,
+      genero: opts.genero,
     });
-    if (opts.ano) {
-      recortes.push({
-        chave: `ano:${opts.ano}`,
-        rotulo: `de ${opts.ano}`,
-        pos: await posicaoNoRecorte("ano", opts.ano, opts.albumId),
-      });
-    }
-    if (opts.genero?.trim()) {
-      recortes.push({
-        chave: `genero:${opts.genero.trim()}`,
-        rotulo: `de ${opts.genero.trim()}`,
-        pos: await posicaoNoRecorte("genero", opts.genero.trim(), opts.albumId),
-      });
-    }
 
     const supabase = getSupabase();
     const { data: votantes } = await supabase
@@ -472,7 +410,6 @@ export async function notificarRankingSeMudou(opts: {
       .limit(80);
 
     for (const r of recortes) {
-      if (r.pos == null) continue;
       const atual = await supabase
         .from("ranking_posicoes")
         .select("posicao")
@@ -485,19 +422,19 @@ export async function notificarRankingSeMudou(opts: {
         {
           recorte: r.chave,
           album_id: opts.albumId,
-          posicao: r.pos,
+          posicao: r.posicao,
           atualizado_em: new Date().toISOString(),
         },
         { onConflict: "recorte,album_id" }
       );
-      if (antes == null || antes === r.pos) continue;
+      if (antes == null || antes === r.posicao) continue;
       for (const v of votantes ?? []) {
         await avisarSeNovo({
           destinatarioId: v.padrinho_id,
           atorId: opts.autorId,
           atorNome: "Padrinhos CMM",
           tipo: "ranking_movimento",
-          texto: textoRanking(opts.rotulo, r.rotulo, antes, r.pos),
+          texto: textoRanking(opts.rotulo, r.rotulo, antes, r.posicao),
           href: "/ranking",
           recursoId: `${opts.albumId}:${r.chave}`,
           horas: 24,

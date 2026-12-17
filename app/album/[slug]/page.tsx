@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AlbumCover } from "@/components/AlbumCover";
+import { AlbumRankingLegenda } from "@/components/AlbumRankingLegenda";
 import { CommentsSection } from "@/components/CommentsSection";
 import { DeezerEmbed } from "@/components/DeezerEmbed";
 import { DocumentTitle } from "@/components/DocumentTitle";
@@ -17,6 +18,10 @@ import { catalogVoltarHref } from "@/lib/catalog-url";
 import { PAGE_SHELL } from "@/lib/page-shell";
 import { pageTitle } from "@/lib/page-title";
 import { buscarEpisodioPodcast } from "@/lib/podcast-rss";
+import {
+  calcularPosicoesRankingAlbum,
+  type PosicaoRankingItem,
+} from "@/lib/ranking-posicao";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import type { AlbumDetalhe, VotoPublico } from "@/lib/types";
 import {
@@ -78,7 +83,27 @@ function distribuicao(notas: number[]) {
   return buckets;
 }
 
-async function carregar(slug: string): Promise<AlbumDetalhe | null> {
+type AlbumPagina = AlbumDetalhe & {
+  posicoes_ranking: PosicaoRankingItem[];
+};
+
+function primeiroGenero(album: {
+  generos?: unknown;
+  genero?: string | null;
+}): string | null {
+  if (Array.isArray(album.generos)) {
+    const g = album.generos.find(
+      (x): x is string => typeof x === "string" && x.trim().length > 0
+    );
+    if (g) return g.trim();
+  }
+  if (typeof album.genero === "string" && album.genero.trim()) {
+    return album.genero.trim();
+  }
+  return null;
+}
+
+async function carregar(slug: string): Promise<AlbumPagina | null> {
   try {
     const supabase = getSupabase();
     const { data: album, error } = await supabase
@@ -110,11 +135,24 @@ async function carregar(slug: string): Promise<AlbumDetalhe | null> {
       if (notaPessoalValida(nota)) meu_voto = nota;
     }
 
+    const ano =
+      typeof album.ano === "number"
+        ? album.ano
+        : album.ano != null
+          ? Number(album.ano)
+          : null;
+    const posicoes_ranking = await calcularPosicoesRankingAlbum({
+      albumId: album.id,
+      ano: Number.isFinite(ano) ? ano : null,
+      genero: primeiroGenero(album),
+    });
+
     return {
       ...(album as AlbumDetalhe),
       meu_voto,
       votos,
       distribuicao: distribuicao(votos.map((v) => v.nota)),
+      posicoes_ranking,
     };
   } catch {
     return null;
@@ -147,13 +185,16 @@ export default async function AlbumPage({ params, searchParams }: PageProps) {
         </Link>
 
         <div className="mt-4 grid gap-8 md:grid-cols-[minmax(0,320px)_1fr]">
-          <AlbumCover
-            src={album.capa_url}
-            alt={`Capa de ${album.album} — ${album.banda}`}
-            sizes="(max-width: 768px) 100vw, 320px"
-            priority
-            className="rounded-lg border border-cmm-border"
-          />
+          <div>
+            <AlbumCover
+              src={album.capa_url}
+              alt={`Capa de ${album.album} — ${album.banda}`}
+              sizes="(max-width: 768px) 100vw, 320px"
+              priority
+              className="rounded-lg border border-cmm-border"
+            />
+            <AlbumRankingLegenda posicoes={album.posicoes_ranking} />
+          </div>
 
           <div className="space-y-6">
             <div>

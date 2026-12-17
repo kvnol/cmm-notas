@@ -1,0 +1,140 @@
+import { getSupabase } from "@/lib/supabase";
+
+/** Mesmo piso do ranking / notificações de movimento. */
+export const MIN_VOTOS_RANKING_GERAL = 5;
+
+export type PosicaoRankingItem = {
+  chave: string;
+  /** Texto curto para UI/notificação: "geral", "de 1986", "de Thrash". */
+  rotulo: string;
+  posicao: number;
+  total: number;
+};
+
+export function ordenarAlbunsPorMediaDesc<
+  T extends { id: string; media_padrinhos?: number | string | null },
+>(rows: T[]): T[] {
+  return [...rows].sort((a, b) => {
+    const da = Number(a.media_padrinhos ?? 0);
+    const db = Number(b.media_padrinhos ?? 0);
+    return db - da;
+  });
+}
+
+/**
+ * Posição 1-based no recorte (média padrinhos desc).
+ * Geral exige ≥ MIN_VOTOS_RANKING_GERAL votos.
+ */
+export function posicaoNoRecorteLocal(
+  ordenados: { id: string }[],
+  albumId: string
+): { posicao: number; total: number } | null {
+  const idx = ordenados.findIndex((a) => a.id === albumId);
+  if (idx < 0) return null;
+  return { posicao: idx + 1, total: ordenados.length };
+}
+
+async function carregarRecorte(
+  recorteCampo: "ano" | "genero" | "geral",
+  valor: string | number | null
+): Promise<{ id: string; media_padrinhos?: number | string | null }[]> {
+  const supabase = getSupabase();
+  let query = supabase
+    .from("albuns_com_stats")
+    .select("id, media_padrinhos, qtd_votos")
+    .eq("ativo", true)
+    .not("media_padrinhos", "is", null);
+  if (recorteCampo === "ano") {
+    query = query.eq("ano", valor);
+  } else if (recorteCampo === "genero") {
+    query = query.contains("generos", [String(valor)]);
+  } else {
+    query = query.gte("qtd_votos", MIN_VOTOS_RANKING_GERAL);
+  }
+  let { data, error } = await query;
+  if (error && recorteCampo === "genero") {
+    const fallback = await supabase
+      .from("albuns_com_stats")
+      .select("id, media_padrinhos, qtd_votos")
+      .eq("ativo", true)
+      .not("media_padrinhos", "is", null)
+      .eq("genero", valor);
+    data = fallback.data;
+    error = fallback.error;
+  }
+  if (error || !data?.length) return [];
+  return ordenarAlbunsPorMediaDesc(data);
+}
+
+export async function posicaoNoRecorte(
+  recorteCampo: "ano" | "genero" | "geral",
+  valor: string | number | null,
+  albumId: string
+): Promise<number | null> {
+  const ordenados = await carregarRecorte(recorteCampo, valor);
+  return posicaoNoRecorteLocal(ordenados, albumId)?.posicao ?? null;
+}
+
+/** Recortes usados nas notificações e na legenda do álbum. */
+export async function calcularPosicoesRankingAlbum(opts: {
+  albumId: string;
+  ano: number | null;
+  genero: string | null;
+}): Promise<PosicaoRankingItem[]> {
+  const out: PosicaoRankingItem[] = [];
+
+  const geral = await carregarRecorte("geral", null);
+  const pGeral = posicaoNoRecorteLocal(geral, opts.albumId);
+  if (pGeral) {
+    out.push({
+      chave: "geral",
+      rotulo: "geral",
+      posicao: pGeral.posicao,
+      total: pGeral.total,
+    });
+  }
+
+  if (opts.ano) {
+    const porAno = await carregarRecorte("ano", opts.ano);
+    const p = posicaoNoRecorteLocal(porAno, opts.albumId);
+    if (p) {
+      out.push({
+        chave: `ano:${opts.ano}`,
+        rotulo: `de ${opts.ano}`,
+        posicao: p.posicao,
+        total: p.total,
+      });
+    }
+  }
+
+  const genero = opts.genero?.trim() || null;
+  if (genero) {
+    const porGen = await carregarRecorte("genero", genero);
+    const p = posicaoNoRecorteLocal(porGen, opts.albumId);
+    if (p) {
+      out.push({
+        chave: `genero:${genero}`,
+        rotulo: `de ${genero}`,
+        posicao: p.posicao,
+        total: p.total,
+      });
+    }
+  }
+
+  return out;
+}
+
+/** Legenda compacta: "12º no geral · 3º em 1986". */
+export function formatarLegendaPosicoes(
+  itens: PosicaoRankingItem[]
+): string | null {
+  if (!itens.length) return null;
+  return itens
+    .map((i) => {
+      if (i.rotulo === "geral") return `${i.posicao}º no geral`;
+      // "de 1986" → "em 1986"; "de Thrash" → "em Thrash"
+      const em = i.rotulo.replace(/^de\s+/, "em ");
+      return `${i.posicao}º ${em}`;
+    })
+    .join(" · ");
+}
