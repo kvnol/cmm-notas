@@ -14,12 +14,19 @@ import {
   type LinkRede,
   type PadrinhoPerfilEditavel,
 } from "@/lib/padrinhos-perfil-shared";
+import { trackOnboardingTop5Ok } from "@/lib/analytics";
 import type { TipoBuscaDeezer } from "@/lib/deezer-busca";
 import { PAGE_SHELL } from "@/lib/page-shell";
 import { ContaExclusao } from "./ContaExclusao";
 import { DeezerAutocomplete } from "./DeezerAutocomplete";
 import { PadrinhoAvatar } from "./PadrinhoAvatar";
 import { useToast } from "./Toast";
+
+function topCompleto(bandas: string[], albuns: string[], musicas: string[]) {
+  const cheio = (xs: string[]) =>
+    xs.filter((x) => x.trim()).length >= TOP_LIMITE;
+  return cheio(bandas) && cheio(albuns) && cheio(musicas);
+}
 
 type Props = {
   inicial: PadrinhoPerfilEditavel;
@@ -201,6 +208,16 @@ export function PerfilEditor({ inicial }: Props) {
         typeof data.perfil?.nickname === "string" ? data.perfil.nickname : "";
       setNickname(salvo);
       setNicknameSalvo(salvo);
+      if (topCompleto(topBandas, topAlbuns, topMusicas)) {
+        try {
+          if (localStorage.getItem("cmm_onboarding_top5_ok") !== "1") {
+            localStorage.setItem("cmm_onboarding_top5_ok", "1");
+            trackOnboardingTop5Ok();
+          }
+        } catch {
+          trackOnboardingTop5Ok();
+        }
+      }
       router.refresh();
     } catch {
       toast("Falha de rede ao salvar perfil.", "erro");

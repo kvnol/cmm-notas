@@ -423,6 +423,7 @@ export function CatalogClient({ inicial, autenticado = false }: Props) {
           <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-cmm-muted">
             Buscar
             <input
+              id="catalog-busca"
               type="search"
               value={draft.busca}
               onChange={(e) =>

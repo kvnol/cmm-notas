@@ -12,9 +12,18 @@ type Props = {
   slug: string;
   autenticado: boolean;
   notaInicial: number | null;
+  onVoteSaved?: (info: {
+    acao: "salvar" | "atualizar" | "remover";
+    nota: number | null;
+  }) => void;
 };
 
-export function VoteControl({ slug, autenticado, notaInicial }: Props) {
+export function VoteControl({
+  slug,
+  autenticado,
+  notaInicial,
+  onVoteSaved,
+}: Props) {
   const [nota, setNota] = useState(notaInicial ?? 7);
   const [salvando, setSalvando] = useState(false);
   const [atual, setAtual] = useState(notaInicial);
@@ -74,6 +83,7 @@ export function VoteControl({ slug, autenticado, notaInicial }: Props) {
     }
     setPendente(false);
     toast(anterior == null ? "Voto salvo!" : "Voto atualizado!");
+    onVoteSaved?.({ acao, nota });
     router.refresh();
   }
 
@@ -103,6 +113,7 @@ export function VoteControl({ slug, autenticado, notaInicial }: Props) {
     }
     setPendente(false);
     toast("Voto removido.");
+    onVoteSaved?.({ acao: "remover", nota: null });
     router.refresh();
   }
 

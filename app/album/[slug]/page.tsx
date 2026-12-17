@@ -8,6 +8,7 @@ import { DocumentTitle } from "@/components/DocumentTitle";
 import { Header } from "@/components/Header";
 import { PodcastPlayer } from "@/components/PodcastPlayer";
 import { ScoreBadge } from "@/components/ScoreBadge";
+import { OnboardingAlbumClient } from "@/components/OnboardingAlbumClient";
 import { VoteControl } from "@/components/VoteControl";
 import { VoteDistribution } from "@/components/VoteDistribution";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
@@ -24,7 +25,7 @@ export const dynamic = "force-dynamic";
 
 type PageProps = {
   params: { slug: string };
-  searchParams: { de?: string };
+  searchParams: { de?: string; onboarding?: string };
 };
 
 async function tituloAlbum(
@@ -131,6 +132,7 @@ export default async function AlbumPage({ params, searchParams }: PageProps) {
   const podcast = await buscarEpisodioPodcast(album.episodio);
   const tab = pageTitle(`${album.banda} — ${album.album}`);
   const voltarHref = catalogVoltarHref(searchParams.de);
+  const modoOnboarding = searchParams.onboarding === "1" && Boolean(session);
 
   return (
     <>
@@ -186,11 +188,19 @@ export default async function AlbumPage({ params, searchParams }: PageProps) {
               />
             </div>
 
-            <VoteControl
-              slug={album.slug}
-              autenticado={!!session}
-              notaInicial={album.meu_voto ?? null}
-            />
+            {modoOnboarding ? (
+              <OnboardingAlbumClient
+                slug={album.slug}
+                autenticado={!!session}
+                notaInicial={album.meu_voto ?? null}
+              />
+            ) : (
+              <VoteControl
+                slug={album.slug}
+                autenticado={!!session}
+                notaInicial={album.meu_voto ?? null}
+              />
+            )}
 
             {podcast && (
               <PodcastPlayer

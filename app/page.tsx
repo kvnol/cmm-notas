@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { BemAvaliadosSection } from "@/components/BemAvaliadosSection";
 import { CatalogClient } from "@/components/CatalogClient";
 import { Header } from "@/components/Header";
+import { OnboardingAtivacao } from "@/components/OnboardingAtivacao";
 import { CatalogPageSkeleton } from "@/components/Skeleton";
 import { UltimosPadrinhos } from "@/components/UltimosPadrinhos";
 import { getSession } from "@/lib/auth";
@@ -80,6 +81,7 @@ export default async function HomePage() {
         }
       />
       <UltimosPadrinhos itens={ultimos} />
+      <OnboardingAtivacao autenticado={Boolean(session)} />
       <BemAvaliadosSection autenticado={Boolean(session)} />
       <main>
         <Suspense fallback={<CatalogPageSkeleton />}>

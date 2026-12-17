@@ -292,6 +292,46 @@ export function trackRecoDismiss(opts: {
   });
 }
 
+/* ——— Onboarding 0→8 ——— */
+
+export function trackOnboardingStart(n_notas: number) {
+  trackEvent("onboarding_start", { n_notas });
+}
+
+export function trackOnboardingAlbumSugerido(opts: {
+  slug: string;
+  motivo_pool: "popular" | "medio" | "recente";
+}) {
+  trackEvent("onboarding_album_sugerido", {
+    item_id: opts.slug,
+    motivo_pool: opts.motivo_pool,
+  });
+}
+
+export function trackOnboardingAlbumClick(slug: string) {
+  trackEvent("onboarding_album_click", { item_id: slug });
+}
+
+export function trackOnboardingAlbumSkip(slug: string) {
+  trackEvent("onboarding_album_skip", { item_id: slug });
+}
+
+export function trackOnboardingPrimeiraNota(slug: string) {
+  trackEvent("onboarding_primeira_nota", { item_id: slug });
+}
+
+export function trackOnboarding5Notas(n_notas: number) {
+  trackEvent("onboarding_5_notas", { n_notas });
+}
+
+export function trackOnboarding8Notas(n_notas: number) {
+  trackEvent("onboarding_8_notas", { n_notas });
+}
+
+export function trackOnboardingTop5Ok() {
+  trackEvent("onboarding_top5_ok");
+}
+
 export function trackRecoAvaliada14d(opts: {
   slug: string;
   posicao: number;
