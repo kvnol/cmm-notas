@@ -73,13 +73,15 @@ Onboarding 0→8: `docs/spec-onboarding-0-5.md`.
 
 | Onde | O quê |
 |---|---|
-| **localStorage** (`cmm_reco_exibida_v2`) | `slug → { posicao, origem, tem_nota_podcast, via_clique?, at }` por aparelho |
-| GA4 | Sem ID do padrinho — **não** serve para lookup de atribuição |
+| **localStorage** (`cmm_reco_exibida_v2`) | `slug → { posicao, origem, tem_nota_podcast, via_clique?, at }` por aparelho; limpo após voto ok |
+| **Banco** (`votos.via_reco`, `reco_exibido_em`, `reco_posicao`) | Marca na **1ª** nota do álbum; servidor valida ≤14d / não futuro; edição não sobrescreve; colunas **não** expostas nas APIs públicas |
+| GA4 | Funil agregado (`reco_avaliada_14d`); sem ID do padrinho; **não** é a fonte da meta de distintos |
 | 1× GA por sessão | `sessionStorage` marca slugs já enviados como `reco_exibida` |
 
 - Conta exibição: viewport do card **ou** `reco_random` / sorteio.
-- `reco_avaliada_14d` se o slug estiver no localStorage nos últimos 14d (voto pela seção ou catálogo).
-- **Limitações → subcontagem (piso em 13/01):** troca de aparelho; Safari fora do PWA pode limpar storage ~7d sem uso. Sem tabela server-side neste release (evita log comportamental extra na privacidade).
+- Meta ≥10 padrinhos distintos: `count(distinct padrinho_id) where via_reco is not null` nas **4 semanas após** o deploy Ready da atribuição server-side (não desde 16/12; 13/01 = intermediário).
+- Clique→nota: GA `reco_clicada` ÷ notas com `via_reco` (ou GA `reco_avaliada_14d` como apoio).
+- Contrafactual: notas/semana por padrinho ativo 4 semanas antes do lançamento vs depois (`votos.criado_em`).
 
 ### Eventos GA4
 
@@ -90,6 +92,7 @@ Onboarding 0→8: `docs/spec-onboarding-0-5.md`.
 | `reco_random` | `item_id`, `posicao` |
 | `reco_dismiss` | `item_id`, `posicao`, `motivo` |
 | `reco_avaliada_14d` | + `nota`, `dias_desde_exibicao`, `via_clique_reco`, `via_voto` (`reco`\|`catalogo`) |
+| `vs_podcast_vista` / `onboarding_*` marcos | `faixa_notas` (não contagem exata) |
 
 ---
 

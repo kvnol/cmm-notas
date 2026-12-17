@@ -10,6 +10,10 @@ import {
   trackSignUp,
 } from "@/lib/analytics";
 import { mutacaoPadrinho, pedirBackgroundSync } from "@/lib/offline-fila";
+import {
+  payloadAtribuicaoReco,
+  removerAtribuicaoReco,
+} from "@/lib/reco-attribution";
 import { mascararTelefone } from "@/lib/telefone";
 import type { PendingVote } from "./AuthProvider";
 import { useToast } from "./Toast";
@@ -72,15 +76,17 @@ export function AuthModal({
 
   async function aplicarVotoPendente() {
     if (!pendingVote) return;
+    const atr = payloadAtribuicaoReco(pendingVote.slug);
     const r = await mutacaoPadrinho(`/api/albuns/${pendingVote.slug}/voto`, {
       method: "PUT",
-      body: JSON.stringify({ nota: pendingVote.nota }),
+      body: JSON.stringify({ nota: pendingVote.nota, ...atr }),
       label: "Salvar voto",
     });
     if (!r.ok) {
       toast(r.erro ?? "Login ok, mas o voto não foi salvo.", "erro");
       return;
     }
+    removerAtribuicaoReco(pendingVote.slug);
     if (r.offline) {
       void pedirBackgroundSync();
       toast("Login ok. Voto guardado — publica quando ficar online.");

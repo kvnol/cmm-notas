@@ -1,6 +1,60 @@
 /** Garante 1 voto por padrinho/álbum via upsert na unique (album_id, padrinho_id). */
 export const VOTO_ON_CONFLICT = "album_id,padrinho_id";
 
+/** Janela de atribuição reco → nota (alinhada ao localStorage). */
+export const RECO_ATRIBUICAO_DIAS = 14;
+
+export type ViaReco = "galera" | "random";
+
+export type AtribuicaoRecoValida = {
+  via_reco: ViaReco;
+  reco_exibido_em: string;
+  reco_posicao: number | null;
+};
+
+/**
+ * Valida marca de atribuição vinda do cliente.
+ * Valores inválidos → null (voto segue sem atribuição; nunca rejeita a nota).
+ */
+export function validarAtribuicaoRecoCliente(
+  body: unknown,
+  agora = new Date()
+): AtribuicaoRecoValida | null {
+  if (!body || typeof body !== "object") return null;
+  const o = body as Record<string, unknown>;
+
+  const via = o.via_reco;
+  if (via !== "galera" && via !== "random") return null;
+
+  const rawTs = o.reco_exibido_em;
+  if (typeof rawTs !== "string" && typeof rawTs !== "number") return null;
+  const exibido = new Date(rawTs);
+  if (Number.isNaN(exibido.getTime())) return null;
+
+  const agoraMs = agora.getTime();
+  // tolerância 60s de relógio adiantado
+  if (exibido.getTime() > agoraMs + 60_000) return null;
+
+  const dias = (agoraMs - exibido.getTime()) / (1000 * 60 * 60 * 24);
+  if (dias < 0 || dias > RECO_ATRIBUICAO_DIAS) return null;
+
+  let reco_posicao: number | null = null;
+  if (
+    typeof o.reco_posicao === "number" &&
+    Number.isInteger(o.reco_posicao) &&
+    o.reco_posicao >= 0 &&
+    o.reco_posicao < 1000
+  ) {
+    reco_posicao = o.reco_posicao;
+  }
+
+  return {
+    via_reco: via,
+    reco_exibido_em: exibido.toISOString(),
+    reco_posicao,
+  };
+}
+
 export function montarUpsertVoto(input: {
   albumId: string;
   padrinhoId: string;
@@ -15,6 +69,27 @@ export function montarUpsertVoto(input: {
     },
     onConflict: VOTO_ON_CONFLICT,
   };
+}
+
+/** Insert da 1ª nota — atribuição opcional (nunca em update). */
+export function montarInsertVoto(input: {
+  albumId: string;
+  padrinhoId: string;
+  nota: number;
+  atribuicao?: AtribuicaoRecoValida | null;
+}) {
+  const row: Record<string, unknown> = {
+    album_id: input.albumId,
+    padrinho_id: input.padrinhoId,
+    nota: input.nota,
+    atualizado_em: new Date().toISOString(),
+  };
+  if (input.atribuicao) {
+    row.via_reco = input.atribuicao.via_reco;
+    row.reco_exibido_em = input.atribuicao.reco_exibido_em;
+    row.reco_posicao = input.atribuicao.reco_posicao;
+  }
+  return row;
 }
 
 /** Nota pessoal válida (0–10). Evita badge “Sua nota” com lixo/cache. */

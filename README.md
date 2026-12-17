@@ -57,6 +57,7 @@ cp .env.example .env.local
    - avisos de batalha, discussão, compatibilidade e ranking → `supabase/migrate-notificacoes-engajamento.sql`
    - mural nas batalhas → `supabase/migrate-comentarios-batalha.sql`
    - seguir padrinhos → `supabase/migrate-seguir.sql`
+   - atribuição reco na nota → `supabase/migrate-votos-via-reco.sql`
    - aviso de novo seguidor → `supabase/migrate-notificacoes-novo-seguidor.sql`
    - fixar comentários no mural → `supabase/migrate-comentarios-fixar.sql`
 6. Em **Project Settings → API**, copie:

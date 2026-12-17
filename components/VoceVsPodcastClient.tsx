@@ -8,6 +8,7 @@ import {
   trackVsPodcastAlbumClick,
   trackVsPodcastVista,
 } from "@/lib/analytics";
+import { faixaNotasUser } from "@/lib/reco-attribution";
 import { PAGE_SHELL } from "@/lib/page-shell";
 import {
   formatarNotaMeio,
@@ -134,7 +135,7 @@ export function VoceVsPodcastClient({ autenticado, comparacao }: Props) {
   const nNotas = comparacao?.nNotas ?? 0;
 
   useEffect(() => {
-    trackVsPodcastVista({ n_notas: nNotas, estado });
+    trackVsPodcastVista({ faixa_notas: faixaNotasUser(nNotas), estado });
   }, [nNotas, estado]);
 
   if (!autenticado) {

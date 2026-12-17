@@ -3,7 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { trackRecoAvaliada14d, trackVote } from "@/lib/analytics";
-import { consumirAtribuicaoReco } from "@/lib/reco-attribution";
+import {
+  lerAtribuicaoReco,
+  payloadAtribuicaoReco,
+  removerAtribuicaoReco,
+} from "@/lib/reco-attribution";
 import { mutacaoPadrinho, pedirBackgroundSync } from "@/lib/offline-fila";
 import { useAuthModal } from "./AuthProvider";
 import { useToast } from "./Toast";
@@ -44,9 +48,12 @@ export function VoteControl({
     setSalvando(true);
     const anterior = atual;
     setAtual(nota);
+    // Só envia atribuição na 1ª nota; edição não reenvia (servidor também ignora).
+    const atrPayload =
+      anterior == null ? payloadAtribuicaoReco(slug) : null;
     const r = await mutacaoPadrinho(`/api/albuns/${slug}/voto`, {
       method: "PUT",
-      body: JSON.stringify({ nota }),
+      body: JSON.stringify({ nota, ...atrPayload }),
       label: "Salvar voto",
     });
     setSalvando(false);
@@ -58,23 +65,22 @@ export function VoteControl({
     }
     const acao = anterior == null ? "salvar" : "atualizar";
     trackVote({ slug, nota, acao, offline: r.offline });
-    if (acao === "salvar" || acao === "atualizar") {
-      const atr = consumirAtribuicaoReco(slug);
-      if (atr) {
-        const viaClique = Boolean(atr.via_clique);
-        trackRecoAvaliada14d({
-          slug,
-          posicao: atr.posicao,
-          origem: atr.origem,
-          tem_nota_podcast: atr.tem_nota_podcast,
-          nota,
-          dias_desde_exibicao: atr.dias_desde_exibicao,
-          via_clique_reco: viaClique,
-          // Voto pelo catálogo/página do álbum sem clique na seção → catalogo
-          via_voto: viaClique ? "reco" : "catalogo",
-        });
-      }
+    const atrGa = lerAtribuicaoReco(slug);
+    if (atrGa && (acao === "salvar" || acao === "atualizar")) {
+      const viaClique = Boolean(atrGa.via_clique);
+      trackRecoAvaliada14d({
+        slug,
+        posicao: atrGa.posicao,
+        origem: atrGa.origem,
+        tem_nota_podcast: atrGa.tem_nota_podcast,
+        nota,
+        dias_desde_exibicao: atrGa.dias_desde_exibicao,
+        via_clique_reco: viaClique,
+        via_voto: viaClique ? "reco" : "catalogo",
+      });
     }
+    // Limpa sempre após sucesso para não reutilizar a marca.
+    removerAtribuicaoReco(slug);
     if (r.offline) {
       setPendente(true);
       void pedirBackgroundSync();

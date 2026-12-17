@@ -132,7 +132,7 @@ export function marcarRecoClique(slug: string, origem?: "galera" | "random") {
 }
 
 /** Se o álbum foi exibido (lista ou random) nos últimos 14d neste aparelho. */
-export function consumirAtribuicaoReco(
+export function lerAtribuicaoReco(
   slug: string
 ): (RecoExibicao & { dias_desde_exibicao: number }) | null {
   const store = limparExpirados(lerStore(KEY));
@@ -142,6 +142,35 @@ export function consumirAtribuicaoReco(
   const dias = (Date.now() - cur.at) / (1000 * 60 * 60 * 24);
   if (dias > DIAS) return null;
   return { ...cur, dias_desde_exibicao: Math.max(0, Math.floor(dias)) };
+}
+
+/** @deprecated use lerAtribuicaoReco + removerAtribuicaoReco */
+export function consumirAtribuicaoReco(slug: string) {
+  return lerAtribuicaoReco(slug);
+}
+
+/** Remove a entrada após voto salvo (evita reutilizar a marca). */
+export function removerAtribuicaoReco(slug: string) {
+  if (typeof window === "undefined") return;
+  const store = limparExpirados(lerStore(KEY));
+  if (!(slug in store)) return;
+  delete store[slug];
+  gravarStore(KEY, store);
+}
+
+/** Payload para o PUT /voto (campos opcionais de atribuição). */
+export function payloadAtribuicaoReco(slug: string): {
+  via_reco: "galera" | "random";
+  reco_exibido_em: string;
+  reco_posicao: number;
+} | null {
+  const atr = lerAtribuicaoReco(slug);
+  if (!atr) return null;
+  return {
+    via_reco: atr.origem,
+    reco_exibido_em: new Date(atr.at).toISOString(),
+    reco_posicao: atr.posicao,
+  };
 }
 
 export function faixaNotasUser(n: number): "8-15" | "16-40" | "40+" | "0-7" {

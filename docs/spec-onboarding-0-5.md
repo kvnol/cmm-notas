@@ -131,13 +131,13 @@ Não faz parte do caminho 0→8. Se o padrinho completar o Top (banda/álbum/mú
 
 | Evento | Quando | Params |
 |---|---|---|
-| `onboarding_start` | **Primeira vez** que a faixa ou o card de ativação aparece para aquele padrinho (cobre já cadastrados). Uma vez. | `n_notas` |
+| `onboarding_start` | **Primeira vez** que a faixa ou o card de ativação aparece para aquele padrinho (cobre já cadastrados). Uma vez. | `faixa_notas` (`0-7`…) |
 | `onboarding_album_sugerido` | Card de sugestão exibido | `item_id`, `motivo_pool` (`popular` \| `medio` \| `recente`) |
 | `onboarding_album_click` | Tap em “Dar minha nota” / card | `item_id` |
 | `onboarding_album_skip` | “Não conheço, mostrar outro” | `item_id` |
 | `onboarding_primeira_nota` | 0→1 voto salvo | `item_id` |
-| `onboarding_5_notas` | Cruzou 5 notas (marco intermediário, sem feature) | `n_notas` |
-| `onboarding_8_notas` | Cruzou 8 notas (desbloqueio real) | `n_notas` |
+| `onboarding_5_notas` | Cruzou 5 notas (marco intermediário, sem feature) | `faixa_notas` |
+| `onboarding_8_notas` | Cruzou 8 notas (desbloqueio real) | `faixa_notas` |
 | `onboarding_top5_ok` | Top 5 preenchido (fora do funil obrigatório) | — |
 | `seguir_click` / `seguir_sucesso` | CTA seguir | `origem` |
 
@@ -151,7 +151,7 @@ Com base pequena, **reportar contagens**, não percentuais como veredito.
 
 **Quem conta**
 
-- Denominador A: padrinhos com `onboarding_start` e `n_notas = 0` no momento do start (inclui os zeros atuais **após limpar teste/staff**).
+- Denominador A: padrinhos com `onboarding_start` e `faixa_notas = 0-7` no start (zeros atuais **após limpar teste/staff**; contagem exata não vai mais no GA).
 - Denominador B: **novos cadastros por semana** (público real do onboarding daqui pra frente).
 
 **Em 4 semanas** (alinhado à meta da reco: checkpoint saúde **30/12/2026**, leitura **13/01/2027**; estender se volume baixo):

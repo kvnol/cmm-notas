@@ -22,6 +22,7 @@ import {
   type SugestaoOnboarding,
 } from "@/lib/onboarding-pool";
 import { PAGE_SHELL } from "@/lib/page-shell";
+import { faixaNotasUser } from "@/lib/reco-attribution";
 
 type ApiResp = {
   n_notas: number;
@@ -69,7 +70,7 @@ export function OnboardingAtivacao({ autenticado }: { autenticado: boolean }) {
   useEffect(() => {
     if (!data || data.pronto) return;
     if (!jaDisparouOnboardingStart()) {
-      trackOnboardingStart(data.n_notas);
+      trackOnboardingStart(faixaNotasUser(data.n_notas));
       marcarOnboardingStart();
     }
   }, [data]);

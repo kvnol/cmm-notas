@@ -20,6 +20,7 @@ import {
   ONBOARDING_META_NOTAS,
   type SugestaoOnboarding,
 } from "@/lib/onboarding-pool";
+import { faixaNotasUser } from "@/lib/reco-attribution";
 
 type Props = {
   slugAtual: string;
@@ -81,10 +82,10 @@ export function OnboardingProximoDisco({
       trackOnboardingPrimeiraNota(slugAtual);
     }
     if (nNotasAntesDoVoto < 5 && nNotas >= 5 && marcarMarco("cinco")) {
-      trackOnboarding5Notas(nNotas);
+      trackOnboarding5Notas(faixaNotasUser(nNotas));
     }
     if (nNotasAntesDoVoto < 8 && nNotas >= 8 && marcarMarco("oito")) {
-      trackOnboarding8Notas(nNotas);
+      trackOnboarding8Notas(faixaNotasUser(nNotas));
     }
   }, [temNota, nNotasAntesDoVoto, nNotas, votoFoiNovo, slugAtual]);
 

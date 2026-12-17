@@ -10,7 +10,10 @@ import {
 import { notificarRankingSeMudou } from "@/lib/notificacoes-engajamento";
 import { notificarSeguidores, textoSeguindoNota } from "@/lib/seguir";
 import { getSupabase } from "@/lib/supabase";
-import { montarUpsertVoto } from "@/lib/votos";
+import {
+  montarInsertVoto,
+  validarAtribuicaoRecoCliente,
+} from "@/lib/votos";
 import { notaSchema } from "@/lib/validators";
 
 async function getAlbum(slug: string) {
@@ -63,18 +66,51 @@ export async function PUT(
     }
 
     const supabase = getSupabase();
-    const upsert = montarUpsertVoto({
-      albumId: album.id,
-      padrinhoId: session.sub,
-      nota: parsed.data.nota,
-    });
-    const { data, error } = await supabase
-      .from("votos")
-      .upsert(upsert.row, { onConflict: upsert.onConflict })
-      .select("nota")
-      .single();
+    // Atribuição opcional: malformada/fora da janela → ignora; nunca rejeita o voto.
+    // Só na 1ª nota do álbum (editar depois preserva a marca existente).
+    const atribuicao = validarAtribuicaoRecoCliente(body);
 
-    if (error) {
+    const { data: existente } = await supabase
+      .from("votos")
+      .select("id")
+      .eq("album_id", album.id)
+      .eq("padrinho_id", session.sub)
+      .maybeSingle();
+
+    let data: { nota: number } | null = null;
+    let error: { message: string } | null = null;
+
+    if (existente) {
+      const upd = await supabase
+        .from("votos")
+        .update({
+          nota: parsed.data.nota,
+          atualizado_em: new Date().toISOString(),
+        })
+        .eq("album_id", album.id)
+        .eq("padrinho_id", session.sub)
+        .select("nota")
+        .single();
+      data = upd.data;
+      error = upd.error;
+    } else {
+      const ins = await supabase
+        .from("votos")
+        .insert(
+          montarInsertVoto({
+            albumId: album.id,
+            padrinhoId: session.sub,
+            nota: parsed.data.nota,
+            atribuicao,
+          })
+        )
+        .select("nota")
+        .single();
+      data = ins.data;
+      error = ins.error;
+    }
+
+    if (error || !data) {
       console.error(error);
       return NextResponse.json(
         { erro: "Não foi possível salvar o voto." },

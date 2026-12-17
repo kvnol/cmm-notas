@@ -219,11 +219,11 @@ export function trackOfflineSynced(publicados: number) {
 /* ——— Você vs. Podcast / recomendações (sem ID do padrinho) ——— */
 
 export function trackVsPodcastVista(opts: {
-  n_notas: number;
+  faixa_notas: "8-15" | "16-40" | "40+" | "0-7";
   estado: "completo" | "poucos" | "deslogado";
 }) {
   trackEvent("vs_podcast_vista", {
-    n_notas: opts.n_notas,
+    faixa_notas: opts.faixa_notas,
     estado: opts.estado,
   });
 }
@@ -294,8 +294,10 @@ export function trackRecoDismiss(opts: {
 
 /* ——— Onboarding 0→8 ——— */
 
-export function trackOnboardingStart(n_notas: number) {
-  trackEvent("onboarding_start", { n_notas });
+export function trackOnboardingStart(
+  faixa_notas: "8-15" | "16-40" | "40+" | "0-7"
+) {
+  trackEvent("onboarding_start", { faixa_notas });
 }
 
 export function trackOnboardingAlbumSugerido(opts: {
@@ -320,12 +322,16 @@ export function trackOnboardingPrimeiraNota(slug: string) {
   trackEvent("onboarding_primeira_nota", { item_id: slug });
 }
 
-export function trackOnboarding5Notas(n_notas: number) {
-  trackEvent("onboarding_5_notas", { n_notas });
+export function trackOnboarding5Notas(
+  faixa_notas: "8-15" | "16-40" | "40+" | "0-7" = "0-7"
+) {
+  trackEvent("onboarding_5_notas", { faixa_notas });
 }
 
-export function trackOnboarding8Notas(n_notas: number) {
-  trackEvent("onboarding_8_notas", { n_notas });
+export function trackOnboarding8Notas(
+  faixa_notas: "8-15" | "16-40" | "40+" | "0-7" = "8-15"
+) {
+  trackEvent("onboarding_8_notas", { faixa_notas });
 }
 
 export function trackOnboardingTop5Ok() {

@@ -83,6 +83,11 @@ create table if not exists public.votos (
   album_id uuid not null references public.albuns (id) on delete cascade,
   padrinho_id uuid not null references public.padrinhos (id) on delete cascade,
   nota numeric(3, 1) not null check (nota >= 0 and nota <= 10),
+  -- Atribuição Bem avaliados: só na 1ª nota; NULL = sem marca (inclui pré-migration)
+  via_reco text null check (via_reco is null or via_reco in ('galera', 'random')),
+  reco_exibido_em timestamptz null,
+  reco_posicao smallint null
+    check (reco_posicao is null or (reco_posicao >= 0 and reco_posicao < 1000)),
   criado_em timestamptz not null default now(),
   atualizado_em timestamptz not null default now(),
   unique (album_id, padrinho_id)
