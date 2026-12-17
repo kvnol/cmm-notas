@@ -8,6 +8,12 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.36] — 2026-12-17
+
+### Adicionado
+
+- Aviso de completude do perfil: “Seu perfil está X% preenchido…” na home (dispensável) e barra no editor; conta foto, nickname, ≥1 rede e Top 5 bandas/álbuns/músicas.
+
 ## [1.25.35] — 2026-12-17
 
 ### Alterado

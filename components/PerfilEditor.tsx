@@ -17,9 +17,11 @@ import {
 import { trackOnboardingTop5Ok } from "@/lib/analytics";
 import type { TipoBuscaDeezer } from "@/lib/deezer-busca";
 import { PAGE_SHELL } from "@/lib/page-shell";
+import { avaliarCompletudePerfil } from "@/lib/perfil-completude";
 import { ContaExclusao } from "./ContaExclusao";
 import { DeezerAutocomplete } from "./DeezerAutocomplete";
 import { PadrinhoAvatar } from "./PadrinhoAvatar";
+import { PerfilCompletudeBarra } from "./PerfilCompletudeBarra";
 import { useToast } from "./Toast";
 
 function topCompleto(bandas: string[], albuns: string[], musicas: string[]) {
@@ -161,6 +163,15 @@ export function PerfilEditor({ inicial }: Props) {
   const [topMusicas, setTopMusicas] = useState(slots(inicial.top_musicas));
   const [salvando, setSalvando] = useState(false);
 
+  const completude = avaliarCompletudePerfil({
+    foto_url: foto,
+    nickname,
+    redes: redes.map(({ titulo, url }) => ({ titulo, url })),
+    top_bandas: topBandas,
+    top_albuns: topAlbuns,
+    top_musicas: topMusicas,
+  });
+
   async function onFoto(file: File | undefined) {
     if (!file) return;
     if (!file.type.startsWith("image/")) {
@@ -232,6 +243,7 @@ export function PerfilEditor({ inicial }: Props) {
       onSubmit={(e) => void salvar(e)}
       className="space-y-8"
     >
+      <PerfilCompletudeBarra completude={completude} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-4xl tracking-wide sm:text-5xl">

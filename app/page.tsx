@@ -3,13 +3,16 @@ import { BemAvaliadosSection } from "@/components/BemAvaliadosSection";
 import { CatalogClient } from "@/components/CatalogClient";
 import { Header } from "@/components/Header";
 import { OnboardingAtivacao } from "@/components/OnboardingAtivacao";
+import { PerfilCompletudeAviso } from "@/components/PerfilCompletudeAviso";
 import { CatalogPageSkeleton } from "@/components/Skeleton";
 import { UltimosPadrinhos } from "@/components/UltimosPadrinhos";
 import { getSession } from "@/lib/auth";
 import {
+  carregarPerfilEditavel,
   listarUltimosPadrinhosNota,
   type PadrinhoResumo,
 } from "@/lib/padrinhos-perfil";
+import { avaliarCompletudePerfil } from "@/lib/perfil-completude";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import type { AlbumStats } from "@/lib/types";
 import { anexarMeusVotos, mapaNotasPessoais } from "@/lib/votos";
@@ -68,10 +71,14 @@ async function carregarUltimos(): Promise<PadrinhoResumo[]> {
 
 export default async function HomePage() {
   const session = await getSession();
-  const [inicial, ultimos] = await Promise.all([
+  const [inicial, ultimos, perfil] = await Promise.all([
     carregarInicial(),
     carregarUltimos(),
+    session && supabaseConfigured()
+      ? carregarPerfilEditavel(session.sub)
+      : Promise.resolve(null),
   ]);
+  const completude = perfil ? avaliarCompletudePerfil(perfil) : null;
 
   return (
     <>
@@ -81,6 +88,9 @@ export default async function HomePage() {
         }
       />
       <UltimosPadrinhos itens={ultimos} />
+      {completude && !completude.completo ? (
+        <PerfilCompletudeAviso completude={completude} />
+      ) : null}
       <OnboardingAtivacao autenticado={Boolean(session)} />
       <BemAvaliadosSection autenticado={Boolean(session)} />
       <main>
