@@ -13,7 +13,7 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 ### Adicionado
 
 - **Atribuição no banco:** colunas `via_reco` (`galera`\|`random`), `reco_exibido_em`, `reco_posicao` em `votos` (migration `supabase/migrate-votos-via-reco.sql`). Cliente envia a marca do `localStorage` no 1º voto; servidor valida janela ≤14d / não futuro; edição de nota **não** sobrescreve; malformação → nota salva sem marca. `localStorage` limpo após sucesso.
-- **Meta 13/01 mensurável por SQL:** padrinhos distintos com `via_reco` not null no período (não depende de GA/aparelho). Clique→nota continua GA (cliques) + banco (notas).
+- **Meta mensurável por SQL:** padrinhos distintos com `via_reco` not null no período (não depende de GA/aparelho). Clique→nota continua GA (cliques) + banco (notas).
 
 ### Alterado
 
@@ -22,8 +22,9 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 ### Medição
 
 - Atribuição server-side **só vale para votos a partir desta versão** (após migration + deploy). Votos anteriores ficam com `via_reco` NULL (= sem atribuição registrada, não “sem reco”). Confirmado pré-deploy: 1983 votos com as 3 colunas presentes e **todas null** (sem default).
-- **Janela formal = 4 semanas a partir do deploy Ready da 1.25.31** (não desde 16/12). A leitura de 13/01 vira **checkpoint intermediário**; a leitura formal desloca-se para **~4 semanas após o deploy** (anotar data/hora Ready abaixo). Critério fixado em “4 semanas” de dado limpo.
-- **Deploy Ready (início da janela):** _preencher após Vercel Ready — YYYY-MM-DD HH:MM (BRT)_ → leitura formal **+28 dias**.
+- **Janela formal = 4 semanas a partir do deploy Ready da 1.25.31** (não desde 16/12). **13/01** = checkpoint intermediário; **leitura formal = Ready + 28 dias** (se Ready ainda em 17/12 → **14/01/2027**).
+- **Deploy Ready (início da janela):** _preencher — YYYY-MM-DD HH:MM America/Sao_Paulo / HH:MM UTC_ → leitura formal **+28 dias**.
+- **Filtro SQL:** `votos.criado_em >= <início UTC>` (e `via_reco is not null`). Excluir `padrinho_id` de contas de teste/staff usadas no smoke (listar aqui após o smoke) **ou** apagar esses votos/`reco_sem_interesse` de teste.
 - GA/`localStorage` até o deploy continua como piso/histórico; não misturar com a série `via_reco`.
 
 ## [1.25.30] — 2026-12-17

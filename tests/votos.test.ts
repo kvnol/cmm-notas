@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
   anexarMeusVotos,
+  CHAVES_ATRIBUICAO_RECO,
+  contemChavesAtribuicaoReco,
   mapaNotasPessoais,
+  mapearVotoPublico,
   montarInsertVoto,
   montarUpsertVoto,
   notaPessoalValida,
   validarAtribuicaoRecoCliente,
   VOTO_ON_CONFLICT,
+  VOTOS_SELECT_PUBLICO,
 } from "@/lib/votos";
 
 describe("voto upsert (sem duplicar)", () => {
@@ -116,6 +120,40 @@ describe("validarAtribuicaoRecoCliente", () => {
       atribuicao: null,
     });
     expect(sem.via_reco).toBeUndefined();
+  });
+});
+
+describe("voto público não vaza atribuição reco", () => {
+  it("select público não pede via_reco / reco_exibido_em / reco_posicao", () => {
+    for (const k of CHAVES_ATRIBUICAO_RECO) {
+      expect(VOTOS_SELECT_PUBLICO.includes(k)).toBe(false);
+    }
+  });
+
+  it("mapper descarta atribuição mesmo se a linha vier com as colunas", () => {
+    // simula select('*') com colunas sensíveis na linha bruta
+    const bruto = {
+      nota: 8.5,
+      atualizado_em: "2026-12-17T12:00:00Z",
+      padrinho_id: "pad-1",
+      padrinhos: { id: "pad-1", nome: "Ana" },
+      via_reco: "galera",
+      reco_exibido_em: "2026-12-14T12:00:00Z",
+      reco_posicao: 3,
+    };
+    const publico = mapearVotoPublico(bruto);
+
+    expect(publico).toEqual({
+      nota: 8.5,
+      padrinho_id: "pad-1",
+      padrinho_nome: "Ana",
+      atualizado_em: "2026-12-17T12:00:00Z",
+    });
+    expect(contemChavesAtribuicaoReco(publico)).toBe(false);
+    expect(contemChavesAtribuicaoReco(bruto)).toBe(true);
+    expect(
+      contemChavesAtribuicaoReco({ votos: [publico], via_reco: "galera" })
+    ).toBe(true);
   });
 });
 

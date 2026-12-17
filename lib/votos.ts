@@ -1,6 +1,19 @@
 /** Garante 1 voto por padrinho/álbum via upsert na unique (album_id, padrinho_id). */
 export const VOTO_ON_CONFLICT = "album_id,padrinho_id";
 
+/**
+ * Select do “Quem votou” / detalhe do álbum.
+ * Nunca incluir via_reco | reco_exibido_em | reco_posicao (privacidade).
+ */
+export const VOTOS_SELECT_PUBLICO =
+  "nota, atualizado_em, padrinho_id, padrinhos(id, nome)";
+
+export const CHAVES_ATRIBUICAO_RECO = [
+  "via_reco",
+  "reco_exibido_em",
+  "reco_posicao",
+] as const;
+
 /** Janela de atribuição reco → nota (alinhada ao localStorage). */
 export const RECO_ATRIBUICAO_DIAS = 14;
 
@@ -95,6 +108,47 @@ export function montarInsertVoto(input: {
 /** Nota pessoal válida (0–10). Evita badge “Sua nota” com lixo/cache. */
 export function notaPessoalValida(n: unknown): n is number {
   return typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 10;
+}
+
+/**
+ * Mapeia linha de votos → payload público.
+ * Só copia campos permitidos — mesmo se o select for `*`, a atribuição não vaza.
+ */
+export function mapearVotoPublico(v: {
+  nota: unknown;
+  atualizado_em: string;
+  padrinho_id?: string | null;
+  padrinhos?: unknown;
+}): {
+  nota: number;
+  padrinho_id: string | null;
+  padrinho_nome: string;
+  atualizado_em: string;
+} {
+  const p = v.padrinhos as { id?: string; nome?: string } | null;
+  return {
+    nota: Number(v.nota),
+    padrinho_id: p?.id ?? v.padrinho_id ?? null,
+    padrinho_nome: p?.nome ?? "Padrinho",
+    atualizado_em: v.atualizado_em,
+  };
+}
+
+/** True se o objeto (ou itens de array) contém alguma chave de atribuição reco. */
+export function contemChavesAtribuicaoReco(value: unknown): boolean {
+  if (value == null) return false;
+  if (Array.isArray(value)) {
+    return value.some((item) => contemChavesAtribuicaoReco(item));
+  }
+  if (typeof value !== "object") return false;
+  const obj = value as Record<string, unknown>;
+  for (const k of CHAVES_ATRIBUICAO_RECO) {
+    if (Object.prototype.hasOwnProperty.call(obj, k)) return true;
+  }
+  for (const child of Object.values(obj)) {
+    if (contemChavesAtribuicaoReco(child)) return true;
+  }
+  return false;
 }
 
 /** Respostas com `meu_voto` nunca podem ir para CDN/SW compartilhado. */

@@ -19,7 +19,11 @@ import { pageTitle } from "@/lib/page-title";
 import { buscarEpisodioPodcast } from "@/lib/podcast-rss";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import type { AlbumDetalhe, VotoPublico } from "@/lib/types";
-import { notaPessoalValida } from "@/lib/votos";
+import {
+  mapearVotoPublico,
+  notaPessoalValida,
+  VOTOS_SELECT_PUBLICO,
+} from "@/lib/votos";
 
 export const dynamic = "force-dynamic";
 
@@ -87,19 +91,11 @@ async function carregar(slug: string): Promise<AlbumDetalhe | null> {
 
     const { data: votosRaw } = await supabase
       .from("votos")
-      .select("nota, atualizado_em, padrinho_id, padrinhos(id, nome)")
+      .select(VOTOS_SELECT_PUBLICO)
       .eq("album_id", album.id)
       .order("atualizado_em", { ascending: false });
 
-    const votos: VotoPublico[] = (votosRaw ?? []).map((v) => {
-      const p = v.padrinhos as unknown as { id?: string; nome: string } | null;
-      return {
-        nota: Number(v.nota),
-        padrinho_id: p?.id ?? v.padrinho_id ?? null,
-        padrinho_nome: p?.nome ?? "Padrinho",
-        atualizado_em: v.atualizado_em,
-      };
-    });
+    const votos: VotoPublico[] = (votosRaw ?? []).map(mapearVotoPublico);
 
     const session = await getSession();
     let meu_voto: number | null = null;

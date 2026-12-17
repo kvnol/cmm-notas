@@ -12,10 +12,10 @@ Atualizado 2026-12-17. Meta reco: atribuição banco desde deploy **1.25.31**. *
 ## Pendente
 
 1. **Aplicar** `supabase/migrate-votos-via-reco.sql` em produção (se ainda não).
-2. **Smoke:** 1ª nota com exibição 3d (marca), 20d (sem marca), sem exibição (null), editar nota marcada (preserva), body malformado (nota ok sem marca); DebugView `faixa_notas`.
-3. **Revisão Claude de copy/UX** — precisa de prints (home ≥8/&lt;8, vs-podcast, pós-voto).
-4. Checkpoints: 30/12 e 13/01 (saúde); leitura formal em deploy+28d (SQL `via_reco` + GA).
-5. Após Ready: anotar data/hora no CHANGELOG `[1.25.31]` Medição.
+2. **Smoke** (conta teste/staff; depois apagar votos ou listar `padrinho_id` excluído no CHANGELOG): 3d / 20d (editar `at` no localStorage) / nunca / editar marca / timestamp futuro; conta nova 1º voto; DebugView `faixa_notas`.
+3. **Revisão Claude de copy/UX** — prints (home ≥8/&lt;8, vs-podcast, pós-voto).
+4. **30/12** saúde; **13/01** intermediário; **leitura formal = Ready+28d** (provável **14/01** se Ready em 17/12).
+5. Após Ready: anotar data/hora **com fuso** no CHANGELOG `[1.25.31]` Medição.
 
 ## Público onboarding (zeros)
 
