@@ -243,6 +243,17 @@ export function Header({ padrinho }: Props) {
           >
             Editar perfil
           </Link>
+          <Link
+            href="/voce-vs-podcast"
+            role="menuitem"
+            onClick={() => {
+              setMenuConta(false);
+              trackNavClick("/voce-vs-podcast", "menu");
+            }}
+            className="block rounded px-2 py-2 text-sm hover:bg-cmm-bg"
+          >
+            Você vs. Podcast
+          </Link>
           {papelStaff && (
             <Link
               href="/admin"
@@ -335,6 +346,15 @@ export function Header({ padrinho }: Props) {
               {item.label}
             </Link>
           ))}
+          {conta && (
+            <Link
+              href="/voce-vs-podcast"
+              className={linkNav}
+              onClick={() => trackNavClick("/voce-vs-podcast", "header")}
+            >
+              Vs. Podcast
+            </Link>
+          )}
           {conta && <HeaderNotificacoes />}
           {blocoConta}
         </div>
@@ -404,6 +424,16 @@ export function Header({ padrinho }: Props) {
                     >
                       Editar perfil
                     </Link>
+                    <Link
+                      href="/voce-vs-podcast"
+                      onClick={() => {
+                        trackNavClick("/voce-vs-podcast", "drawer");
+                        setDrawerAberto(false);
+                      }}
+                      className="text-sm text-cmm-muted hover:text-cmm-red"
+                    >
+                      Você vs. Podcast
+                    </Link>
                     {papelStaff && (
                       <Link
                         href="/admin"
@@ -465,6 +495,18 @@ export function Header({ padrinho }: Props) {
                   {item.label}
                 </Link>
               ))}
+              {conta && (
+                <Link
+                  href="/voce-vs-podcast"
+                  onClick={() => {
+                    trackNavClick("/voce-vs-podcast", "drawer");
+                    setDrawerAberto(false);
+                  }}
+                  className={linkDrawer}
+                >
+                  Você vs. Podcast
+                </Link>
+              )}
             </div>
             {conta && (
               <div className="border-t border-cmm-border p-3">
