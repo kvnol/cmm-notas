@@ -1,0 +1,202 @@
+{
+  "criterio": {
+    "maeMelhoriaMin": 0.05,
+    "coberturaMin": 0.7,
+    "primary": "c2_K10_wscore2_cen1"
+  },
+  "reavaliacao": {
+    "votosTotaisAlvo": 3900,
+    "usuariosFaixa16a40Min": 15,
+    "votosTotaisAtual": 1912,
+    "usuariosFaixa16a40Atual": 6,
+    "disparar": false
+  },
+  "nUsers": 31,
+  "nVotesLOO": 1912,
+  "coberturaPrimary": 0.7311715481171548,
+  "mae": {
+    "c2_K10_wscore2_cen1": {
+      "n": 1398,
+      "mae_micro": 0.7965162295418954,
+      "mae_macro_user": 0.9400702262806498
+    },
+    "c2_K5_wscore2_cen1": {
+      "n": 860,
+      "mae_micro": 0.7948545962418644,
+      "mae_macro_user": 0.932146041270935
+    },
+    "c2_K20_wscore2_cen1": {
+      "n": 1704,
+      "mae_micro": 0.8040476611154931,
+      "mae_macro_user": 0.9610425810366116
+    },
+    "c2_K10_w1_cen1": {
+      "n": 1398,
+      "mae_micro": 0.7972426898579565,
+      "mae_macro_user": 0.9469056568484019
+    },
+    "c2_K10_wscore_cen1": {
+      "n": 1398,
+      "mae_micro": 0.7959485409358239,
+      "mae_macro_user": 0.9421366921399591
+    },
+    "c2_K10_wscore2_cen0": {
+      "n": 1398,
+      "mae_micro": 0.7786544623977675,
+      "mae_macro_user": 0.8812924377877652
+    },
+    "galera": {
+      "n": 1883,
+      "mae_micro": 0.8445707990222446,
+      "mae_macro_user": 0.9220588886487622
+    },
+    "media_user": {
+      "n": 1912,
+      "mae_micro": 1.0394782055950378,
+      "mae_macro_user": 1.1404566298425407
+    },
+    "user_bias_album": {
+      "n": 1883,
+      "mae_micro": 0.8230991099369649,
+      "mae_macro_user": 0.9824050442910865
+    },
+    "podcast": {
+      "n": 1912,
+      "mae_micro": 0.9351464435146428,
+      "mae_macro_user": 0.9892451708086364
+    },
+    "user_bias_podcast": {
+      "n": 1912,
+      "mae_micro": 0.8052849538641346,
+      "mae_macro_user": 0.9127513720769026
+    },
+    "user_genero_bias": {
+      "n": 1883,
+      "mae_micro": 0.8126757067078954,
+      "mae_macro_user": 0.9571448142104577
+    },
+    "user_genero_bias_podcast": {
+      "n": 1912,
+      "mae_micro": 0.8000033809424795,
+      "mae_macro_user": 0.9029810374468386
+    },
+    "hibrido": {
+      "n": 1912,
+      "mae_micro": 0.8230934482019395,
+      "mae_macro_user": 0.9507555623234176
+    }
+  },
+  "hitAt10": {
+    "c2_K10_wscore2_cen1": {
+      "n": 1512,
+      "hits": 210,
+      "rate": 0.1388888888888889
+    },
+    "c2_K10_w1_cen1": {
+      "n": 1512,
+      "hits": 206,
+      "rate": 0.13624338624338625
+    },
+    "galera": {
+      "n": 1512,
+      "hits": 242,
+      "rate": 0.16005291005291006
+    },
+    "user_bias_album": {
+      "n": 1512,
+      "hits": 142,
+      "rate": 0.09391534391534391
+    },
+    "user_bias_podcast": {
+      "n": 1512,
+      "hits": 160,
+      "rate": 0.10582010582010581
+    },
+    "user_genero_bias_podcast": {
+      "n": 1512,
+      "hits": 163,
+      "rate": 0.1078042328042328
+    },
+    "hibrido": {
+      "n": 1512,
+      "hits": 187,
+      "rate": 0.12367724867724868
+    }
+  },
+  "spearman": {
+    "c2_K10_wscore2_cen1": {
+      "nUsers": 27,
+      "mean": 0.5150614769896494
+    },
+    "user_bias_podcast": {
+      "nUsers": 31,
+      "mean": 0.5473052194567115
+    },
+    "user_genero_bias_podcast": {
+      "nUsers": 31,
+      "mean": 0.5608453770993751
+    },
+    "hibrido": {
+      "nUsers": 31,
+      "mean": 0.5243550732884854
+    },
+    "galera": {
+      "nUsers": 31,
+      "mean": 0.5484732885107912
+    }
+  },
+  "porFaixa": {
+    "8-15": {
+      "n": 71,
+      "cobertura": 0.36619718309859156,
+      "mae_primary": 1.206650461408894,
+      "mae_best_baseline": 1.0451024010260226
+    },
+    "16-40": {
+      "n": 150,
+      "cobertura": 0.8466666666666667,
+      "mae_primary": 1.306723611060645,
+      "mae_best_baseline": 1.097544771628191
+    },
+    "40+": {
+      "n": 1691,
+      "cobertura": 0.7362507392075694,
+      "mae_primary": 0.735905926343966,
+      "mae_best_baseline": 0.7692908607753693
+    }
+  },
+  "decisao": {
+    "bestBaseline": "user_bias_podcast",
+    "melhoriaRelativaMae": -0.02993022529408538,
+    "bootstrapDiff_baseline_minus_primary": {
+      "mean": -0.05209706652910809,
+      "lo": -0.10251781662242998,
+      "hi": -0.0038276510160246526,
+      "excludesZero": true
+    },
+    "hitPrimary": 0.1388888888888889,
+    "hitBestBaseline": 0.10582010582010581,
+    "cobertura": 0.7311715481171548,
+    "passaMae": false,
+    "passaHit": true,
+    "passaCobertura": true,
+    "camada2Entra": false,
+    "leitura": "Camada 2 NÃO entra pelo critério fixado — lançar só camada 1 / híbrido fallback."
+  },
+  "experimentoGenero": {
+    "method": "user_genero_bias_podcast",
+    "vsBaseline": "user_bias_podcast",
+    "melhoriaRelativaMae": 0.01070426726155703,
+    "bootstrapDiff_baseline_minus_genero": {
+      "mean": 0.009770334630064152,
+      "lo": -0.005011357822651029,
+      "hi": 0.02737201922049225,
+      "excludesZero": false
+    },
+    "hitGenero": 0.1078042328042328,
+    "hitBestBaseline": 0.10582010582010581,
+    "passaMae": false,
+    "entraNaCamada1": false,
+    "leitura": "Gênero NÃO entra — manter user+viés+podcast sem média por gênero."
+  }
+}

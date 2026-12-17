@@ -1,0 +1,17 @@
+{
+  "criterio": "Hit@10 galera suavizada (m=5), real≥8, LOO sem vazamento",
+  "semFiltroMinVotos": {
+    "minVotos": 1,
+    "n": 1497,
+    "hits": 242,
+    "rate": 0.16165664662658652
+  },
+  "comFiltroSecao": {
+    "minVotos": 5,
+    "n": 1034,
+    "hits": 238,
+    "rate": 0.23017408123791103
+  },
+  "deltaPp": 6.85174346113245,
+  "leitura": "Hit@10 subiu com o filtro (pool menor, álbuns mais conhecidos) — ok manter."
+}
