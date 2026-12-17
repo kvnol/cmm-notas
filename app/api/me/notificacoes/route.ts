@@ -5,13 +5,48 @@ import {
   type Notificacao,
   type TipoNotificacao,
 } from "@/lib/notificacoes";
+import {
+  limitesDiaSaoPaulo,
+  rotuloDiaNotificacao,
+  ymdEmSaoPaulo,
+} from "@/lib/notificacoes-pagina";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 
 const LIMITE_MAX = 50;
+/** Teto de linhas por dia (proteção); um dia típico fica bem abaixo. */
+const LIMITE_DIA = 200;
 
-export async function GET() {
+function mapearNotificacoes(
+  rows: {
+    id: string;
+    tipo: string;
+    texto: string;
+    href: string;
+    ator_nome: string | null;
+    lida_em: string | null;
+    criado_em: string;
+  }[]
+): Notificacao[] {
+  return rows.map((n) => ({
+    id: n.id,
+    tipo: n.tipo as TipoNotificacao,
+    texto: n.texto,
+    href: n.href,
+    ator_nome: n.ator_nome,
+    lida: Boolean(n.lida_em),
+    criado_em: n.criado_em,
+  }));
+}
+
+/**
+ * GET
+ * - `?resumo=1` → só `nao_lidas` (polling do sino)
+ * - `?antes=<iso>` → página do dia civil (BRT) imediatamente anterior a `antes`
+ * - sem `antes` → dia da notificação mais recente (ou hoje se vazio)
+ */
+export async function GET(req: Request) {
   try {
     const session = await getSession();
     if (!session) {
@@ -24,23 +59,100 @@ export async function GET() {
       );
     }
 
+    const url = new URL(req.url);
+    const resumo = url.searchParams.get("resumo") === "1";
+    const antesRaw = url.searchParams.get("antes");
     const supabase = getSupabase();
-    const lista = await supabase
-      .from("notificacoes")
-      .select("id, tipo, texto, href, ator_nome, lida_em, criado_em")
-      .eq("destinatario_id", session.sub)
-      .order("criado_em", { ascending: false })
-      .limit(LIMITE_MAX);
 
-    if (lista.error) {
-      if (colunaNotificacoesAusente(lista.error)) {
+    const naoLidasQ = await supabase
+      .from("notificacoes")
+      .select("id", { count: "exact", head: true })
+      .eq("destinatario_id", session.sub)
+      .is("lida_em", null);
+
+    if (naoLidasQ.error && colunaNotificacoesAusente(naoLidasQ.error)) {
+      return NextResponse.json({
+        autenticado: true,
+        notificacoes: [],
+        nao_lidas: 0,
+        tem_mais: false,
+        migracao_pendente: true,
+      });
+    }
+
+    const nao_lidas = naoLidasQ.count ?? 0;
+
+    if (resumo) {
+      return NextResponse.json({
+        autenticado: true,
+        nao_lidas,
+      });
+    }
+
+    let teto = new Date();
+    if (antesRaw) {
+      const parsed = new Date(antesRaw);
+      if (Number.isNaN(parsed.getTime())) {
+        return NextResponse.json(
+          { erro: "Parâmetro antes inválido." },
+          { status: 400 }
+        );
+      }
+      teto = parsed;
+    }
+
+    // Âncora: notificação mais recente estritamente antes do teto
+    const ancora = await supabase
+      .from("notificacoes")
+      .select("criado_em")
+      .eq("destinatario_id", session.sub)
+      .lt("criado_em", teto.toISOString())
+      .order("criado_em", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (ancora.error) {
+      if (colunaNotificacoesAusente(ancora.error)) {
         return NextResponse.json({
           autenticado: true,
           notificacoes: [],
           nao_lidas: 0,
+          tem_mais: false,
           migracao_pendente: true,
         });
       }
+      console.error(ancora.error);
+      return NextResponse.json(
+        { erro: "Erro ao carregar notificações." },
+        { status: 500 }
+      );
+    }
+
+    if (!ancora.data?.criado_em) {
+      return NextResponse.json({
+        autenticado: true,
+        notificacoes: [],
+        nao_lidas,
+        tem_mais: false,
+        dia: null,
+        dia_rotulo: null,
+        antes: null,
+      });
+    }
+
+    const ymd = ymdEmSaoPaulo(new Date(ancora.data.criado_em));
+    const { inicio, fim } = limitesDiaSaoPaulo(ymd);
+
+    const lista = await supabase
+      .from("notificacoes")
+      .select("id, tipo, texto, href, ator_nome, lida_em, criado_em")
+      .eq("destinatario_id", session.sub)
+      .gte("criado_em", inicio.toISOString())
+      .lt("criado_em", fim.toISOString())
+      .order("criado_em", { ascending: false })
+      .limit(LIMITE_DIA);
+
+    if (lista.error) {
       console.error(lista.error);
       return NextResponse.json(
         { erro: "Erro ao carregar notificações." },
@@ -48,26 +160,23 @@ export async function GET() {
       );
     }
 
-    const naoLidas = await supabase
+    const maisAntigas = await supabase
       .from("notificacoes")
       .select("id", { count: "exact", head: true })
       .eq("destinatario_id", session.sub)
-      .is("lida_em", null);
+      .lt("criado_em", inicio.toISOString());
 
-    const notificacoes: Notificacao[] = (lista.data ?? []).map((n) => ({
-      id: n.id,
-      tipo: n.tipo as TipoNotificacao,
-      texto: n.texto,
-      href: n.href,
-      ator_nome: n.ator_nome,
-      lida: Boolean(n.lida_em),
-      criado_em: n.criado_em,
-    }));
+    const notificacoes = mapearNotificacoes(lista.data ?? []);
+    const antes = inicio.toISOString();
 
     return NextResponse.json({
       autenticado: true,
       notificacoes,
-      nao_lidas: naoLidas.count ?? notificacoes.filter((n) => !n.lida).length,
+      nao_lidas,
+      tem_mais: (maisAntigas.count ?? 0) > 0,
+      dia: ymd,
+      dia_rotulo: rotuloDiaNotificacao(ymd),
+      antes,
     });
   } catch (e) {
     console.error(e);

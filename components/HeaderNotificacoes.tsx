@@ -160,29 +160,57 @@ function IconeTipoNotificacao({ tipo }: { tipo: TipoNotificacao }) {
   }
 }
 
+type PaginaDia = {
+  dia: string;
+  rotulo: string;
+  itens: Notificacao[];
+};
+
 function PainelNotificacoes({
-  itens,
+  paginas,
   naoLidas,
+  temMais,
+  carregandoMais,
+  carregandoLista,
   compacta,
   onFechar,
   onMarcar,
+  onCarregarMais,
 }: {
-  itens: Notificacao[];
+  paginas: PaginaDia[];
   naoLidas: number;
+  temMais: boolean;
+  carregandoMais: boolean;
+  carregandoLista: boolean;
   compacta: boolean;
   onFechar: () => void;
   onMarcar: (opts: { id?: string; ids?: string[]; todas?: boolean }) => void;
+  onCarregarMais: () => void;
 }) {
   const [aba, setAba] = useState<AbaNotificacao>("importante");
 
+  const itens = paginas.flatMap((p) => p.itens);
   const importantes = itens.filter(
     (n) => abaNotificacao(n.tipo) === "importante"
   );
   const gerais = itens.filter((n) => abaNotificacao(n.tipo) === "geral");
-  const visiveis = aba === "importante" ? importantes : gerais;
-  const idsNaoLidasAba = visiveis.filter((n) => !n.lida).map((n) => n.id);
+  const idsNaoLidasAba = (aba === "importante" ? importantes : gerais)
+    .filter((n) => !n.lida)
+    .map((n) => n.id);
   const naoLidasImportante = importantes.filter((n) => !n.lida).length;
   const naoLidasGeral = gerais.filter((n) => !n.lida).length;
+
+  const paginasVisiveis = paginas
+    .map((p) => ({
+      ...p,
+      itens: p.itens.filter((n) => abaNotificacao(n.tipo) === aba),
+    }))
+    .filter((p) => p.itens.length > 0);
+
+  const vazio =
+    !carregandoLista &&
+    paginasVisiveis.length === 0 &&
+    !temMais;
 
   return (
     <div
@@ -266,7 +294,15 @@ function PainelNotificacoes({
         })}
       </div>
 
-      {visiveis.length === 0 ? (
+      {carregandoLista && paginas.length === 0 ? (
+        <p
+          className={`px-3 py-6 text-center text-sm text-cmm-muted ${
+            compacta ? "flex-1 px-4" : ""
+          }`}
+        >
+          Carregando…
+        </p>
+      ) : vazio ? (
         <p
           className={`px-3 py-6 text-center text-sm text-cmm-muted ${
             compacta ? "flex-1 px-4" : ""
@@ -277,54 +313,83 @@ function PainelNotificacoes({
             : "Nada no geral ainda."}
         </p>
       ) : (
-        <ul
+        <div
           className={`overflow-y-auto overscroll-contain ${
             compacta ? "min-h-0 flex-1" : "max-h-80"
           }`}
           role="tabpanel"
         >
-          {visiveis.map((n) => (
-            <li
-              key={n.id}
-              className={n.lida ? "" : "bg-cmm-red/10"}
-            >
-              <Link
-                href={n.href}
-                onClick={() => {
-                  onFechar();
-                  if (!n.lida) onMarcar({ id: n.id });
-                }}
-                className={`flex gap-2.5 text-sm transition ${
-                  n.lida
-                    ? "hover:bg-cmm-bg"
-                    : "hover:bg-cmm-red/15"
-                } ${compacta ? "px-4 py-3" : "px-3 py-2.5"}`}
+          {paginasVisiveis.map((p) => (
+            <div key={p.dia}>
+              <p
+                className={`sticky top-0 z-[1] border-b border-cmm-border/60 bg-cmm-card/95 text-[11px] font-medium uppercase tracking-wide text-cmm-muted backdrop-blur-sm ${
+                  compacta ? "px-4 py-1.5" : "px-3 py-1.5"
+                }`}
               >
-                <span
-                  className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
-                    n.lida
-                      ? "bg-cmm-bg text-cmm-muted"
-                      : "bg-cmm-red/15 text-cmm-red"
-                  }`}
-                  aria-hidden
-                >
-                  <IconeTipoNotificacao tipo={n.tipo} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <p className="break-words text-cmm-text">{n.texto}</p>
-                  <time
-                    className="mt-0.5 block text-[11px] text-cmm-muted"
-                    dateTime={n.criado_em}
+                {p.rotulo}
+              </p>
+              <ul>
+                {p.itens.map((n) => (
+                  <li
+                    key={n.id}
+                    className={n.lida ? "" : "bg-cmm-red/10"}
                   >
-                    {new Date(n.criado_em).toLocaleString("pt-BR")}
-                  </time>
-                </span>
-              </Link>
-            </li>
+                    <Link
+                      href={n.href}
+                      onClick={() => {
+                        onFechar();
+                        if (!n.lida) onMarcar({ id: n.id });
+                      }}
+                      className={`flex gap-2.5 text-sm transition ${
+                        n.lida
+                          ? "hover:bg-cmm-bg"
+                          : "hover:bg-cmm-red/15"
+                      } ${compacta ? "px-4 py-3" : "px-3 py-2.5"}`}
+                    >
+                      <span
+                        className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
+                          n.lida
+                            ? "bg-cmm-bg text-cmm-muted"
+                            : "bg-cmm-red/15 text-cmm-red"
+                        }`}
+                        aria-hidden
+                      >
+                        <IconeTipoNotificacao tipo={n.tipo} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <p className="break-words text-cmm-text">{n.texto}</p>
+                        <time
+                          className="mt-0.5 block text-[11px] text-cmm-muted"
+                          dateTime={n.criado_em}
+                        >
+                          {new Date(n.criado_em).toLocaleString("pt-BR")}
+                        </time>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
-        </ul>
+          {paginasVisiveis.length === 0 && (temMais || carregandoLista) ? (
+            <p className="px-3 py-4 text-center text-sm text-cmm-muted">
+              Nada nesta aba nos dias carregados.
+            </p>
+          ) : null}
+          {temMais ? (
+            <div className="border-t border-cmm-border px-3 py-2">
+              <button
+                type="button"
+                disabled={carregandoMais}
+                onClick={onCarregarMais}
+                className="w-full rounded border border-cmm-border py-2 text-sm text-cmm-muted transition hover:border-cmm-red hover:text-cmm-red disabled:opacity-50"
+              >
+                {carregandoMais ? "Carregando…" : "Carregar dia anterior"}
+              </button>
+            </div>
+          ) : null}
+        </div>
       )}
-      {/* naoLidas total ainda alimenta o badge do sino */}
       <span className="sr-only">{naoLidas} não lidas no total</span>
     </div>
   );
@@ -333,29 +398,95 @@ function PainelNotificacoes({
 export function HeaderNotificacoes() {
   const pathname = usePathname();
   const [aberto, setAberto] = useState(false);
-  const [itens, setItens] = useState<Notificacao[]>([]);
+  const [paginas, setPaginas] = useState<PaginaDia[]>([]);
+  const [antes, setAntes] = useState<string | null>(null);
+  const [temMais, setTemMais] = useState(false);
   const [naoLidas, setNaoLidas] = useState(0);
+  const [carregandoLista, setCarregandoLista] = useState(false);
+  const [carregandoMais, setCarregandoMais] = useState(false);
   const [compacta, setCompacta] = useState(false);
   const [montado, setMontado] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
   const painelCompacto = useRef<HTMLDivElement>(null);
 
-  const carregar = useCallback(async () => {
+  const carregarResumo = useCallback(async () => {
     try {
-      const res = await fetch("/api/me/notificacoes", { cache: "no-store" });
+      const res = await fetch("/api/me/notificacoes?resumo=1", {
+        cache: "no-store",
+      });
       if (res.status === 401) {
-        setItens([]);
         setNaoLidas(0);
         return;
       }
       const data = await res.json();
       if (!res.ok) return;
-      setItens(data.notificacoes ?? []);
       setNaoLidas(Number(data.nao_lidas ?? 0));
     } catch {
-      /* silencioso: o sino não deve quebrar o header */
+      /* silencioso */
     }
   }, []);
+
+  const carregarDia = useCallback(async (cursorAntes?: string | null) => {
+    const qs = cursorAntes
+      ? `?antes=${encodeURIComponent(cursorAntes)}`
+      : "";
+    const res = await fetch(`/api/me/notificacoes${qs}`, {
+      cache: "no-store",
+    });
+    if (res.status === 401) {
+      setPaginas([]);
+      setAntes(null);
+      setTemMais(false);
+      setNaoLidas(0);
+      return null;
+    }
+    const data = await res.json();
+    if (!res.ok) return null;
+    setNaoLidas(Number(data.nao_lidas ?? 0));
+    setTemMais(Boolean(data.tem_mais));
+    setAntes(
+      typeof data.antes === "string" ? data.antes : null
+    );
+    const dia =
+      typeof data.dia === "string" && typeof data.dia_rotulo === "string"
+        ? {
+            dia: data.dia as string,
+            rotulo: data.dia_rotulo as string,
+            itens: (data.notificacoes ?? []) as Notificacao[],
+          }
+        : null;
+    return dia;
+  }, []);
+
+  const abrirLista = useCallback(async () => {
+    setCarregandoLista(true);
+    try {
+      const dia = await carregarDia(null);
+      setPaginas(dia ? [dia] : []);
+    } catch {
+      /* ignore */
+    } finally {
+      setCarregandoLista(false);
+    }
+  }, [carregarDia]);
+
+  async function carregarMais() {
+    if (!antes || carregandoMais) return;
+    setCarregandoMais(true);
+    try {
+      const dia = await carregarDia(antes);
+      if (dia) {
+        setPaginas((prev) => {
+          if (prev.some((p) => p.dia === dia.dia)) return prev;
+          return [...prev, dia];
+        });
+      }
+    } catch {
+      /* ignore */
+    } finally {
+      setCarregandoMais(false);
+    }
+  }
 
   useEffect(() => {
     setMontado(true);
@@ -369,13 +500,18 @@ export function HeaderNotificacoes() {
   }, []);
 
   useEffect(() => {
-    void carregar();
-  }, [carregar, pathname]);
+    void carregarResumo();
+  }, [carregarResumo, pathname]);
 
   useEffect(() => {
-    const id = window.setInterval(() => void carregar(), 60_000);
+    const id = window.setInterval(() => void carregarResumo(), 60_000);
     return () => window.clearInterval(id);
-  }, [carregar]);
+  }, [carregarResumo]);
+
+  useEffect(() => {
+    if (!aberto) return;
+    void abrirLista();
+  }, [aberto, abrirLista]);
 
   useEffect(() => {
     if (!aberto) return;
@@ -411,6 +547,23 @@ export function HeaderNotificacoes() {
     ids?: string[];
     todas?: boolean;
   }) {
+    const idsMarcados = new Set(
+      opts.todas
+        ? paginas.flatMap((p) => p.itens).map((n) => n.id)
+        : opts.ids?.length
+          ? opts.ids
+          : opts.id
+            ? [opts.id]
+            : []
+    );
+    setPaginas((prev) =>
+      prev.map((p) => ({
+        ...p,
+        itens: p.itens.map((n) =>
+          idsMarcados.has(n.id) ? { ...n, lida: true } : n
+        ),
+      }))
+    );
     try {
       const body = opts.todas
         ? { todas: true }
@@ -422,7 +575,7 @@ export function HeaderNotificacoes() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-      await carregar();
+      await carregarResumo();
     } catch {
       /* ignore */
     }
@@ -433,11 +586,15 @@ export function HeaderNotificacoes() {
 
   const painel = (
     <PainelNotificacoes
-      itens={itens}
+      paginas={paginas}
       naoLidas={naoLidas}
+      temMais={temMais}
+      carregandoMais={carregandoMais}
+      carregandoLista={carregandoLista}
       compacta={compacta}
       onFechar={() => setAberto(false)}
       onMarcar={(opts) => void marcar(opts)}
+      onCarregarMais={() => void carregarMais()}
     />
   );
 

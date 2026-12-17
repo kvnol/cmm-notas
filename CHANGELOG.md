@@ -8,6 +8,12 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.37] — 2026-12-17
+
+### Alterado
+
+- Notificações: paginação **por dia** (fuso America/Sao_Paulo); polling do sino só pede `nao_lidas` (`?resumo=1`); “Carregar dia anterior” no painel.
+
 ## [1.25.36] — 2026-12-17
 
 ### Adicionado
