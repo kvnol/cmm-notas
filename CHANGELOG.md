@@ -8,6 +8,13 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.29] — 2026-12-16
+
+### Adicionado
+
+- **Onboarding 0→8** (home + álbum `?onboarding=1`): barra única até 8; card com álbum popular + “Não conheço, mostrar outro”; pós-voto “Nota salva! Faltam N. Que tal este?”; eventos `onboarding_start` / `_album_*` / `_primeira_nota` / `_5_notas` / `_8_notas` / `_top5_ok`
+- Conferência dos zeros: `docs/onboarding-zeros.md` (5 públicos + 1 admin excluído)
+
 ## [1.25.28] — 2026-12-16
 
 ### Corrigido / medição (antes do checkpoint 30/12)
