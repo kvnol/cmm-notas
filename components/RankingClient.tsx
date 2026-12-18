@@ -66,22 +66,30 @@ function FonteFiltro({
   onChange: (f: FonteNota) => void;
 }) {
   return (
-    <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Fonte da nota">
-      {FONTES.map((f) => (
-        <button
-          key={f.value}
-          type="button"
-          onClick={() => onChange(f.value)}
-          className={`rounded px-2.5 py-1.5 text-sm transition ${
-            fonte === f.value
-              ? "bg-cmm-red text-white"
-              : "border border-cmm-border text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
-          }`}
-          aria-pressed={fonte === f.value}
-        >
-          {f.label}
-        </button>
-      ))}
+    <div
+      className="mt-2 flex gap-1 border-b border-cmm-border"
+      role="tablist"
+      aria-label="Fonte da nota"
+    >
+      {FONTES.map((f) => {
+        const ativa = fonte === f.value;
+        return (
+          <button
+            key={f.value}
+            type="button"
+            role="tab"
+            aria-selected={ativa}
+            onClick={() => onChange(f.value)}
+            className={`-mb-px border-b-2 px-2.5 pb-2 text-sm transition ${
+              ativa
+                ? "border-cmm-red text-cmm-text"
+                : "border-transparent text-cmm-muted hover:text-cmm-text"
+            }`}
+          >
+            {f.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -135,8 +143,12 @@ function AnoTagsFiltro({
   if (anosAsc.length === 0) return null;
 
   return (
-    <div className="mt-2" role="group" aria-label="Filtrar por ano">
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
+    <div
+      className="mt-2 rounded bg-black/20 p-1"
+      role="group"
+      aria-label="Filtrar por ano"
+    >
+      <div className="flex gap-1.5 overflow-x-auto">
         {anosAsc.map((a) => (
           <button
             key={a}
@@ -170,8 +182,12 @@ function GeneroTagsFiltro({
   if (generos.length === 0) return null;
 
   return (
-    <div className="mt-2" role="group" aria-label="Filtrar por gênero">
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
+    <div
+      className="mt-2 rounded bg-black/20 p-1"
+      role="group"
+      aria-label="Filtrar por gênero"
+    >
+      <div className="flex gap-1.5 overflow-x-auto">
         {generos.map((g) => (
           <button
             key={g}

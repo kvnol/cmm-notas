@@ -8,6 +8,12 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.61] — 2026-12-18
+
+### Alterado
+
+- Ranking: filtro Podcast/Padrinhos em estilo de abas; tags de ano/gênero numa faixa com fundo `black/20`.
+
 ## [1.25.60] — 2026-12-18
 
 ### Removido
