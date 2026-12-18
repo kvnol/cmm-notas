@@ -144,11 +144,11 @@ function AnoTagsFiltro({
 
   return (
     <div
-      className="mt-2 bg-black/20 px-4 py-1"
+      className="mt-2 bg-black/20 py-2"
       role="group"
       aria-label="Filtrar por ano"
     >
-      <div className="flex gap-1.5 overflow-x-auto">
+      <div className="flex gap-1.5 overflow-x-auto px-4">
         {anosAsc.map((a) => (
           <button
             key={a}
@@ -183,11 +183,11 @@ function GeneroTagsFiltro({
 
   return (
     <div
-      className="mt-2 bg-black/20 px-4 py-1"
+      className="mt-2 bg-black/20 py-2"
       role="group"
       aria-label="Filtrar por gênero"
     >
-      <div className="flex gap-1.5 overflow-x-auto">
+      <div className="flex gap-1.5 overflow-x-auto px-4">
         {generos.map((g) => (
           <button
             key={g}
