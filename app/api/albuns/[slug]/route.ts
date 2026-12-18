@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
+import { carregarNotasCastersAlbum } from "@/lib/casters";
 import { getSupabase } from "@/lib/supabase";
 import type { AlbumDetalhe, VotoPublico } from "@/lib/types";
 import {
@@ -71,11 +72,14 @@ export async function GET(
       if (notaPessoalValida(nota)) meu_voto = nota;
     }
 
+    const notas_casters = await carregarNotasCastersAlbum(album.id);
+
     const detalhe: AlbumDetalhe = {
       ...(album as AlbumDetalhe),
       meu_voto,
       votos,
       distribuicao: distribuicao(votos.map((v) => v.nota)),
+      notas_casters,
     };
 
     return NextResponse.json(detalhe, {

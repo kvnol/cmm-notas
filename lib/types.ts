@@ -24,9 +24,20 @@ export type VotoPublico = {
   atualizado_em: string;
 };
 
+export type NotaCasterPublica = {
+  id: string;
+  nome: string;
+  nota: number;
+  padrinho_id: string | null;
+  foto_url?: string | null;
+  nickname?: string | null;
+  href?: string | null;
+};
+
 export type AlbumDetalhe = AlbumStats & {
   votos: VotoPublico[];
   distribuicao: { faixa: string; qtd: number }[];
+  notas_casters?: NotaCasterPublica[];
 };
 
 export type SyncLog = {

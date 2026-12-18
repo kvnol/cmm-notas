@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
+import { AlbumCastersAdmin } from "@/components/AlbumCastersAdmin";
 import { GenerosTagsInput } from "@/components/GenerosTagsInput";
 import { mesclarGeneros } from "@/lib/enrichment";
 import { gerarSlug } from "@/lib/slug";
@@ -607,6 +608,11 @@ export function AlbumAdminEditor({
             className={inputClass}
             required
           />
+          {!criar ? (
+            <span className="mt-0.5 block text-[10px] text-cmm-muted">
+              Atualiza pela média ao salvar as notas dos casters abaixo.
+            </span>
+          ) : null}
         </label>
         <label className="block min-w-0 text-xs text-cmm-muted">
           Ano
@@ -677,6 +683,17 @@ export function AlbumAdminEditor({
         />
         Álbum ativo no catálogo
       </label>
+
+      {!criar && rascunho.slug ? (
+        <AlbumCastersAdmin
+          slug={rascunho.slug}
+          senha={senha}
+          onErro={onErro}
+          onMediaAtualizada={(media) => {
+            if (media != null) campo("nota_podcast", String(media));
+          }}
+        />
+      ) : null}
 
       <div className="flex flex-wrap gap-2">
         <button

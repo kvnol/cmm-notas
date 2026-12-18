@@ -141,13 +141,22 @@ export async function listarPadrinhosPublicos(): Promise<PadrinhoResumo[]> {
     foto_url?: string | null;
     nickname?: string | null;
     papel?: string | null;
+    eh_caster?: boolean | null;
   }> = [];
 
   let comFoto = await supabase
     .from("padrinhos")
-    .select("id, nome, foto_url, nickname, papel")
+    .select("id, nome, foto_url, nickname, papel, eh_caster")
     .eq("ativo", true)
     .order("nome", { ascending: true });
+
+  if (comFoto.error && /eh_caster/i.test(comFoto.error.message ?? "")) {
+    comFoto = (await supabase
+      .from("padrinhos")
+      .select("id, nome, foto_url, nickname, papel")
+      .eq("ativo", true)
+      .order("nome", { ascending: true })) as typeof comFoto;
+  }
 
   let legadoAdmin = false;
   if (comFoto.error && /papel/i.test(comFoto.error.message ?? "")) {
@@ -205,6 +214,7 @@ export async function listarPadrinhosPublicos(): Promise<PadrinhoResumo[]> {
         ? p.nickname.trim()
         : null,
     papel: normalizarPapel(p.papel),
+    eh_caster: Boolean(p.eh_caster),
     qtd_notas: contagem.get(p.id) ?? 0,
   }));
 }
@@ -213,6 +223,8 @@ export async function listarUltimosPadrinhosNota(
   limite = 16
 ): Promise<PadrinhoResumo[]> {
   const supabase = getSupabase();
+  const selectComCaster =
+    "padrinho_id, atualizado_em, padrinhos!inner(id, nome, foto_url, nickname, papel, eh_caster, ativo)";
   const selectComPapel =
     "padrinho_id, atualizado_em, padrinhos!inner(id, nome, foto_url, nickname, papel, ativo)";
   const selectComNick =
@@ -231,6 +243,7 @@ export async function listarUltimosPadrinhosNota(
           foto_url?: string | null;
           nickname?: string | null;
           papel?: string | null;
+          eh_caster?: boolean | null;
           ativo: boolean;
         }
       | {
@@ -239,6 +252,7 @@ export async function listarUltimosPadrinhosNota(
           foto_url?: string | null;
           nickname?: string | null;
           papel?: string | null;
+          eh_caster?: boolean | null;
           ativo: boolean;
         }[]
       | null;
@@ -247,10 +261,19 @@ export async function listarUltimosPadrinhosNota(
 
   let comFoto = await supabase
     .from("votos")
-    .select(selectComPapel)
+    .select(selectComCaster)
     .eq("padrinhos.ativo", true)
     .order("atualizado_em", { ascending: false })
     .limit(80);
+
+  if (comFoto.error && /eh_caster/i.test(comFoto.error.message ?? "")) {
+    comFoto = (await supabase
+      .from("votos")
+      .select(selectComPapel)
+      .eq("padrinhos.ativo", true)
+      .order("atualizado_em", { ascending: false })
+      .limit(80)) as typeof comFoto;
+  }
 
   if (comFoto.error && /papel/i.test(comFoto.error.message ?? "")) {
     comFoto = (await supabase
@@ -304,6 +327,7 @@ export async function listarUltimosPadrinhosNota(
           ? p.nickname.trim()
           : null,
       papel: normalizarPapel(p.papel),
+      eh_caster: Boolean(p.eh_caster),
     });
     if (out.length >= limite) break;
   }
@@ -334,6 +358,8 @@ export async function resolverIdPadrinho(chave: string): Promise<string | null> 
 }
 
 const SELECT_PERFIL =
+  "id, nome, ativo, criado_em, foto_url, redes, top_bandas, top_albuns, top_musicas, nickname, papel, eh_caster";
+const SELECT_PERFIL_SEM_CASTER =
   "id, nome, ativo, criado_em, foto_url, redes, top_bandas, top_albuns, top_musicas, nickname, papel";
 const SELECT_PERFIL_SEM_PAPEL =
   "id, nome, ativo, criado_em, foto_url, redes, top_bandas, top_albuns, top_musicas, nickname";
@@ -355,6 +381,7 @@ export async function carregarPerfilPublico(
     foto_url?: string | null;
     nickname?: string | null;
     papel?: string | null;
+    eh_caster?: boolean | null;
     redes?: unknown;
     top_bandas?: unknown;
     top_albuns?: unknown;
@@ -369,6 +396,32 @@ export async function carregarPerfilPublico(
 
   if (!comPerfil.error && comPerfil.data) {
     padrinho = comPerfil.data;
+  } else if (
+    comPerfil.error &&
+    /eh_caster/i.test(comPerfil.error.message ?? "")
+  ) {
+    const semCaster = await supabase
+      .from("padrinhos")
+      .select(SELECT_PERFIL_SEM_CASTER)
+      .eq("id", id)
+      .maybeSingle();
+    if (!semCaster.error && semCaster.data) {
+      padrinho = semCaster.data;
+    } else if (
+      semCaster.error &&
+      /papel/i.test(semCaster.error.message ?? "")
+    ) {
+      // cai no fluxo legado de papel abaixo via reconsulta
+      const legado = await supabase
+        .from("padrinhos")
+        .select(SELECT_PERFIL_SEM_PAPEL)
+        .eq("id", id)
+        .maybeSingle();
+      if (!legado.error && legado.data) padrinho = legado.data;
+      else return null;
+    } else {
+      return null;
+    }
   } else if (comPerfil.error && /papel/i.test(comPerfil.error.message ?? "")) {
     const comAdmin = await supabase
       .from("padrinhos")
@@ -501,6 +554,7 @@ export async function carregarPerfilPublico(
         : null,
     foto_url: padrinho.foto_url ?? null,
     papel: normalizarPapel(padrinho.papel),
+    eh_caster: Boolean(padrinho.eh_caster),
     redes: asRedes(padrinho.redes),
     top_bandas: asTopLista(padrinho.top_bandas),
     top_albuns,

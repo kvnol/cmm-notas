@@ -10,10 +10,12 @@ import { Header } from "@/components/Header";
 import { PodcastPlayer } from "@/components/PodcastPlayer";
 import { ScoreBadge } from "@/components/ScoreBadge";
 import { OnboardingAlbumClient } from "@/components/OnboardingAlbumClient";
+import { AlbumCastersNotas } from "@/components/AlbumCastersNotas";
 import { AlbumVotosLista } from "@/components/AlbumVotosLista";
 import { VoteControl } from "@/components/VoteControl";
 import { VoteDistribution } from "@/components/VoteDistribution";
 import { getSession } from "@/lib/auth";
+import { carregarNotasCastersAlbum } from "@/lib/casters";
 import { catalogVoltarHref } from "@/lib/catalog-url";
 import { PAGE_SHELL } from "@/lib/page-shell";
 import { pageTitle } from "@/lib/page-title";
@@ -94,6 +96,7 @@ function distribuicao(notas: number[]) {
 
 type AlbumPagina = AlbumDetalhe & {
   posicoes_ranking: PosicaoRankingItem[];
+  notas_casters: NonNullable<AlbumDetalhe["notas_casters"]>;
 };
 
 function primeiroGenero(album: {
@@ -155,6 +158,7 @@ async function carregar(slug: string): Promise<AlbumPagina | null> {
       ano: Number.isFinite(ano) ? ano : null,
       genero: primeiroGenero(album),
     });
+    const notas_casters = await carregarNotasCastersAlbum(album.id);
 
     return {
       ...(album as AlbumDetalhe),
@@ -162,6 +166,7 @@ async function carregar(slug: string): Promise<AlbumPagina | null> {
       votos,
       distribuicao: distribuicao(votos.map((v) => v.nota)),
       posicoes_ranking,
+      notas_casters,
     };
   } catch {
     return null;
@@ -233,20 +238,23 @@ export default async function AlbumPage({ params, searchParams }: PageProps) {
               <p className="mt-1 text-lg text-cmm-muted">{album.album}</p>
             </div>
 
-            <div className="flex max-w-md gap-3">
-              <ScoreBadge
-                label="Podcast"
-                value={Number(album.nota_podcast)}
-              />
-              <ScoreBadge
-                label="Padrinhos"
-                value={
-                  album.media_padrinhos != null
-                    ? Number(album.media_padrinhos)
-                    : null
-                }
-                votos={album.qtd_votos}
-              />
+            <div className="max-w-md space-y-1">
+              <div className="flex gap-3">
+                <ScoreBadge
+                  label="Podcast"
+                  value={Number(album.nota_podcast)}
+                />
+                <ScoreBadge
+                  label="Padrinhos"
+                  value={
+                    album.media_padrinhos != null
+                      ? Number(album.media_padrinhos)
+                      : null
+                  }
+                  votos={album.qtd_votos}
+                />
+              </div>
+              <AlbumCastersNotas notas={album.notas_casters} />
             </div>
 
             {modoOnboarding ? (

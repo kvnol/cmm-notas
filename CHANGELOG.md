@@ -8,6 +8,12 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.44] — 2026-12-17
+
+### Adicionado
+
+- Notas dos **casters** por álbum (`album_notas_casters` + `padrinhos.eh_caster`): admin cadastra nome livre ou vincula padrinho (marca caster); álbum mostra breakdown sob a nota do podcast; avatar com ícone de microfone. Migration `migrate-album-notas-casters.sql`.
+
 ## [1.25.43] — 2026-12-17
 
 ### Alterado

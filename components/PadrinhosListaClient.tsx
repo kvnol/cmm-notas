@@ -53,6 +53,7 @@ export function PadrinhosListaClient({ padrinhos }: Props) {
                   src={p.foto_url}
                   size={72}
                   papel={p.papel}
+                  ehCaster={Boolean(p.eh_caster)}
                 />
                 <span className="line-clamp-2 text-sm text-cmm-text">
                   {p.nome}

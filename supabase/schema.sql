@@ -60,8 +60,13 @@ create table if not exists public.padrinhos (
   totp_pendente text,
   totp_ativo boolean not null default false,
   papel text check (papel is null or papel in ('admin', 'editor')),
+  eh_caster boolean not null default false,
   exclusao_solicitada_em timestamptz
 );
+
+create index if not exists padrinhos_eh_caster_idx
+  on public.padrinhos (eh_caster)
+  where eh_caster = true;
 
 create unique index if not exists padrinhos_nickname_unique
   on public.padrinhos (lower(nickname))
@@ -96,6 +101,30 @@ create table if not exists public.votos (
 create index if not exists votos_album_idx on public.votos (album_id);
 create index if not exists votos_padrinho_idx on public.votos (padrinho_id);
 create index if not exists votos_atualizado_em_idx on public.votos (atualizado_em desc);
+
+-- Notas individuais dos casters (separado de votos da galera)
+create table if not exists public.album_notas_casters (
+  id uuid primary key default gen_random_uuid(),
+  album_id uuid not null references public.albuns (id) on delete cascade,
+  padrinho_id uuid references public.padrinhos (id) on delete set null,
+  nome text not null check (char_length(trim(nome)) between 1 and 80),
+  nota numeric(3, 1) not null check (nota >= 0 and nota <= 10),
+  origem text not null default 'manual'
+    check (origem in ('manual', 'planilha', 'transcricao')),
+  criado_em timestamptz not null default now(),
+  atualizado_em timestamptz not null default now()
+);
+
+create index if not exists album_notas_casters_album_idx
+  on public.album_notas_casters (album_id);
+
+create unique index if not exists album_notas_casters_album_padrinho_uniq
+  on public.album_notas_casters (album_id, padrinho_id)
+  where padrinho_id is not null;
+
+create unique index if not exists album_notas_casters_album_nome_uniq
+  on public.album_notas_casters (album_id, lower(trim(nome)))
+  where padrinho_id is null;
 
 -- View com estatísticas dos padrinhos
 drop view if exists public.albuns_com_stats;

@@ -40,6 +40,7 @@ export type PadrinhoResumo = {
   nickname?: string | null;
   qtd_notas?: number;
   papel?: PapelPadrinho | null;
+  eh_caster?: boolean;
 };
 
 export type AlbumNotaPadrinho = {
@@ -65,6 +66,7 @@ export type PadrinhoPerfilPublico = {
   nickname: string | null;
   foto_url: string | null;
   papel: PapelPadrinho | null;
+  eh_caster: boolean;
   redes: RedesSociais;
   top_bandas: string[];
   top_albuns: string[];

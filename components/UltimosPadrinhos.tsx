@@ -65,6 +65,7 @@ export function UltimosPadrinhos({ itens }: Props) {
                 src={p.foto_url}
                 size={56}
                 papel={p.papel}
+                ehCaster={Boolean(p.eh_caster)}
               />
               <span className="line-clamp-2 w-full text-xs text-cmm-text">
                 {p.nome}
