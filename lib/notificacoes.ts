@@ -167,15 +167,13 @@ export function textoNotaMenor(atorNome: string, album: string): string {
   return `${atorNome} deu uma nota menor que a sua no álbum ${album}`;
 }
 
-/** Bucket 0–10 usado no gráfico de distribuição. */
-export function faixaDistribuicaoNota(nota: number): string {
-  return String(Math.min(10, Math.max(0, Math.round(nota))));
-}
-
-/** Deep-link notificação nota menor → álbum com highlight na faixa. */
-export function hrefNotificacaoNotaMenor(slug: string, nota: number): string {
-  const q = new URLSearchParams({ vn: faixaDistribuicaoNota(nota) });
-  return `/album/${encodeURIComponent(slug)}?${q.toString()}#distribuicao`;
+/** Deep-link notificação nota menor → álbum em Quem votou, com highlight na pessoa. */
+export function hrefNotificacaoNotaMenor(
+  slug: string,
+  padrinhoId: string
+): string {
+  const q = new URLSearchParams({ vp: padrinhoId });
+  return `/album/${encodeURIComponent(slug)}?${q.toString()}#votos`;
 }
 
 export function idsComNotaMaior(

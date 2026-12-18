@@ -147,7 +147,7 @@ export async function PUT(
       novaNota,
       session.sub
     );
-    const hrefNotaMenor = hrefNotificacaoNotaMenor(params.slug, novaNota);
+    const hrefNotaMenor = hrefNotificacaoNotaMenor(params.slug, session.sub);
     const hrefAlbum = `/album/${params.slug}`;
     const texto = textoNotaMenor(session.nome, album.album);
     await Promise.all(

@@ -10,9 +10,9 @@ import { Header } from "@/components/Header";
 import { PodcastPlayer } from "@/components/PodcastPlayer";
 import { ScoreBadge } from "@/components/ScoreBadge";
 import { OnboardingAlbumClient } from "@/components/OnboardingAlbumClient";
+import { AlbumVotosLista } from "@/components/AlbumVotosLista";
 import { VoteControl } from "@/components/VoteControl";
 import { VoteDistribution } from "@/components/VoteDistribution";
-import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import { getSession } from "@/lib/auth";
 import { catalogVoltarHref } from "@/lib/catalog-url";
 import { PAGE_SHELL } from "@/lib/page-shell";
@@ -41,8 +41,8 @@ type PageProps = {
     rk?: string;
     rk_de?: string;
     rk_para?: string;
-    /** Deep-link notificação nota menor: faixa 0–10 no gráfico. */
-    vn?: string;
+    /** Deep-link notificação nota menor: padrinho em Quem votou. */
+    vp?: string;
   };
 };
 
@@ -185,15 +185,8 @@ export default async function AlbumPage({ params, searchParams }: PageProps) {
     rkDe !== rkPara
       ? { chave: searchParams.rk, de: rkDe, para: rkPara }
       : null;
-  const vnNum = Number(searchParams.vn);
-  const votoHighlightFaixa =
-    searchParams.vn != null &&
-    searchParams.vn !== "" &&
-    Number.isFinite(vnNum) &&
-    vnNum >= 0 &&
-    vnNum <= 10
-      ? String(Math.round(vnNum))
-      : null;
+  const votoHighlightPadrinhoId =
+    searchParams.vp?.trim() || null;
 
   return (
     <>
@@ -286,47 +279,26 @@ export default async function AlbumPage({ params, searchParams }: PageProps) {
               />
             )}
 
-            <section id="distribuicao">
+            <section>
               <h2 className="font-display text-xl tracking-wide">
                 Distribuição
               </h2>
               <div className="mt-3">
-                <VoteDistribution
-                  distribuicao={album.distribuicao}
-                  highlightFaixa={votoHighlightFaixa}
-                />
+                <VoteDistribution distribuicao={album.distribuicao} />
               </div>
             </section>
 
-            <section>
+            <section id="votos">
               <h2 className="font-display text-xl tracking-wide">
                 Quem votou
               </h2>
               {album.votos.length === 0 ? (
                 <p className="mt-2 text-sm text-cmm-muted">Nenhum voto ainda.</p>
               ) : session ? (
-                <ul className="mt-3 max-h-[480px] divide-y divide-cmm-border overflow-y-auto overscroll-contain rounded-lg border border-cmm-border">
-                  {album.votos.map((v, i) => (
-                    <li
-                      key={`${v.padrinho_id ?? v.padrinho_nome}-${i}`}
-                      className="flex items-center justify-between px-4 py-2.5 text-sm"
-                    >
-                      {v.padrinho_id ? (
-                        <Link
-                          href={perfilHref(v.padrinho_id)}
-                          className="transition hover:text-cmm-red"
-                        >
-                          {v.padrinho_nome}
-                        </Link>
-                      ) : (
-                        <span>{v.padrinho_nome}</span>
-                      )}
-                      <span className="font-display text-lg text-cmm-red">
-                        {v.nota.toFixed(1)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                <AlbumVotosLista
+                  votos={album.votos}
+                  highlightPadrinhoId={votoHighlightPadrinhoId}
+                />
               ) : (
                 <p className="mt-2 text-sm text-cmm-muted">
                   Entre como padrinho para ver a lista de votos.
