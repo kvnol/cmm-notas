@@ -67,7 +67,7 @@ function FonteFiltro({
 }) {
   return (
     <div
-      className="mt-2 flex gap-1 border-b border-cmm-border"
+      className="mt-2 flex gap-1 border-b border-cmm-border px-4"
       role="tablist"
       aria-label="Fonte da nota"
     >
@@ -104,7 +104,7 @@ function AnoFiltro({
   onChange: (ano: number | null) => void;
 }) {
   return (
-    <label className="mt-2 flex items-center gap-2 text-xs text-cmm-muted">
+    <label className="mt-2 flex items-center gap-2 px-4 text-xs text-cmm-muted">
       Ano
       <select
         value={ano == null ? "" : String(ano)}
@@ -144,7 +144,7 @@ function AnoTagsFiltro({
 
   return (
     <div
-      className="mt-2 rounded bg-black/20 p-1"
+      className="mt-2 bg-black/20 px-4 py-1"
       role="group"
       aria-label="Filtrar por ano"
     >
@@ -183,7 +183,7 @@ function GeneroTagsFiltro({
 
   return (
     <div
-      className="mt-2 rounded bg-black/20 p-1"
+      className="mt-2 bg-black/20 px-4 py-1"
       role="group"
       aria-label="Filtrar por gênero"
     >
@@ -317,12 +317,12 @@ function BlockShell({
       id={sectionId}
       className="flex max-h-[480px] min-h-0 flex-col overflow-hidden rounded-lg border border-cmm-border bg-cmm-card"
     >
-      <header className="shrink-0 border-b border-cmm-border px-4 py-3">
-        <h2 className="font-display text-xl tracking-wide text-cmm-text sm:text-2xl">
+      <header className="shrink-0 py-3">
+        <h2 className="px-4 font-display text-xl tracking-wide text-cmm-text sm:text-2xl">
           {titulo}
         </h2>
         {subtitulo ? (
-          <p className="mt-0.5 text-xs text-cmm-muted">{subtitulo}</p>
+          <p className="mt-0.5 px-4 text-xs text-cmm-muted">{subtitulo}</p>
         ) : null}
         {filtro}
       </header>
@@ -365,7 +365,7 @@ function AlbumRow({
           destacado ? "ranking-album-hl" : ""
         }`}
       >
-        <span className="w-6 shrink-0 text-right font-display text-base text-cmm-muted">
+        <span className="shrink-0 font-display text-base text-cmm-muted">
           {rank}
         </span>
         <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded bg-cmm-bg">
@@ -435,7 +435,7 @@ function ContagemBlock({
                 className="flex items-center justify-between rounded-md px-1.5 py-1.5 transition hover:bg-cmm-bg/80"
               >
                 <span className="flex min-w-0 items-center gap-2.5">
-                  <span className="w-6 text-right font-display text-base text-cmm-muted">
+                  <span className="shrink-0 font-display text-base text-cmm-muted">
                     {i + 1}
                   </span>
                   <span className="truncate text-sm text-cmm-text">
@@ -485,7 +485,7 @@ function PadrinhoBlock({
             className="flex items-center justify-between rounded-md px-1.5 py-1.5"
           >
             <span className="flex min-w-0 items-center gap-2.5">
-              <span className="w-6 text-right font-display text-base text-cmm-muted">
+              <span className="shrink-0 font-display text-base text-cmm-muted">
                 {i + 1}
               </span>
               <span className="min-w-0">
@@ -695,7 +695,7 @@ function MediaGrupoBlock({
             item.slug === destacarSlug;
           const corpo = (
             <>
-              <span className="w-6 shrink-0 text-right font-display text-base text-cmm-muted">
+              <span className="shrink-0 font-display text-base text-cmm-muted">
                 {i + 1}
               </span>
               {item.slug ? (
