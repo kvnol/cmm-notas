@@ -47,7 +47,7 @@ export function AlbumVotosLista({ votos, highlightPadrinhoId }: Props) {
   }, [highlightPadrinhoId]);
 
   return (
-    <ul className="mt-3 max-h-[480px] divide-y divide-cmm-border overflow-y-auto overscroll-contain rounded-lg border border-cmm-border">
+    <ul className="max-h-[min(50vh,420px)] divide-y divide-cmm-border overflow-y-auto overscroll-contain rounded-lg border border-cmm-border">
       {votos.map((v, i) => {
         const ehAlvo =
           Boolean(highlightPadrinhoId) &&

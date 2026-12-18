@@ -8,6 +8,18 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.52] — 2026-12-18
+
+### Alterado
+
+- Página do álbum: clique na nota dos padrinhos abre modal com abas **Quem votou** e **Distribuição de votos** (seção removida da página).
+
+## [1.25.51] — 2026-12-18
+
+### Alterado
+
+- Página do álbum: notas dos casters em modal a partir de **ver notas dos casters** sob a nota do podcast (cards removidos da página).
+
 ## [1.25.50] — 2026-12-18
 
 ### Alterado

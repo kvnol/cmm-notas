@@ -11,7 +11,7 @@ function formatNota(n: number) {
 export function ScoreBadge({ label, value, votos }: Props) {
   const tem = value != null && !Number.isNaN(Number(value));
   return (
-    <div className="flex min-w-0 flex-1 flex-col rounded border border-cmm-border bg-cmm-bg/60 px-2 py-1.5">
+    <div className="flex min-w-0 w-full flex-1 flex-col rounded border border-cmm-border bg-cmm-bg/60 px-2 py-1.5">
       <span className="truncate text-[10px] font-semibold uppercase tracking-wider text-cmm-muted">
         {label}
       </span>
