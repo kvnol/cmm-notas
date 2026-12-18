@@ -135,6 +135,214 @@ export async function marcarPadrinhosComoCasters(
   }
 }
 
+export async function definirEhCaster(
+  padrinhoId: string,
+  ehCaster: boolean
+): Promise<{ ok: true } | { ok: false; erro: string }> {
+  const { error } = await getSupabase()
+    .from("padrinhos")
+    .update({ eh_caster: ehCaster })
+    .eq("id", padrinhoId);
+  if (error) {
+    if (colunaCastersAusente(error)) {
+      return {
+        ok: false,
+        erro: "Coluna eh_caster ainda não existe. Rode a migration.",
+      };
+    }
+    console.error(error);
+    return { ok: false, erro: "Erro ao atualizar flag de caster." };
+  }
+  return { ok: true };
+}
+
+export type NotaCasterOrfa = {
+  id: string;
+  nome: string;
+  nota: number;
+  album_id: string;
+  album_slug: string | null;
+  album_rotulo: string | null;
+};
+
+/** Notas de caster sem padrinho (texto puro), opcionalmente filtradas por nome. */
+export async function listarNotasCastersOrfas(opts?: {
+  nome?: string;
+  limite?: number;
+}): Promise<NotaCasterOrfa[]> {
+  try {
+    const supabase = getSupabase();
+    let query = supabase
+      .from("album_notas_casters")
+      .select("id, nome, nota, album_id")
+      .is("padrinho_id", null)
+      .order("nome", { ascending: true })
+      .limit(opts?.limite ?? 100);
+
+    const nome = opts?.nome?.trim();
+    if (nome) {
+      query = query.ilike("nome", nome);
+    }
+
+    const { data, error } = await query;
+    if (error) {
+      if (!colunaCastersAusente(error)) console.error(error);
+      return [];
+    }
+
+    const rows = data ?? [];
+    const albumIds = [...new Set(rows.map((r) => r.album_id))];
+    const albuns = new Map<
+      string,
+      { slug: string; banda: string; album: string }
+    >();
+    if (albumIds.length) {
+      const { data: abs } = await supabase
+        .from("albuns")
+        .select("id, slug, banda, album")
+        .in("id", albumIds);
+      for (const a of abs ?? []) {
+        albuns.set(a.id, {
+          slug: a.slug,
+          banda: a.banda,
+          album: a.album,
+        });
+      }
+    }
+
+    return rows.map((r) => {
+      const a = albuns.get(r.album_id);
+      return {
+        id: r.id,
+        nome: r.nome,
+        nota: Number(r.nota),
+        album_id: r.album_id,
+        album_slug: a?.slug ?? null,
+        album_rotulo: a ? `${a.banda} — ${a.album}` : null,
+      };
+    });
+  } catch (e) {
+    console.error("[casters] orfas", e);
+    return [];
+  }
+}
+
+/**
+ * Mescla notas de texto puro com um padrinho cadastrado.
+ * - Por `notaIds`: vincula essas linhas.
+ * - Sem ids: vincula todas as órfãs cujo nome bate (case-insensitive) com o do padrinho
+ *   (ou com `nome` informado).
+ */
+export async function mesclarNotasCastersComPadrinho(opts: {
+  padrinhoId: string;
+  notaIds?: string[];
+  /** Nome livre a casar quando não há notaIds (default: nome do padrinho). */
+  nome?: string;
+}): Promise<
+  { ok: true; qtd: number; ignoradas: number } | { ok: false; erro: string }
+> {
+  const supabase = getSupabase();
+  const { data: pad, error: padErr } = await supabase
+    .from("padrinhos")
+    .select("id, nome")
+    .eq("id", opts.padrinhoId)
+    .maybeSingle();
+
+  if (padErr || !pad) {
+    return { ok: false, erro: "Padrinho não encontrado." };
+  }
+
+  let candidatas: { id: string; album_id: string; nome: string }[] = [];
+
+  if (opts.notaIds?.length) {
+    const { data, error } = await supabase
+      .from("album_notas_casters")
+      .select("id, album_id, nome, padrinho_id")
+      .in("id", opts.notaIds);
+    if (error) {
+      if (colunaCastersAusente(error)) {
+        return {
+          ok: false,
+          erro: "Tabela de casters ainda não existe. Rode a migration.",
+        };
+      }
+      console.error(error);
+      return { ok: false, erro: "Erro ao buscar notas para mesclar." };
+    }
+    candidatas = (data ?? [])
+      .filter((r) => !r.padrinho_id)
+      .map((r) => ({ id: r.id, album_id: r.album_id, nome: r.nome }));
+  } else {
+    const alvo = (opts.nome?.trim() || pad.nome).trim();
+    const { data, error } = await supabase
+      .from("album_notas_casters")
+      .select("id, album_id, nome, padrinho_id")
+      .is("padrinho_id", null)
+      .ilike("nome", alvo);
+    if (error) {
+      if (colunaCastersAusente(error)) {
+        return {
+          ok: false,
+          erro: "Tabela de casters ainda não existe. Rode a migration.",
+        };
+      }
+      console.error(error);
+      return { ok: false, erro: "Erro ao buscar notas órfãs." };
+    }
+    candidatas = (data ?? []).map((r) => ({
+      id: r.id,
+      album_id: r.album_id,
+      nome: r.nome,
+    }));
+  }
+
+  if (!candidatas.length) {
+    return { ok: true, qtd: 0, ignoradas: 0 };
+  }
+
+  // Álbuns onde o padrinho já tem nota de caster — não sobrescreve
+  const albumIds = [...new Set(candidatas.map((c) => c.album_id))];
+  const { data: jaTem } = await supabase
+    .from("album_notas_casters")
+    .select("album_id")
+    .eq("padrinho_id", opts.padrinhoId)
+    .in("album_id", albumIds);
+  const ocupados = new Set((jaTem ?? []).map((r) => r.album_id));
+
+  let qtd = 0;
+  let ignoradas = 0;
+  const agora = new Date().toISOString();
+
+  for (const c of candidatas) {
+    if (ocupados.has(c.album_id)) {
+      ignoradas += 1;
+      continue;
+    }
+    const { error } = await supabase
+      .from("album_notas_casters")
+      .update({
+        padrinho_id: opts.padrinhoId,
+        nome: pad.nome,
+        atualizado_em: agora,
+      })
+      .eq("id", c.id)
+      .is("padrinho_id", null);
+    if (error) {
+      console.error(error);
+      ignoradas += 1;
+      continue;
+    }
+    ocupados.add(c.album_id);
+    qtd += 1;
+  }
+
+  if (qtd > 0) {
+    await marcarPadrinhosComoCasters([opts.padrinhoId]);
+  }
+
+  return { ok: true, qtd, ignoradas };
+}
+
 /**
  * Substitui todas as notas de casters do álbum e recalcula `nota_podcast`
  * quando há pelo menos uma nota.

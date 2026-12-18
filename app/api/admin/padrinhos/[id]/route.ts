@@ -36,14 +36,19 @@ export async function PATCH(
       );
     }
 
-    const update: { nome?: string; ativo?: boolean } = {};
+    const update: {
+      nome?: string;
+      ativo?: boolean;
+      eh_caster?: boolean;
+    } = {};
     if (parsed.data.nome != null) update.nome = parsed.data.nome.trim();
     if (parsed.data.ativo != null) update.ativo = parsed.data.ativo;
+    if (parsed.data.eh_caster != null) update.eh_caster = parsed.data.eh_caster;
 
     const supabase = getSupabase();
     const alvoAntes = await supabase
       .from("padrinhos")
-      .select("id, nome, papel, ativo")
+      .select("id, nome, papel, ativo, eh_caster")
       .eq("id", params.id)
       .maybeSingle();
 
@@ -73,12 +78,36 @@ export async function PATCH(
         { status: 403 }
       );
     }
-    const { data, error } = await supabase
-      .from("padrinhos")
-      .update(update)
-      .eq("id", params.id)
-      .select("id, nome, ativo")
-      .maybeSingle();
+    let data: {
+      id: string;
+      nome: string;
+      ativo: boolean;
+      eh_caster?: boolean;
+    } | null = null;
+    let error: { message?: string } | null = null;
+
+    {
+      const upd = await supabase
+        .from("padrinhos")
+        .update(update)
+        .eq("id", params.id)
+        .select("id, nome, ativo, eh_caster")
+        .maybeSingle();
+      data = upd.data;
+      error = upd.error;
+      if (
+        error &&
+        update.eh_caster != null &&
+        /eh_caster/i.test(error.message ?? "")
+      ) {
+        return NextResponse.json(
+          {
+            erro: "Coluna eh_caster ainda não existe. Rode a migration de casters.",
+          },
+          { status: 400 }
+        );
+      }
+    }
 
     if (error) {
       console.error(error);

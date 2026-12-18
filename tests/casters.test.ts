@@ -31,4 +31,15 @@ describe("casters", () => {
       normalizarNotaCasterInput({ nome: "X", nota: 11 })
     ).toBeNull();
   });
+
+  it("aceita nota só com nome (sem padrinho) para mesclar depois", () => {
+    expect(
+      normalizarNotaCasterInput({ nome: "Daniel", nota: 7 })
+    ).toEqual({
+      nome: "Daniel",
+      nota: 7,
+      padrinho_id: null,
+      origem: "manual",
+    });
+  });
 });

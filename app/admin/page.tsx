@@ -45,6 +45,7 @@ type PadrinhoAdmin = {
   ultimo_acesso_em: string | null;
   qtd_votos: number;
   papel?: PapelPadrinho | null;
+  eh_caster?: boolean;
 };
 
 type BatalhaAdmin = {
@@ -460,7 +461,7 @@ export default function AdminPage() {
 
   async function patchPadrinho(
     id: string,
-    patch: { nome?: string; ativo?: boolean }
+    patch: { nome?: string; ativo?: boolean; eh_caster?: boolean }
   ) {
     try {
       const res = await fetch(`/api/admin/padrinhos/${id}`, {
@@ -473,10 +474,62 @@ export default function AdminPage() {
         toast(data.erro ?? "Erro ao atualizar.", "erro");
         return;
       }
-      toast("Padrinho atualizado.");
+      toast(
+        patch.eh_caster != null
+          ? patch.eh_caster
+            ? "Marcado como caster."
+            : "Flag de caster removida."
+          : "Padrinho atualizado."
+      );
       await carregarPadrinhos(senha);
     } catch {
       toast("Erro de rede.", "erro");
+    }
+  }
+
+  async function mesclarCasterOrfa(p: PadrinhoAdmin) {
+    try {
+      const preview = await fetch(
+        `/api/admin/padrinhos/${p.id}/mesclar-caster${comSenha(senha)}`,
+        { cache: "no-store" }
+      );
+      const prevJson = await preview.json();
+      if (!preview.ok) {
+        toast(prevJson.erro ?? "Erro ao buscar notas órfãs.", "erro");
+        return;
+      }
+      const qtdOrfas = (prevJson.orfas ?? []).length as number;
+      if (qtdOrfas === 0) {
+        toast(`Nenhuma nota de texto puro bate com “${p.nome}”.`);
+        return;
+      }
+      const ok = window.confirm(
+        `Mesclar ${qtdOrfas} nota(s) de caster em texto puro com ${p.nome}?`
+      );
+      if (!ok) return;
+
+      const res = await fetch(`/api/admin/padrinhos/${p.id}/mesclar-caster`, {
+        method: "POST",
+        headers: headersAdmin(senha, true),
+        body: JSON.stringify({ ...(senha ? { senha } : {}) }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast(data.erro ?? "Erro ao mesclar.", "erro");
+        return;
+      }
+      const msg =
+        data.qtd > 0
+          ? `Mescladas ${data.qtd} nota(s).${
+              data.ignoradas
+                ? ` ${data.ignoradas} ignorada(s) (já havia nota neste álbum).`
+                : ""
+            }`
+          : "Nada para mesclar.";
+      toast(msg);
+      await carregarPadrinhos(senha);
+    } catch {
+      toast("Erro de rede ao mesclar caster.", "erro");
     }
   }
 
@@ -1006,6 +1059,11 @@ export default function AdminPage() {
                         <div>
                           <p className="font-medium">
                             {p.nome}{" "}
+                            {p.eh_caster && (
+                              <span className="text-xs text-cmm-red">
+                                caster
+                              </span>
+                            )}{" "}
                             {p.papel && (
                               <span className="text-xs text-cmm-red">
                                 {p.papel}
@@ -1058,6 +1116,26 @@ export default function AdminPage() {
                             <option value="editor">Editor</option>
                             <option value="admin">Admin</option>
                           </select>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void patchPadrinho(p.id, {
+                                eh_caster: !p.eh_caster,
+                              })
+                            }
+                            className="rounded border border-cmm-border px-2 py-1 text-xs text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
+                            title="Marca/desmarca flag de caster (microfone no avatar)"
+                          >
+                            {p.eh_caster ? "Tirar caster" : "Marcar caster"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void mesclarCasterOrfa(p)}
+                            className="rounded border border-cmm-border px-2 py-1 text-xs text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
+                            title="Liga notas de caster em texto puro com o mesmo nome a este padrinho"
+                          >
+                            Mesclar órfãs
+                          </button>
                           <button
                             type="button"
                             disabled={!ehMaster && p.papel === "admin"}

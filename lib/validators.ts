@@ -166,11 +166,15 @@ export const adminPadrinhoPatchSchema = z
       .max(40, "Nome deve ter entre 2 e 40 caracteres.")
       .optional(),
     ativo: z.boolean().optional(),
+    eh_caster: z.boolean().optional(),
     senha: z.string().optional(),
   })
-  .refine((d) => d.nome != null || d.ativo != null, {
-    message: "Informe nome e/ou ativo.",
-  });
+  .refine(
+    (d) => d.nome != null || d.ativo != null || d.eh_caster != null,
+    {
+      message: "Informe nome, ativo e/ou eh_caster.",
+    }
+  );
 
 export const comentarioSchema = z.object({
   texto: z

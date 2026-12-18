@@ -140,8 +140,10 @@ export function AlbumCastersAdmin({
           Notas dos casters
         </h3>
         <p className="mt-0.5 text-[11px] text-cmm-muted">
-          Nome livre ou padrinho cadastrado. Ao vincular um padrinho, ele
-          recebe a flag de caster. A média atualiza a nota do podcast.
+          Pode ser só nome (texto) ou já vinculado a um padrinho. Depois dá
+          para mesclar texto → padrinho aqui (busca) ou no admin de padrinhos
+          (“Mesclar órfãs”). Vincular marca a flag de caster; a média atualiza
+          a nota do podcast.
         </p>
       </div>
 
@@ -157,6 +159,7 @@ export function AlbumCastersAdmin({
                 onChange={(e) => {
                   atualizar(l.key, {
                     nome: e.target.value,
+                    // Digitar de novo solta o vínculo (vira texto puro de novo)
                     padrinho_id: null,
                   });
                   setBuscaKey(l.key);
@@ -166,15 +169,30 @@ export function AlbumCastersAdmin({
                   setBuscaKey(l.key);
                   setBuscaQ(l.nome);
                 }}
-                placeholder="Nome ou buscar padrinho…"
+                placeholder="Nome ou buscar padrinho para vincular…"
                 className="w-full rounded border border-cmm-border bg-cmm-bg px-2 py-1.5 text-sm text-cmm-text"
                 autoComplete="off"
               />
               {l.padrinho_id ? (
-                <p className="mt-0.5 text-[10px] text-cmm-red">
-                  Vinculado a padrinho
+                <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                  <p className="text-[10px] text-cmm-red">
+                    Vinculado a padrinho
+                  </p>
+                  <button
+                    type="button"
+                    className="text-[10px] text-cmm-muted underline hover:text-cmm-red"
+                    onClick={() =>
+                      atualizar(l.key, { padrinho_id: null })
+                    }
+                  >
+                    Desvincular
+                  </button>
+                </div>
+              ) : (
+                <p className="mt-0.5 text-[10px] text-cmm-muted">
+                  Texto puro — escolha um padrinho na lista para mesclar
                 </p>
-              ) : null}
+              )}
               {buscaKey === l.key && sugestoes.length > 0 ? (
                 <ul className="absolute z-20 mt-1 max-h-40 w-full overflow-y-auto rounded border border-cmm-border bg-cmm-card shadow-lg">
                   {sugestoes.map((s) => (
@@ -191,7 +209,7 @@ export function AlbumCastersAdmin({
                           setSugestoes([]);
                         }}
                       >
-                        {s.nome}
+                        Vincular: {s.nome}
                         {s.nickname ? (
                           <span className="text-cmm-muted">
                             {" "}

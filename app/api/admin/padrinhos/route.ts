@@ -35,9 +35,10 @@ export async function GET(req: Request) {
     const supabase = getSupabase();
     const consulta = await supabase
       .from("padrinhos")
-      .select("id, nome, telefone, ativo, criado_em, ultimo_acesso_em, papel", {
-        count: "exact",
-      })
+      .select(
+        "id, nome, telefone, ativo, criado_em, ultimo_acesso_em, papel, eh_caster",
+        { count: "exact" }
+      )
       .order("criado_em", { ascending: false });
 
     let padrinhos = consulta.data as
@@ -49,11 +50,25 @@ export async function GET(req: Request) {
           criado_em: string;
           ultimo_acesso_em: string | null;
           papel?: string | null;
+          eh_caster?: boolean | null;
           admin?: boolean;
         }>
       | null;
     let error = consulta.error;
     let count = consulta.count;
+
+    if (error && /eh_caster/i.test(error.message ?? "")) {
+      const semCaster = await supabase
+        .from("padrinhos")
+        .select(
+          "id, nome, telefone, ativo, criado_em, ultimo_acesso_em, papel",
+          { count: "exact" }
+        )
+        .order("criado_em", { ascending: false });
+      padrinhos = semCaster.data;
+      error = semCaster.error;
+      count = semCaster.count;
+    }
 
     if (error && colunaPapelAusente(error)) {
       const legado = await supabase
@@ -136,6 +151,7 @@ export async function GET(req: Request) {
         papel:
           normalizarPapel(p.papel) ??
           (p.admin ? "editor" : null),
+        eh_caster: Boolean(p.eh_caster),
         qtd_votos: contagem.get(p.id) ?? 0,
       };
     });
