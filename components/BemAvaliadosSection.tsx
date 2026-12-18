@@ -286,7 +286,7 @@ export function BemAvaliadosSection({ autenticado }: { autenticado: boolean }) {
             Bem avaliados pela galera
           </h2>
           <p className="mt-2 text-sm text-cmm-muted">
-            Por enquanto não há álbuns novos com notas suficientes da galera.
+            Nada novo por aqui.
           </p>
         </section>
       );
@@ -302,8 +302,7 @@ export function BemAvaliadosSection({ autenticado }: { autenticado: boolean }) {
             Bem avaliados pela galera
           </h2>
           <p className="mt-1 text-sm text-cmm-muted">
-            Álbuns bem notados que você ainda não avaliou · inclui alguns de
-            volume médio
+            Que você ainda não avaliou
           </p>
         </div>
         {lista && lista.poolRandom.length > 0 ? (
@@ -380,7 +379,7 @@ export function BemAvaliadosSection({ autenticado }: { autenticado: boolean }) {
               Não quero este
             </h3>
             <p className="mt-1 text-sm text-cmm-muted">
-              Motivo opcional — ajuda a melhorar a lista.
+              Motivo (opcional)
             </p>
             <div className="mt-4 flex flex-col gap-2">
               {(

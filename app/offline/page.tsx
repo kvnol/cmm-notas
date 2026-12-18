@@ -8,10 +8,7 @@ export default function OfflinePage() {
       <h1 className="font-display text-4xl tracking-wide text-cmm-text">
         Offline
       </h1>
-      <p className="mt-3 text-sm text-cmm-muted">
-        Sem conexão. Páginas e listas que você abriu online ficam disponíveis
-        aqui. Volte à rede para atualizar.
-      </p>
+      <p className="mt-3 text-sm text-cmm-muted">Sem conexão.</p>
       <Link
         href="/"
         className="mt-6 rounded bg-cmm-red px-4 py-2.5 text-sm font-medium text-white hover:bg-cmm-red-hover"

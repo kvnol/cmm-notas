@@ -399,7 +399,7 @@ export default async function PadrinhoPerfilPage({ params }: PageProps) {
           apiPath={`/api/padrinhos/${perfil.id}/comentarios`}
           autenticado={Boolean(session)}
           titulo="Mural"
-          vazio="Ainda não há recados neste mural. Deixe uma mensagem pública."
+          vazio="Nenhum recado ainda."
           analyticsSlug={`padrinho-${perfil.id}`}
         />
 

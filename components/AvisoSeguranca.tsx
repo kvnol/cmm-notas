@@ -56,8 +56,8 @@ export function AvisoSeguranca() {
   }
 
   const faltando = [
-    !status.tem_senha ? "cadastrar uma senha e um e-mail" : null,
-    !status.totp_ativo ? "ativar o Google Authenticator" : null,
+    !status.tem_senha ? "senha" : null,
+    !status.totp_ativo ? "autenticador" : null,
   ].filter(Boolean);
 
   return (
@@ -66,9 +66,7 @@ export function AvisoSeguranca() {
       className="border-b border-cmm-red/40 bg-cmm-red/15 px-4 py-2.5 text-sm text-cmm-text"
     >
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
-        <p>
-          Conclua as etapas de segurança: {faltando.join(" e ")}.
-        </p>
+        <p>Falta configurar: {faltando.join(" e ")}.</p>
         <div className="flex items-center gap-3">
           <Link
             href="/seguranca"

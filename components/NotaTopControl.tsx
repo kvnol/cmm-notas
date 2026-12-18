@@ -108,7 +108,7 @@ export function NotaTopControl({
     trackTopNota({ tipo, acao: "salvar", offline: r.offline });
     if (r.offline) {
       void pedirBackgroundSync();
-      toast("Nota guardada. Publica quando ficar online.");
+      toast("Nota guardada offline.");
       return;
     }
     toast(resumo.minha == null ? "Nota salva!" : "Nota atualizada!");
@@ -135,7 +135,7 @@ export function NotaTopControl({
     trackTopNota({ tipo, acao: "remover", offline: r.offline });
     if (r.offline) {
       void pedirBackgroundSync();
-      toast("Remoção guardada. Publica quando ficar online.");
+      toast("Remoção guardada offline.");
       return;
     }
     toast("Nota removida.");
@@ -145,8 +145,8 @@ export function NotaTopControl({
 
   const labelAcao = podeAvaliar
     ? resumo.minha == null
-      ? "Dê uma nota para este top"
-      : "Alterar sua nota neste top"
+      ? "Dar nota"
+      : "Alterar nota"
     : "Notas deste top";
 
   const ariaResumo =

@@ -111,10 +111,10 @@ export function OfflineSync() {
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
         <p>
           {sincronizando
-            ? "Publicando ações guardadas offline…"
+            ? "Publicando…"
             : pendentes === 1
-              ? "1 ação aguardando conexão para publicar."
-              : `${pendentes} ações aguardando conexão para publicar.`}
+              ? "1 ação offline"
+              : `${pendentes} ações offline`}
         </p>
         {online && !sincronizando && (
           <button

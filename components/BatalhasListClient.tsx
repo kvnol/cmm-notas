@@ -98,7 +98,7 @@ export function BatalhasListClient({ autenticado }: Props) {
 
       {temAtiva && (
         <p className="mt-3 text-xs text-cmm-muted">
-          Só uma batalha por vez. Aguarde o encerramento para abrir outra.
+          Só uma batalha por vez.
         </p>
       )}
 
@@ -106,7 +106,7 @@ export function BatalhasListClient({ autenticado }: Props) {
         {carregando && <BatalhasListSkeleton />}
         {!carregando && batalhas.length === 0 && (
           <p className="rounded-lg border border-dashed border-cmm-border p-6 text-sm text-cmm-muted">
-            Ainda não há batalhas. Seja o primeiro a criar uma.
+            Nenhuma batalha ainda.
           </p>
         )}
         {batalhas.map((b) => (

@@ -84,7 +84,7 @@ export function VoteControl({
     if (r.offline) {
       setPendente(true);
       void pedirBackgroundSync();
-      toast("Nota guardada. Publica quando ficar online.");
+      toast("Nota guardada offline.");
       return;
     }
     setPendente(false);
@@ -114,7 +114,7 @@ export function VoteControl({
     if (r.offline) {
       setPendente(true);
       void pedirBackgroundSync();
-      toast("Remoção guardada. Publica quando ficar online.");
+      toast("Remoção guardada offline.");
       return;
     }
     setPendente(false);
@@ -159,7 +159,7 @@ export function VoteControl({
           className="w-20 rounded border border-cmm-border bg-cmm-bg px-2 py-1.5 text-sm"
           aria-label="Nota numérica"
         />
-        <span className="text-xs text-cmm-muted">0 – 10 · passo 0,1</span>
+        <span className="text-xs text-cmm-muted">0 – 10</span>
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
         <button
@@ -186,15 +186,10 @@ export function VoteControl({
         )}
       </div>
       {pendente && (
-        <p className="mt-3 text-xs text-amber-200/90">
-          Alteração em standby — publica automaticamente quando houver rede.
-        </p>
+        <p className="mt-3 text-xs text-amber-200/90">Aguardando conexão.</p>
       )}
       {!autenticado && (
-        <p className="mt-3 text-xs text-cmm-muted">
-          Você precisa entrar como padrinho. Se for o primeiro acesso, o
-          cadastro é feito na hora.
-        </p>
+        <p className="mt-3 text-xs text-cmm-muted">Entre para salvar sua nota.</p>
       )}
     </div>
   );

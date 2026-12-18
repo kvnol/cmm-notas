@@ -8,7 +8,7 @@ export function VoteDistribution({ distribuicao }: Props) {
 
   if (!temVotos) {
     return (
-      <p className="text-sm text-cmm-muted">Ainda não há votos dos padrinhos.</p>
+      <p className="text-sm text-cmm-muted">Nenhum voto ainda.</p>
     );
   }
 

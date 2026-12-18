@@ -27,8 +27,7 @@ const sans = Inter({
 
 export const metadata: Metadata = {
   title: "Padrinhos CMM",
-  description:
-    "Notas do podcast Crazy Metal Mind e dos padrinhos — capas, médias e votos.",
+  description: "Notas do Crazy Metal Mind e dos padrinhos.",
   applicationName: "Padrinhos CMM",
   appleWebApp: {
     capable: true,

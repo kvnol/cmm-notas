@@ -97,10 +97,7 @@ export function OnboardingProximoDisco({
         <p className="font-display text-xl tracking-wide text-cmm-text">
           Pronto — {ONBOARDING_META_NOTAS} notas!
         </p>
-        <p className="mt-1 text-sm text-cmm-muted">
-          Agora você pode ver a afinidade com o podcast e a lista de bem
-          avaliados na home.
-        </p>
+        <p className="mt-1 text-sm text-cmm-muted">Meta concluída.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Link
             href="/voce-vs-podcast"

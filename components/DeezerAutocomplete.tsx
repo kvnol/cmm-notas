@@ -148,16 +148,16 @@ export function DeezerAutocomplete({
           className="absolute left-0 right-0 z-30 mt-1 max-h-64 overflow-y-auto rounded-lg border border-cmm-border bg-cmm-card shadow-red-glow"
         >
           {estado === "buscando" && (
-            <li className="px-3 py-2 text-xs text-cmm-muted">Buscando no Deezer…</li>
+            <li className="px-3 py-2 text-xs text-cmm-muted">Buscando…</li>
           )}
           {estado === "vazio" && (
             <li className="px-3 py-2 text-xs text-cmm-muted">
-              Nenhum resultado no Deezer.
+              Nenhum resultado.
             </li>
           )}
           {estado === "erro" && (
             <li className="px-3 py-2 text-xs text-cmm-muted">
-              Não foi possível buscar no Deezer.
+              Não foi possível buscar.
             </li>
           )}
           {itens.map((item, i) => (

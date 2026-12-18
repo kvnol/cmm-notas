@@ -411,21 +411,21 @@ export function PerfilEditor({ inicial }: Props) {
         titulo="Top 5 bandas"
         valores={topBandas}
         onChange={setTopBandas}
-        placeholder="Buscar banda no Deezer"
+        placeholder="Buscar banda"
         tipo="banda"
       />
       <TopEditor
         titulo="Top 5 álbuns"
         valores={topAlbuns}
         onChange={setTopAlbuns}
-        placeholder="Buscar álbum no Deezer"
+        placeholder="Buscar álbum"
         tipo="album"
       />
       <TopEditor
         titulo="Top 5 músicas"
         valores={topMusicas}
         onChange={setTopMusicas}
-        placeholder="Buscar música no Deezer"
+        placeholder="Buscar música"
         tipo="musica"
       />
 

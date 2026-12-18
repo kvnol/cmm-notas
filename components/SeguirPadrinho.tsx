@@ -154,13 +154,10 @@ export function SeguirPadrinho({ alvoId, nome, autenticado }: Props) {
             >
               {seguindo ? `Avisos de ${nome}` : `Seguir ${nome}`}
             </h2>
-            <p className="mt-1 text-sm text-cmm-muted">
-              Escolha o que quer receber quando essa pessoa agir no site.
-            </p>
             <ul className="mt-4 space-y-2">
               {ACOES_SEGUIR_UI.map((acao) => (
                 <li key={acao.id}>
-                  <label className="flex cursor-pointer items-start gap-3 rounded-md border border-cmm-border px-3 py-2 hover:border-cmm-red">
+                  <label className="flex cursor-pointer items-center gap-3 rounded-md border border-cmm-border px-3 py-2 hover:border-cmm-red">
                     <input
                       type="checkbox"
                       checked={rascunho[acao.id]}
@@ -170,16 +167,9 @@ export function SeguirPadrinho({ alvoId, nome, autenticado }: Props) {
                           [acao.id]: e.target.checked,
                         }))
                       }
-                      className="mt-1 accent-cmm-red"
+                      className="accent-cmm-red"
                     />
-                    <span>
-                      <span className="block text-sm text-cmm-text">
-                        {acao.label}
-                      </span>
-                      <span className="block text-xs text-cmm-muted">
-                        {acao.descricao}
-                      </span>
-                    </span>
+                    <span className="text-sm text-cmm-text">{acao.label}</span>
                   </label>
                 </li>
               ))}

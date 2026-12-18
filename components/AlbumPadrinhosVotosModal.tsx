@@ -138,7 +138,7 @@ export function AlbumPadrinhosVotosModal({
                   />
                 ) : (
                   <p className="text-sm text-cmm-muted">
-                    Entre como padrinho para ver a lista de votos.
+                    Entre para ver quem votou.
                   </p>
                 )
               ) : (

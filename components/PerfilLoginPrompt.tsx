@@ -11,7 +11,7 @@ export function PerfilLoginPrompt() {
     <div className="mx-auto max-w-lg px-4 py-16 text-center">
       <h1 className="font-display text-4xl tracking-wide">Perfil</h1>
       <p className="mt-3 text-sm text-cmm-muted">
-        Entre como padrinho para cadastrar foto, redes sociais e seus tops.
+        Entre para editar seu perfil.
       </p>
       <button
         type="button"

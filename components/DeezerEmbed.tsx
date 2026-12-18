@@ -10,17 +10,10 @@ export function DeezerEmbed({ albumId, titulo }: Props) {
 
   return (
     <section className="space-y-2">
-      <h2 className="font-display text-xl tracking-wide">Ouvir no Deezer</h2>
-      <p className="text-xs text-cmm-muted">
-        Prévia das faixas (embed oficial Deezer).
-      </p>
+      <h2 className="font-display text-xl tracking-wide">Deezer</h2>
       <div className="overflow-hidden rounded-lg border border-cmm-border bg-cmm-card">
         <iframe
-          title={
-            titulo
-              ? `Deezer — ${titulo}`
-              : "Player Deezer do álbum"
-          }
+          title={titulo ? `Deezer — ${titulo}` : "Deezer"}
           src={`https://widget.deezer.com/widget/dark/album/${id}`}
           className="h-[152px] w-full sm:h-[352px]"
           frameBorder={0}

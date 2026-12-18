@@ -67,7 +67,7 @@ export function PerfilCompletudeAviso({ completude }: Props) {
               <span className="font-medium text-cmm-red">
                 {completude.percentual}%
               </span>{" "}
-              preenchido. Complete o cadastro do seu perfil.
+              preenchido.
             </p>
             {faltam ? (
               <p className="mt-1 text-xs text-cmm-muted">

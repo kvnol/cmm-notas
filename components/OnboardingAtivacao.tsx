@@ -105,12 +105,8 @@ export function OnboardingAtivacao({ autenticado }: { autenticado: boolean }) {
   return (
     <section className={`${PAGE_SHELL} space-y-3 pb-1 pt-5`}>
       <div className="rounded-lg border border-cmm-border/80 bg-cmm-card/50 p-4 sm:p-5">
-        <p className="text-sm text-cmm-muted">
-          Com {ONBOARDING_META_NOTAS} notas você vê sua afinidade com o podcast
-          e discos que combinam com você.
-        </p>
         <div
-          className="mt-3 h-2 overflow-hidden rounded-full bg-cmm-border"
+          className="h-2 overflow-hidden rounded-full bg-cmm-border"
           role="progressbar"
           aria-valuenow={data.n_notas}
           aria-valuemin={0}
@@ -123,10 +119,7 @@ export function OnboardingAtivacao({ autenticado }: { autenticado: boolean }) {
           />
         </div>
         <p className="mt-1.5 text-xs text-cmm-muted">
-          {data.n_notas} / {ONBOARDING_META_NOTAS}
-          {data.faltam > 0
-            ? ` · faltam ${data.faltam} ${data.faltam === 1 ? "nota" : "notas"}`
-            : null}
+          {data.n_notas} / {ONBOARDING_META_NOTAS} notas
         </p>
 
         {mostrarCard && sugestao ? (
@@ -214,10 +207,8 @@ export function OnboardingAtivacao({ autenticado }: { autenticado: boolean }) {
                 ?.scrollIntoView({ behavior: "smooth", block: "center" });
             }}
           >
-            Avalie um disco que você conhece
+            Buscar no catálogo
           </a>
-          {" · "}
-          busca no catálogo abaixo
         </p>
       </div>
     </section>

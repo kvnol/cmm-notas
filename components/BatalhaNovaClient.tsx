@@ -88,8 +88,7 @@ export function BatalhaNovaClient() {
         Nova batalha
       </h1>
       <p className="mt-1 text-sm text-cmm-muted">
-        {ITENS_POR_BATALHA} itens · prazo dividido em 3 rodadas iguais (quartas,
-        semi, final). Itens são embaralhados ao criar.
+        {ITENS_POR_BATALHA} itens · 3 rodadas
       </p>
 
       <form onSubmit={enviar} className="mt-6 space-y-6">

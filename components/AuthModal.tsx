@@ -89,7 +89,7 @@ export function AuthModal({
     removerAtribuicaoReco(pendingVote.slug);
     if (r.offline) {
       void pedirBackgroundSync();
-      toast("Login ok. Voto guardado — publica quando ficar online.");
+      toast("Login ok. Voto guardado offline.");
       return;
     }
     toast("Voto salvo!");
@@ -258,14 +258,14 @@ export function AuthModal({
 
   const descricao =
     passo === "telefone"
-      ? "Informe seu telefone de padrinho. Você pode navegar no site sem conta; para votar e interagir, entre ou crie a sua."
+      ? "Telefone com DDD."
       : passo === "cadastro"
         ? exigeCodigo
-          ? "Primeiro acesso: diga como quer aparecer e informe o código do grupo."
-          : "Primeiro acesso: diga como quer aparecer no site."
+          ? "Nome e código do grupo."
+          : "Como você quer aparecer."
         : passo === "senha"
-          ? "Esta conta tem senha. Informe-a para entrar."
-          : "Digite o código de 6 dígitos do Google Authenticator.";
+          ? "Senha da conta."
+          : "Código do autenticador.";
 
   return (
     <div
@@ -352,7 +352,7 @@ export function AuthModal({
             </label>
             {exigeCodigo && (
               <label className="block text-xs text-cmm-muted">
-                Código de acesso dos padrinhos
+                Código de acesso
                 <input
                   type="text"
                   required
@@ -363,10 +363,6 @@ export function AuthModal({
                   autoComplete="off"
                   spellCheck={false}
                 />
-                <span className="mt-1 block text-[11px] text-cmm-muted">
-                  Peça o código no grupo dos padrinhos. Quem já tem conta entra
-                  só com o telefone (e senha, se tiver).
-                </span>
               </label>
             )}
             {erro && (

@@ -51,9 +51,9 @@ export function PodcastPlayer({
   return (
     <section className="space-y-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-display text-xl tracking-wide">Ouvir o episódio</h2>
+        <h2 className="font-display text-xl tracking-wide">Episódio</h2>
         {duracao && (
-          <span className="text-xs text-cmm-muted">Duração {duracao}</span>
+          <span className="text-xs text-cmm-muted">{duracao}</span>
         )}
       </div>
       <p className="text-xs text-cmm-muted line-clamp-2">{episodio.titulo}</p>
@@ -64,10 +64,10 @@ export function PodcastPlayer({
           className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-cmm-red text-white transition hover:bg-cmm-red-hover"
           aria-label={
             esteAtivo && tocando
-              ? "Pausar episódio"
+              ? "Pausar"
               : esteAtivo
-                ? "Continuar episódio"
-                : "Tocar episódio"
+                ? "Continuar"
+                : "Tocar"
           }
         >
           {esteAtivo && tocando ? (
@@ -84,10 +84,10 @@ export function PodcastPlayer({
         <div className="min-w-0 flex-1">
           <p className="text-sm text-cmm-text">
             {esteAtivo && tocando
-              ? "Tocando — continua se você mudar de página"
+              ? "Tocando"
               : esteAtivo
-                ? "Pausado — toque para continuar"
-                : "Tocar o episódio do podcast"}
+                ? "Pausado"
+                : "Tocar"}
           </p>
           {episodio.link && (
             <a
@@ -96,7 +96,7 @@ export function PodcastPlayer({
               rel="noopener noreferrer"
               className="mt-1 inline-block text-xs text-cmm-muted transition hover:text-cmm-red"
             >
-              Abrir no Spotify for Creators →
+              Abrir no Spotify →
             </a>
           )}
         </div>

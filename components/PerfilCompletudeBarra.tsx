@@ -28,7 +28,7 @@ export function PerfilCompletudeBarra({
         <span className="font-medium text-cmm-red">
           {completude.percentual}%
         </span>{" "}
-        preenchido. Complete o cadastro do seu perfil.
+        preenchido.
       </p>
       <div
         className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-cmm-border"

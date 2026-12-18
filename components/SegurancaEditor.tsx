@@ -184,8 +184,7 @@ export function SegurancaEditor() {
           Segurança
         </h1>
         <p className="mt-2 text-sm text-cmm-muted">
-          Cadastre uma senha com e-mail e ative o Google Authenticator. O
-          e-mail serve para recuperar a senha se você esquecer.
+          Senha, e-mail e autenticador.
         </p>
       </div>
 
@@ -196,8 +195,8 @@ export function SegurancaEditor() {
         <h2 className="font-display text-2xl tracking-wide">Senha e e-mail</h2>
         <p className="text-sm text-cmm-muted">
           {status.tem_senha
-            ? "A senha já está cadastrada. Para alterar, informe a senha atual."
-            : "Ao cadastrar a senha, o próximo login pedirá telefone e senha."}
+            ? "Para alterar, informe a senha atual."
+            : "O login passa a pedir telefone e senha."}
         </p>
         <label className="block text-xs text-cmm-muted">
           E-mail
@@ -264,10 +263,7 @@ export function SegurancaEditor() {
         </h2>
         {status.totp_ativo ? (
           <>
-            <p className="text-sm text-cmm-muted">
-              O autenticador está ativo. O login pedirá o código de 6 dígitos
-              depois da senha.
-            </p>
+            <p className="text-sm text-cmm-muted">Autenticador ativo.</p>
             <form
               onSubmit={(e) => void desativarTotp(e)}
               className="space-y-3"
@@ -312,8 +308,7 @@ export function SegurancaEditor() {
         ) : (
           <>
             <p className="text-sm text-cmm-muted">
-              Gere um QR code, escaneie no Google Authenticator e confirme com
-              o código de 6 dígitos.
+              Escaneie o QR no autenticador e confirme o código.
             </p>
             {!qr && (
               <button
@@ -327,7 +322,7 @@ export function SegurancaEditor() {
             )}
             {!status.tem_senha && (
               <p className="text-sm text-cmm-muted">
-                Cadastre a senha e o e-mail antes de ativar o autenticador.
+                Cadastre a senha antes.
               </p>
             )}
             {qr && secret && (
@@ -344,9 +339,7 @@ export function SegurancaEditor() {
                   height={220}
                   className="rounded bg-white p-2"
                 />
-                <p className="text-sm text-cmm-muted">
-                  Se não puder escanear, cadastre esta chave no aplicativo:
-                </p>
+                <p className="text-sm text-cmm-muted">Ou use a chave:</p>
                 <p className="break-all font-mono text-sm text-cmm-text">
                   {secret}
                 </p>

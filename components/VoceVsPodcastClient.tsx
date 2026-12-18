@@ -145,8 +145,7 @@ export function VoceVsPodcastClient({ autenticado, comparacao }: Props) {
           Você vs. Podcast
         </h1>
         <p className="mx-auto mt-3 max-w-md text-sm text-cmm-muted">
-          Entre como padrinho para comparar suas notas com as do Crazy Metal
-          Mind.
+          Entre para comparar suas notas com o podcast.
         </p>
         <button
           type="button"
@@ -184,10 +183,9 @@ export function VoceVsPodcastClient({ autenticado, comparacao }: Props) {
           Você vs. Podcast
         </h1>
         <p className="mt-3 text-sm text-cmm-muted">
-          Poucos dados — faltam{" "}
+          Faltam{" "}
           <span className="text-cmm-text">{comparacao.faltam}</span>{" "}
-          {comparacao.faltam === 1 ? "nota" : "notas"} para ver sua afinidade
-          com o podcast.
+          {comparacao.faltam === 1 ? "nota" : "notas"}.
         </p>
         <div
           className="mt-6 h-2 overflow-hidden rounded-full bg-cmm-border"
@@ -230,20 +228,13 @@ export function VoceVsPodcastClient({ autenticado, comparacao }: Props) {
             <p className="font-display text-3xl tracking-wide text-cmm-text sm:text-4xl">
               <span className="text-cmm-red">{pct}%</span>
               <span className="ml-2 text-lg text-cmm-muted sm:text-xl">
-                de afinidade de notas com o podcast
+                de afinidade
               </span>
             </p>
             <p className="mt-2 text-sm text-cmm-muted">
-              Com base em {comparacao.nComparaveis}{" "}
-              {comparacao.nComparaveis === 1 ? "álbum" : "álbuns"} que os dois
-              notaram
-              {maeTxt != null ? (
-                <>
-                  {" "}
-                  · divergência média {maeTxt} pts
-                </>
-              ) : null}
-              . Não é o anel de compatibilidade entre padrinhos.
+              {comparacao.nComparaveis}{" "}
+              {comparacao.nComparaveis === 1 ? "álbum" : "álbuns"}
+              {maeTxt != null ? ` · Δ médio ${maeTxt}` : null}
             </p>
           </div>
         ) : (
@@ -258,14 +249,14 @@ export function VoceVsPodcastClient({ autenticado, comparacao }: Props) {
           titulo="Onde vocês mais batem"
           itens={comparacao.concordam}
           bloco="concordam"
-          empty="Nenhuma concordância forte (|Δ| ≤ 1) por enquanto."
+          empty="Nada por aqui ainda."
           mostrarDirecao={false}
         />
         <BlocoLista
           titulo="Onde vocês mais discordam"
           itens={comparacao.discordam}
           bloco="discordam"
-          empty="Nenhuma discórdia relevante (|Δ| ≥ 1,5) por enquanto."
+          empty="Nada por aqui ainda."
           mostrarDirecao
         />
       </div>

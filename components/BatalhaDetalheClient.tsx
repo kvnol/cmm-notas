@@ -414,7 +414,7 @@ export function BatalhaDetalheClient({ slug, autenticado }: Props) {
     trackBattleVote({ slug, offline: r.offline });
     if (r.offline) {
       void pedirBackgroundSync();
-      toast("Voto guardado. Publica quando ficar online.");
+      toast("Voto guardado offline.");
       return;
     }
     const confrontoAtualizado = r.data.confronto as Confronto | undefined;
@@ -815,7 +815,7 @@ export function BatalhaDetalheClient({ slug, autenticado }: Props) {
         apiPath={`/api/batalhas/${encodeURIComponent(slug)}/comentarios`}
         autenticado={autenticado}
         titulo="Mural"
-        vazio="Ainda não há recados nesta batalha. Comente sobre os confrontos."
+        vazio="Nenhum comentário ainda."
         analyticsSlug={`batalha-${slug}`}
       />
 

@@ -40,8 +40,7 @@ export function RecuperarSenhaForm() {
     <div className="mx-auto max-w-md px-4 py-12 sm:px-6">
       <h1 className="font-display text-4xl tracking-wide">Recuperar senha</h1>
       <p className="mt-2 text-sm text-cmm-muted">
-        Informe o e-mail cadastrado na conta. Enviaremos um link para criar uma
-        nova senha.
+        Enviamos um link para o e-mail da conta.
       </p>
       <form onSubmit={(e) => void enviar(e)} className="mt-6 space-y-4">
         <label className="block text-xs text-cmm-muted">

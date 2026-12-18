@@ -409,9 +409,6 @@ export function CatalogClient({ inicial, autenticado = false }: Props) {
         <h1 className="font-display text-3xl tracking-wide sm:text-4xl">
           Catálogo
         </h1>
-        <p className="text-sm text-cmm-muted">
-          Notas do podcast Crazy Metal Mind e dos padrinhos.
-        </p>
 
         <form
           className="flex flex-col gap-3 sm:flex-row sm:items-end"
@@ -504,9 +501,6 @@ export function CatalogClient({ inicial, autenticado = false }: Props) {
                 >
                   Filtros
                 </h2>
-                <p className="mt-1 text-sm text-cmm-muted">
-                  A lista só atualiza ao clicar em Filtrar.
-                </p>
               </div>
               <button
                 type="button"
@@ -633,12 +627,7 @@ export function CatalogClient({ inicial, autenticado = false }: Props) {
                     disabled={filtrando}
                     className="mt-0.5 accent-cmm-red"
                   />
-                  <span>
-                    Só álbuns sem a minha nota
-                    <span className="mt-0.5 block text-xs text-cmm-muted">
-                      Oculta o que você já avaliou.
-                    </span>
-                  </span>
+                  <span>Só álbuns sem a minha nota</span>
                 </label>
               )}
             </div>

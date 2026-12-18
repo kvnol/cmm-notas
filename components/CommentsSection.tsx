@@ -289,7 +289,7 @@ function CommentItem({
     trackComment({ slug: analyticsSlug, acao: "reagir", offline: r.offline });
     if (r.offline) {
       void pedirBackgroundSync();
-      toast("Reação guardada. Publica quando ficar online.");
+      toast("Reação guardada offline.");
       return;
     }
     setLocal((prev) => ({
@@ -331,7 +331,7 @@ function CommentItem({
     setEditando(false);
     if (r.offline) {
       void pedirBackgroundSync();
-      toast("Edição guardada. Publica quando ficar online.");
+      toast("Edição guardada offline.");
       return;
     }
     const comentario = r.data.comentario as
@@ -367,7 +367,7 @@ function CommentItem({
     trackComment({ slug: analyticsSlug, acao: "remover", offline: r.offline });
     if (r.offline) {
       void pedirBackgroundSync();
-      toast("Remoção guardada. Publica quando ficar online.");
+      toast("Remoção guardada offline.");
     } else {
       toast("Comentário removido.");
     }
@@ -396,7 +396,7 @@ function CommentItem({
     setRespondendo(false);
     if (r.offline) {
       void pedirBackgroundSync();
-      toast("Resposta guardada. Publica quando ficar online.");
+      toast("Resposta guardada offline.");
     } else {
       toast("Resposta publicada.");
     }
@@ -425,8 +425,8 @@ function CommentItem({
       void pedirBackgroundSync();
       toast(
         proximo
-          ? "Fixar guardado. Publica quando ficar online."
-          : "Desafixar guardado. Publica quando ficar online."
+          ? "Fixar guardado offline."
+          : "Desafixar guardado offline."
       );
       return;
     }
@@ -576,7 +576,7 @@ export function CommentsSection({
   apiPath,
   autenticado,
   titulo = "Comentários",
-  vazio = "Ainda não há comentários neste álbum.",
+  vazio = "Nenhum comentário ainda.",
   analyticsSlug,
 }: Props) {
   const path =
@@ -664,7 +664,7 @@ export function CommentsSection({
       };
       setComentarios((prev) => [local, ...prev]);
       void pedirBackgroundSync();
-      toast("Comentário guardado. Publica quando ficar online.");
+      toast("Comentário guardado offline.");
       return;
     }
     toast("Comentário publicado.");
@@ -703,14 +703,14 @@ export function CommentsSection({
         ) : (
           <div>
             <p className="text-sm text-cmm-muted">
-              Entre como padrinho para escrever.
+              Entre para comentar.
             </p>
             <button
               type="button"
               onClick={() => openAuth({ onSuccess: () => void carregar() })}
               className="mt-3 rounded bg-cmm-red px-4 py-2 text-sm text-white hover:bg-cmm-red-hover"
             >
-              Entrar para escrever
+              Entrar
             </button>
           </div>
         )}
