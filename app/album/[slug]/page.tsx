@@ -13,7 +13,7 @@ import { OnboardingAlbumClient } from "@/components/OnboardingAlbumClient";
 import { AlbumCastersNotas } from "@/components/AlbumCastersNotas";
 import { AlbumVotosLista } from "@/components/AlbumVotosLista";
 import { VoteControl } from "@/components/VoteControl";
-import { VoteDistribution } from "@/components/VoteDistribution";
+import { VoteDistributionModal } from "@/components/VoteDistributionModal";
 import { getSession } from "@/lib/auth";
 import { carregarNotasCastersAlbum } from "@/lib/casters";
 import { catalogVoltarHref } from "@/lib/catalog-url";
@@ -223,6 +223,7 @@ export default async function AlbumPage({ params, searchParams }: PageProps) {
               slug={album.slug}
               highlight={rankingHighlight}
             />
+            <AlbumCastersNotas notas={album.notas_casters} />
           </div>
 
           <div className="space-y-6">
@@ -238,23 +239,20 @@ export default async function AlbumPage({ params, searchParams }: PageProps) {
               <p className="mt-1 text-lg text-cmm-muted">{album.album}</p>
             </div>
 
-            <div className="max-w-md space-y-1">
-              <div className="flex gap-3">
-                <ScoreBadge
-                  label="Podcast"
-                  value={Number(album.nota_podcast)}
-                />
-                <ScoreBadge
-                  label="Padrinhos"
-                  value={
-                    album.media_padrinhos != null
-                      ? Number(album.media_padrinhos)
-                      : null
-                  }
-                  votos={album.qtd_votos}
-                />
-              </div>
-              <AlbumCastersNotas notas={album.notas_casters} />
+            <div className="flex max-w-md gap-3">
+              <ScoreBadge
+                label="Podcast"
+                value={Number(album.nota_podcast)}
+              />
+              <ScoreBadge
+                label="Padrinhos"
+                value={
+                  album.media_padrinhos != null
+                    ? Number(album.media_padrinhos)
+                    : null
+                }
+                votos={album.qtd_votos}
+              />
             </div>
 
             {modoOnboarding ? (
@@ -287,19 +285,17 @@ export default async function AlbumPage({ params, searchParams }: PageProps) {
               />
             )}
 
-            <section>
-              <h2 className="font-display text-xl tracking-wide">
-                Distribuição
-              </h2>
-              <div className="mt-3">
-                <VoteDistribution distribuicao={album.distribuicao} />
-              </div>
-            </section>
-
             <section id="votos">
-              <h2 className="font-display text-xl tracking-wide">
-                Quem votou
-              </h2>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="font-display text-xl tracking-wide">
+                  Quem votou
+                </h2>
+                {album.votos.length > 0 ? (
+                  <VoteDistributionModal
+                    distribuicao={album.distribuicao}
+                  />
+                ) : null}
+              </div>
               {album.votos.length === 0 ? (
                 <p className="mt-2 text-sm text-cmm-muted">Nenhum voto ainda.</p>
               ) : session ? (

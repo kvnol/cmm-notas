@@ -10,40 +10,45 @@ export function AlbumCastersNotas({ notas }: Props) {
   if (!notas.length) return null;
 
   return (
-    <ul className="mt-2 flex flex-wrap gap-2" aria-label="Notas dos casters">
-      {notas.map((n) => {
-        const corpo = (
-          <>
-            <PadrinhoAvatar
-              nome={n.nome}
-              src={n.foto_url}
-              size={28}
-              ehCaster
-            />
-            <span className="min-w-0 truncate text-xs text-cmm-text">
-              {n.nome}
-            </span>
-            <span className="shrink-0 font-display text-sm text-cmm-red">
-              {n.nota.toFixed(1)}
-            </span>
-          </>
-        );
+    <section className="mt-4 w-full" aria-label="Notas dos casters">
+      <h2 className="font-display text-sm tracking-wide text-cmm-muted">
+        Casters
+      </h2>
+      <ul className="mt-2 w-full space-y-1.5">
+        {notas.map((n) => {
+          const corpo = (
+            <>
+              <PadrinhoAvatar
+                nome={n.nome}
+                src={n.foto_url}
+                size={48}
+                ehCaster
+              />
+              <span className="min-w-0 flex-1 truncate text-sm text-cmm-text">
+                {n.nome}
+              </span>
+              <span className="shrink-0 font-display text-lg text-cmm-red">
+                {n.nota.toFixed(1)}
+              </span>
+            </>
+          );
 
-        const className =
-          "inline-flex max-w-full items-center gap-1.5 rounded-full border border-cmm-border bg-cmm-bg/60 py-1 pl-1 pr-2.5 transition hover:border-cmm-red";
+          const className =
+            "flex w-full items-center gap-2.5 rounded-md border border-cmm-border bg-cmm-bg/60 px-2 py-1.5 transition hover:border-cmm-red";
 
-        return (
-          <li key={n.id}>
-            {n.href ? (
-              <Link href={n.href} className={className}>
-                {corpo}
-              </Link>
-            ) : (
-              <span className={className}>{corpo}</span>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+          return (
+            <li key={n.id} className="w-full">
+              {n.href ? (
+                <Link href={n.href} className={className}>
+                  {corpo}
+                </Link>
+              ) : (
+                <span className={className}>{corpo}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
