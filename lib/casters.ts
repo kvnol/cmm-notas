@@ -26,10 +26,33 @@ export function colunaCastersAusente(
   err: { message?: string; code?: string } | null | undefined
 ): boolean {
   const mensagem = err?.message ?? "";
-  if (err?.code === "42P01" || err?.code === "PGRST205") {
-    return /album_notas_casters|eh_caster/i.test(mensagem);
+  const code = err?.code ?? "";
+  // Não confundir 42501 (permission denied) com tabela ausente.
+  if (code === "42501" || /permission denied/i.test(mensagem)) return false;
+  // 42P01 / PGRST205 = relação inexistente ou fora do schema cache
+  if (code === "42P01" || code === "PGRST205") {
+    return /album_notas_casters|eh_caster/i.test(mensagem) || !mensagem;
   }
-  return /album_notas_casters|eh_caster|column.*does not exist/i.test(mensagem);
+  return (
+    /relation ["']?.*album_notas_casters["']? does not exist/i.test(mensagem) ||
+    /Could not find the table ['"]public\.album_notas_casters['"]/i.test(
+      mensagem
+    ) ||
+    /column ["']?eh_caster["']? of relation .* does not exist/i.test(mensagem)
+  );
+}
+
+function mensagemErroCasters(
+  err: { message?: string; code?: string; hint?: string } | null | undefined
+): string {
+  const msg = err?.message ?? "erro desconhecido";
+  if (err?.code === "42501" || /permission denied/i.test(msg)) {
+    return `Sem permissão na tabela de casters. No SQL Editor rode: grant select, insert, update, delete on table public.album_notas_casters to anon, authenticated, service_role; (${msg})`;
+  }
+  if (colunaCastersAusente(err)) {
+    return `Tabela de casters invisível na API. Rode a migration e: notify pgrst, 'reload schema'; (${msg})`;
+  }
+  return msg;
 }
 
 /** Média arredondada a 1 casa (igual nota_podcast). */
@@ -144,14 +167,8 @@ export async function definirEhCaster(
     .update({ eh_caster: ehCaster })
     .eq("id", padrinhoId);
   if (error) {
-    if (colunaCastersAusente(error)) {
-      return {
-        ok: false,
-        erro: "Coluna eh_caster ainda não existe. Rode a migration.",
-      };
-    }
     console.error(error);
-    return { ok: false, erro: "Erro ao atualizar flag de caster." };
+    return { ok: false, erro: mensagemErroCasters(error) };
   }
   return { ok: true };
 }
@@ -263,7 +280,7 @@ export async function mesclarNotasCastersComPadrinho(opts: {
       if (colunaCastersAusente(error)) {
         return {
           ok: false,
-          erro: "Tabela de casters ainda não existe. Rode a migration.",
+          erro: mensagemErroCasters(error),
         };
       }
       console.error(error);
@@ -280,10 +297,10 @@ export async function mesclarNotasCastersComPadrinho(opts: {
       .is("padrinho_id", null)
       .ilike("nome", alvo);
     if (error) {
-      if (colunaCastersAusente(error)) {
+      if (colunaCastersAusente(error) || error.code === "42501") {
         return {
           ok: false,
-          erro: "Tabela de casters ainda não existe. Rode a migration.",
+          erro: mensagemErroCasters(error),
         };
       }
       console.error(error);
@@ -382,14 +399,8 @@ export async function salvarNotasCastersAlbum(opts: {
     .eq("album_id", opts.albumId);
 
   if (delErr) {
-    if (colunaCastersAusente(delErr)) {
-      return {
-        ok: false,
-        erro: "Tabela de notas de casters ainda não existe. Rode a migration.",
-      };
-    }
-    console.error(delErr);
-    return { ok: false, erro: "Erro ao atualizar notas de casters." };
+    console.error("[casters] delete", delErr);
+    return { ok: false, erro: mensagemErroCasters(delErr) };
   }
 
   if (normalizadas.length) {
@@ -405,8 +416,8 @@ export async function salvarNotasCastersAlbum(opts: {
       }))
     );
     if (insErr) {
-      console.error(insErr);
-      return { ok: false, erro: "Erro ao salvar notas de casters." };
+      console.error("[casters] insert", insErr);
+      return { ok: false, erro: mensagemErroCasters(insErr) };
     }
 
     await marcarPadrinhosComoCasters(

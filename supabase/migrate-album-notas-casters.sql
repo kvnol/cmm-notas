@@ -1,5 +1,9 @@
 -- Notas individuais dos casters por álbum + flag eh_caster no padrinho.
 -- A média do podcast (albuns.nota_podcast) pode ser recalculada a partir desta tabela.
+--
+-- Depois de rodar: se a API ainda disser que a tabela não existe, force o
+-- refresh do PostgREST (schema cache):
+--   notify pgrst, 'reload schema';
 
 alter table public.padrinhos
   add column if not exists eh_caster boolean not null default false;
@@ -30,3 +34,9 @@ create unique index if not exists album_notas_casters_album_padrinho_uniq
 create unique index if not exists album_notas_casters_album_nome_uniq
   on public.album_notas_casters (album_id, lower(trim(nome)))
   where padrinho_id is null;
+
+-- API (PostgREST / service_role). Sem isso: permission denied mascarado de “tabela ausente”.
+grant select, insert, update, delete on table public.album_notas_casters to anon, authenticated, service_role;
+
+-- Expõe a tabela nova na API REST (schema cache).
+notify pgrst, 'reload schema';

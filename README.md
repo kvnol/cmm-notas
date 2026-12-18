@@ -60,6 +60,7 @@ cp .env.example .env.local
    - atribuição reco na nota → `supabase/migrate-votos-via-reco.sql`
    - ranking notificação única → `supabase/migrate-notificacoes-ranking-unico.sql`
    - notas dos casters → `supabase/migrate-album-notas-casters.sql`
+     (se a tabela já existia sem permissão: `supabase/fix-album-notas-casters-grants.sql`)
    - aviso de novo seguidor → `supabase/migrate-notificacoes-novo-seguidor.sql`
    - fixar comentários no mural → `supabase/migrate-comentarios-fixar.sql`
 6. Em **Project Settings → API**, copie:

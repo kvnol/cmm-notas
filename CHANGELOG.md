@@ -8,6 +8,12 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.46] — 2026-12-17
+
+### Corrigido
+
+- Notas de casters: `GRANT` na migration + mensagens de erro reais (permission denied não mascara mais como “tabela ausente”). `fix-album-notas-casters-grants.sql` se a tabela já existia sem permissão.
+
 ## [1.25.45] — 2026-12-17
 
 ### Adicionado
