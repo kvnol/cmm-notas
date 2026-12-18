@@ -5,10 +5,14 @@ import {
 } from "@/lib/casters";
 
 describe("casters", () => {
-  it("calcula média arredondada a 1 casa", () => {
+  it("calcula média arredondada para cima a 1 casa", () => {
     expect(mediaNotasCasters([])).toBeNull();
     expect(mediaNotasCasters([8, 9])).toBe(8.5);
-    expect(mediaNotasCasters([8, 8, 9])).toBe(8.3);
+    // (8+8+9)/3 = 8,333… → 8,4
+    expect(mediaNotasCasters([8, 8, 9])).toBe(8.4);
+    // 7,28 → 7,3
+    expect(mediaNotasCasters([7.28])).toBe(7.3);
+    expect(mediaNotasCasters([7.2])).toBe(7.2);
   });
 
   it("normaliza input de nota/nome", () => {

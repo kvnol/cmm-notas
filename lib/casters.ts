@@ -55,11 +55,16 @@ function mensagemErroCasters(
   return msg;
 }
 
-/** Média arredondada a 1 casa (igual nota_podcast). */
+/**
+ * Média com 1 casa decimal, sempre arredondando para cima
+ * (ex.: 7,28 → 7,3; 8,31 → 8,4).
+ */
 export function mediaNotasCasters(notas: number[]): number | null {
   if (!notas.length) return null;
   const soma = notas.reduce((a, b) => a + b, 0);
-  return Math.round((soma / notas.length) * 10) / 10;
+  const media = soma / notas.length;
+  // -1e-9 evita 7,20 virar 7,3 por ruído de float
+  return Math.ceil(media * 10 - 1e-9) / 10;
 }
 
 export function normalizarNotaCasterInput(
