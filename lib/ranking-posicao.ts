@@ -157,6 +157,30 @@ export function hrefNotificacaoRanking(opts: {
 }
 
 /**
+ * Deep-link da legenda do álbum → página de ranking no bloco certo
+ * (geral / ano / gênero), com o álbum destacado.
+ * `chave`: "geral" | "ano:1986" | "genero:Thrash".
+ */
+export function hrefPaginaRanking(opts: {
+  chave: string;
+  slug: string;
+}): string {
+  const q = new URLSearchParams({ album: opts.slug });
+  if (opts.chave === "geral") {
+    q.set("rk", "geral");
+  } else if (opts.chave.startsWith("ano:")) {
+    q.set("rk", "ano");
+    q.set("ano", opts.chave.slice(4));
+  } else if (opts.chave.startsWith("genero:")) {
+    q.set("rk", "genero");
+    q.set("genero", opts.chave.slice(7));
+  } else {
+    q.set("rk", "geral");
+  }
+  return `/ranking?${q.toString()}`;
+}
+
+/**
  * Posição de origem guardada no href (`rk_de`).
  * Em substituições sucessivas, preserva o baseline da 1ª notificação da sequência.
  */

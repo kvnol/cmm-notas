@@ -4,6 +4,7 @@ import { logAcao } from "@/lib/acao-log";
 import { getSession } from "@/lib/auth";
 import {
   criarNotificacao,
+  hrefNotificacaoNotaMenor,
   idsComNotaMaior,
   textoNotaMenor,
 } from "@/lib/notificacoes";
@@ -146,7 +147,8 @@ export async function PUT(
       novaNota,
       session.sub
     );
-    const href = `/album/${params.slug}`;
+    const hrefNotaMenor = hrefNotificacaoNotaMenor(params.slug, novaNota);
+    const hrefAlbum = `/album/${params.slug}`;
     const texto = textoNotaMenor(session.nome, album.album);
     await Promise.all(
       destinatarios.map((destinatarioId) =>
@@ -156,7 +158,7 @@ export async function PUT(
           atorNome: session.nome,
           tipo: "voto_menor",
           texto,
-          href,
+          href: hrefNotaMenor,
           recursoId: album.id,
         })
       )
@@ -174,7 +176,7 @@ export async function PUT(
         novaNota,
         `${album.banda} — ${album.album}`
       ),
-      href,
+      href: hrefAlbum,
       recursoId: `voto:${album.id}`,
     });
 

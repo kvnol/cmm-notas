@@ -8,6 +8,18 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.42] — 2026-12-17
+
+### Alterado
+
+- Ranking: bloco **Álbuns por gênero** (tags A–Z); legenda do álbum abre o ranking no bloco certo (geral / ano / gênero) com a aba e o álbum destacados.
+
+## [1.25.41] — 2026-12-17
+
+### Alterado
+
+- Notificação de nota menor: abre o álbum na **Distribuição** e destaca a faixa da nota no gráfico (~3,5s).
+
 ## [1.25.40] — 2026-12-17
 
 ### Alterado

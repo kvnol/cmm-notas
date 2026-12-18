@@ -256,15 +256,33 @@ function filtrarPorAno(
   return albuns.filter((a) => a.ano === ano);
 }
 
-/** Álbuns com melhores médias, por fonte (podcast / padrinhos) e ano. */
+function albumTemGenero(a: AlbumRanking, genero: string): boolean {
+  const alvo = genero.trim().toLowerCase();
+  if (!alvo) return false;
+  if ((a.generos ?? []).some((g) => g.trim().toLowerCase() === alvo)) {
+    return true;
+  }
+  return (a.genero ?? "").trim().toLowerCase() === alvo;
+}
+
+function filtrarPorGenero(
+  albuns: AlbumRanking[],
+  genero: string | null
+): AlbumRanking[] {
+  if (genero == null || !genero.trim()) return albuns;
+  return albuns.filter((a) => albumTemGenero(a, genero));
+}
+
+/** Álbuns com melhores médias, por fonte (podcast / padrinhos), ano e/ou gênero. */
 export function listarAlbunsMelhoresMedias(
   albuns: AlbumRanking[],
   ano: number | null = null,
   fonte: FonteNota = "padrinhos",
   /** Em padrinhos: mínimo de votos (1 = qualquer álbum já votado). */
-  minVotos = 1
+  minVotos = 1,
+  genero: string | null = null
 ): MediaGrupoRanking[] {
-  const lista = filtrarPorAno(albuns, ano);
+  const lista = filtrarPorGenero(filtrarPorAno(albuns, ano), genero);
 
   if (fonte === "podcast") {
     return [...lista]
@@ -373,6 +391,20 @@ export function listarAnosDisponiveis(albuns: AlbumRanking[]): number[] {
     if (a.ano != null && Number.isFinite(a.ano)) set.add(a.ano);
   }
   return [...set].sort((a, b) => b - a);
+}
+
+/** Gêneros presentes no catálogo (A–Z), para filtros do ranking. */
+export function listarGenerosDisponiveis(albuns: AlbumRanking[]): string[] {
+  const set = new Set<string>();
+  for (const a of albuns) {
+    for (const g of a.generos ?? []) {
+      const t = g.trim();
+      if (t) set.add(t);
+    }
+    const legado = a.genero?.trim();
+    if (legado) set.add(legado);
+  }
+  return [...set].sort((a, b) => a.localeCompare(b, "pt-BR"));
 }
 
 export function montarRanking(

@@ -11,6 +11,7 @@ import {
   listarAlbunsMelhoresMedias,
   listarAnosDisponiveis,
   listarBandasMelhoresMedias,
+  listarGenerosDisponiveis,
   listarMaiorDivergencia,
   listarMaisVotados,
   listarMediasBaixas,
@@ -34,6 +35,14 @@ const PADRINHOS_VAZIO: RankingPadrinhos = {
 };
 
 const PAGE_SIZE = 10;
+const HIGHLIGHT_MS = 3500;
+
+export type RankingDestaque = {
+  rk: "geral" | "ano" | "genero";
+  album: string;
+  ano: number | null;
+  genero: string | null;
+};
 
 const FONTES: { value: FonteNota; label: string }[] = [
   { value: "podcast", label: "Podcast" },
@@ -148,14 +157,102 @@ function AnoTagsFiltro({
   );
 }
 
-function useInfiniteSlice<T>(itens: T[], pageSize = PAGE_SIZE) {
+/** Tags horizontais de gênero (A–Z). */
+function GeneroTagsFiltro({
+  generos,
+  genero,
+  onChange,
+}: {
+  generos: string[];
+  genero: string | null;
+  onChange: (genero: string) => void;
+}) {
+  if (generos.length === 0) return null;
+
+  return (
+    <div className="mt-2" role="group" aria-label="Filtrar por gênero">
+      <div className="flex gap-1.5 overflow-x-auto pb-1">
+        {generos.map((g) => (
+          <button
+            key={g}
+            type="button"
+            onClick={() => onChange(g)}
+            className={`shrink-0 rounded px-3 py-1.5 text-sm transition ${
+              genero === g
+                ? "bg-cmm-red text-white"
+                : "border border-cmm-border text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
+            }`}
+            aria-pressed={genero === g}
+          >
+            {g}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function limparQueryDestaque() {
+  try {
+    const url = new URL(window.location.href);
+    let mudou = false;
+    for (const k of ["rk", "ano", "genero", "album"] as const) {
+      if (url.searchParams.has(k)) {
+        url.searchParams.delete(k);
+        mudou = true;
+      }
+    }
+    if (mudou) {
+      window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+    }
+  } catch {
+    /* */
+  }
+}
+
+function useDestaqueScroll(
+  sectionId: string | undefined,
+  destacarSlug: string | null | undefined,
+  pronto: boolean
+) {
+  const [ativo, setAtivo] = useState(Boolean(destacarSlug));
+
+  useEffect(() => {
+    if (!destacarSlug || !pronto) return;
+    setAtivo(true);
+    const tScroll = window.setTimeout(() => {
+      document
+        .getElementById(sectionId ?? "")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      document
+        .getElementById(`ranking-row-${destacarSlug}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 80);
+    const tOff = window.setTimeout(() => setAtivo(false), HIGHLIGHT_MS);
+    limparQueryDestaque();
+    return () => {
+      window.clearTimeout(tScroll);
+      window.clearTimeout(tOff);
+    };
+  }, [destacarSlug, pronto, sectionId]);
+
+  return ativo && Boolean(destacarSlug);
+}
+
+function useInfiniteSlice<T>(
+  itens: T[],
+  pageSize = PAGE_SIZE,
+  ensureIndex: number | null = null
+) {
   const [visiveis, setVisiveis] = useState(pageSize);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    setVisiveis(pageSize);
-  }, [itens, pageSize]);
+    const minimo =
+      ensureIndex != null ? Math.max(pageSize, ensureIndex + 1) : pageSize;
+    setVisiveis(minimo);
+  }, [itens, pageSize, ensureIndex]);
 
   const slice = itens.slice(0, visiveis);
   const temMais = visiveis < itens.length;
@@ -188,6 +285,7 @@ function BlockShell({
   empty,
   isEmpty,
   scrollRef,
+  sectionId,
 }: {
   titulo: string;
   subtitulo?: string;
@@ -196,9 +294,13 @@ function BlockShell({
   empty: string;
   isEmpty: boolean;
   scrollRef: React.MutableRefObject<HTMLDivElement | null>;
+  sectionId?: string;
 }) {
   return (
-    <section className="flex max-h-[480px] min-h-0 flex-col overflow-hidden rounded-lg border border-cmm-border bg-cmm-card">
+    <section
+      id={sectionId}
+      className="flex max-h-[480px] min-h-0 flex-col overflow-hidden rounded-lg border border-cmm-border bg-cmm-card"
+    >
       <header className="shrink-0 border-b border-cmm-border px-4 py-3">
         <h2 className="font-display text-xl tracking-wide text-cmm-text sm:text-2xl">
           {titulo}
@@ -230,18 +332,22 @@ function AlbumRow({
   rank,
   valorDireito,
   detalhe,
+  destacado,
 }: {
   a: AlbumRanking;
   fonte?: FonteNota;
   rank: number;
   valorDireito?: string;
   detalhe?: string;
+  destacado?: boolean;
 }) {
   return (
-    <li>
+    <li id={destacado ? `ranking-row-${a.slug}` : undefined}>
       <Link
         href={`/album/${a.slug}`}
-        className="flex items-center gap-2.5 rounded-md px-1.5 py-1.5 transition hover:bg-cmm-bg/80"
+        className={`flex items-center gap-2.5 rounded-md px-1.5 py-1.5 transition hover:bg-cmm-bg/80 ${
+          destacado ? "ranking-album-hl" : ""
+        }`}
       >
         <span className="w-6 shrink-0 text-right font-display text-base text-cmm-muted">
           {rank}
@@ -433,16 +539,27 @@ function MediaGrupoBlock({
   subtitulo,
   itens,
   anos = [],
+  generos = [],
   empty,
   detalheQtd,
   comFonte = false,
   comAno = true,
   anoComoTags = false,
+  generoComoTags = false,
+  initialAno = null,
+  initialGenero = null,
+  initialFonte,
+  destacarSlug = null,
+  sectionId,
 }: {
   titulo: string;
   subtitulo?: string;
-  itens: (ano: number | null, fonte: FonteNota) => MediaGrupoRanking[];
+  itens: (
+    dim: number | string | null,
+    fonte: FonteNota
+  ) => MediaGrupoRanking[];
   anos?: number[];
+  generos?: string[];
   empty: string | ((fonte: FonteNota) => string);
   detalheQtd: (qtd: number, fonte: FonteNota) => string;
   /** Exibe filtro podcast / padrinhos (ex.: médias de bandas). */
@@ -451,9 +568,17 @@ function MediaGrupoBlock({
   comAno?: boolean;
   /** Tags horizontais de ano (crescente); seleciona o mais antigo por padrão. */
   anoComoTags?: boolean;
+  /** Tags horizontais de gênero (A–Z). */
+  generoComoTags?: boolean;
+  initialAno?: number | null;
+  initialGenero?: string | null;
+  initialFonte?: FonteNota;
+  destacarSlug?: string | null;
+  sectionId?: string;
 }) {
-  const [ano, setAno] = useState<number | null>(null);
-  const [fonte, setFonte] = useState<FonteNota>("podcast");
+  const [ano, setAno] = useState<number | null>(initialAno);
+  const [genero, setGenero] = useState<string | null>(initialGenero);
+  const [fonte, setFonte] = useState<FonteNota>(initialFonte ?? "podcast");
   const anosAsc = useMemo(
     () => [...anos].sort((a, b) => a - b),
     [anos]
@@ -462,28 +587,71 @@ function MediaGrupoBlock({
   useEffect(() => {
     if (!comAno || !anoComoTags || anosAsc.length === 0) return;
     if (ano != null && anosAsc.includes(ano)) return;
+    if (initialAno != null && anosAsc.includes(initialAno)) {
+      setAno(initialAno);
+      return;
+    }
     setAno(anosAsc[0]!);
-  }, [comAno, anoComoTags, anosAsc, ano]);
+  }, [comAno, anoComoTags, anosAsc, ano, initialAno]);
+
+  useEffect(() => {
+    if (!generoComoTags || generos.length === 0) return;
+    if (genero != null && generos.includes(genero)) return;
+    if (initialGenero != null && generos.includes(initialGenero)) {
+      setGenero(initialGenero);
+      return;
+    }
+    setGenero(generos[0]!);
+  }, [generoComoTags, generos, genero, initialGenero]);
 
   const aguardandoAno =
     comAno && anoComoTags && (ano == null || anosAsc.length === 0);
+  const aguardandoGenero =
+    generoComoTags && (genero == null || generos.length === 0);
+  const aguardando = aguardandoAno || aguardandoGenero;
+
   const filtrados = useMemo(() => {
-    if (aguardandoAno) return [];
+    if (aguardando) return [];
+    if (generoComoTags) return itens(genero, fonte);
     return itens(comAno ? ano : null, fonte);
-  }, [itens, ano, fonte, aguardandoAno, comAno]);
-  const { slice, temMais, scrollRef, sentinelRef } = useInfiniteSlice(filtrados);
+  }, [itens, ano, genero, fonte, aguardando, comAno, generoComoTags]);
+
+  const ensureIndex = useMemo(() => {
+    if (!destacarSlug) return null;
+    const idx = filtrados.findIndex((x) => x.slug === destacarSlug);
+    return idx >= 0 ? idx : null;
+  }, [filtrados, destacarSlug]);
+
+  const { slice, temMais, scrollRef, sentinelRef } = useInfiniteSlice(
+    filtrados,
+    PAGE_SIZE,
+    ensureIndex
+  );
+  const destaqueAtivo = useDestaqueScroll(
+    sectionId,
+    destacarSlug,
+    !aguardando && filtrados.length > 0
+  );
   const emptyMsg = typeof empty === "function" ? empty(fonte) : empty;
-  const temFiltro = comFonte || comAno;
+  const temFiltro = comFonte || comAno || generoComoTags;
 
   return (
     <BlockShell
       titulo={titulo}
       subtitulo={subtitulo}
+      sectionId={sectionId}
       filtro={
         temFiltro ? (
           <div className="space-y-1">
             {comFonte ? (
               <FonteFiltro fonte={fonte} onChange={setFonte} />
+            ) : null}
+            {generoComoTags ? (
+              <GeneroTagsFiltro
+                generos={generos}
+                genero={genero}
+                onChange={setGenero}
+              />
             ) : null}
             {comAno ? (
               anoComoTags ? (
@@ -500,11 +668,15 @@ function MediaGrupoBlock({
         ) : undefined
       }
       empty={emptyMsg}
-      isEmpty={!aguardandoAno && filtrados.length === 0}
+      isEmpty={!aguardando && filtrados.length === 0}
       scrollRef={scrollRef}
     >
       <ol className="space-y-0.5">
         {slice.map((item, i) => {
+          const ehAlvo =
+            destaqueAtivo &&
+            Boolean(destacarSlug) &&
+            item.slug === destacarSlug;
           const corpo = (
             <>
               <span className="w-6 shrink-0 text-right font-display text-base text-cmm-muted">
@@ -541,11 +713,16 @@ function MediaGrupoBlock({
           );
 
           return (
-            <li key={item.chave}>
+            <li
+              key={item.chave}
+              id={ehAlvo && item.slug ? `ranking-row-${item.slug}` : undefined}
+            >
               {item.slug ? (
                 <Link
                   href={`/album/${item.slug}`}
-                  className="flex items-center gap-2.5 rounded-md px-1.5 py-1.5 transition hover:bg-cmm-bg/80"
+                  className={`flex items-center gap-2.5 rounded-md px-1.5 py-1.5 transition hover:bg-cmm-bg/80 ${
+                    ehAlvo ? "ranking-album-hl" : ""
+                  }`}
                 >
                   {corpo}
                 </Link>
@@ -573,6 +750,8 @@ function AlbumMetricBlock({
   listar,
   empty,
   valor,
+  destacarSlug = null,
+  sectionId,
 }: {
   titulo: string;
   subtitulo?: string;
@@ -580,9 +759,25 @@ function AlbumMetricBlock({
   listar: (albuns: AlbumRanking[]) => AlbumRanking[];
   empty: string;
   valor: "media" | "votos" | "divergencia";
+  destacarSlug?: string | null;
+  sectionId?: string;
 }) {
   const filtrados = useMemo(() => listar(albuns), [albuns, listar]);
-  const { slice, temMais, scrollRef, sentinelRef } = useInfiniteSlice(filtrados);
+  const ensureIndex = useMemo(() => {
+    if (!destacarSlug) return null;
+    const idx = filtrados.findIndex((a) => a.slug === destacarSlug);
+    return idx >= 0 ? idx : null;
+  }, [filtrados, destacarSlug]);
+  const { slice, temMais, scrollRef, sentinelRef } = useInfiniteSlice(
+    filtrados,
+    PAGE_SIZE,
+    ensureIndex
+  );
+  const destaqueAtivo = useDestaqueScroll(
+    sectionId,
+    destacarSlug,
+    filtrados.length > 0
+  );
 
   return (
     <BlockShell
@@ -591,6 +786,7 @@ function AlbumMetricBlock({
       empty={empty}
       isEmpty={filtrados.length === 0}
       scrollRef={scrollRef}
+      sectionId={sectionId}
     >
       <ol className="space-y-0.5">
         {slice.map((a, i) => {
@@ -601,6 +797,8 @@ function AlbumMetricBlock({
           const podcast = Number(a.nota_podcast).toFixed(1);
           const delta = distanciaPodcastPadrinhos(a);
           const votos = Number(a.qtd_votos);
+          const destacado =
+            destaqueAtivo && Boolean(destacarSlug) && a.slug === destacarSlug;
 
           if (valor === "votos") {
             return (
@@ -610,6 +808,7 @@ function AlbumMetricBlock({
                 rank={i + 1}
                 valorDireito={String(votos)}
                 detalhe={media != null ? `média ${media}` : undefined}
+                destacado={destacado}
               />
             );
           }
@@ -622,6 +821,7 @@ function AlbumMetricBlock({
                 rank={i + 1}
                 valorDireito={delta != null ? `Δ ${delta.toFixed(1)}` : "—"}
                 detalhe={`${podcast} podcast · ${media ?? "—"} padrinhos`}
+                destacado={destacado}
               />
             );
           }
@@ -633,6 +833,7 @@ function AlbumMetricBlock({
               rank={i + 1}
               valorDireito={media ?? "—"}
               detalhe={`${votos} ${votos === 1 ? "voto" : "votos"}`}
+              destacado={destacado}
             />
           );
         })}
@@ -642,7 +843,11 @@ function AlbumMetricBlock({
   );
 }
 
-export function RankingClient() {
+export function RankingClient({
+  destaque = null,
+}: {
+  destaque?: RankingDestaque | null;
+}) {
   const [albuns, setAlbuns] = useState<AlbumRanking[]>([]);
   const [padrinhos, setPadrinhos] =
     useState<RankingPadrinhos>(PADRINHOS_VAZIO);
@@ -679,16 +884,43 @@ export function RankingClient() {
   );
   const anos = useMemo(() => contar(albuns.map((a) => a.ano)), [albuns]);
   const anosFiltro = useMemo(() => listarAnosDisponiveis(albuns), [albuns]);
+  const generosFiltro = useMemo(
+    () => listarGenerosDisponiveis(albuns),
+    [albuns]
+  );
   const bandasMedias = useCallback(
-    (ano: number | null, fonte: FonteNota) =>
-      listarBandasMelhoresMedias(albuns, ano, fonte),
+    (dim: number | string | null, fonte: FonteNota) =>
+      listarBandasMelhoresMedias(
+        albuns,
+        typeof dim === "number" ? dim : null,
+        fonte
+      ),
     [albuns]
   );
-  const albunsMedias = useCallback(
-    (ano: number | null, fonte: FonteNota) =>
-      listarAlbunsMelhoresMedias(albuns, ano, fonte),
+  const albunsMediasAno = useCallback(
+    (dim: number | string | null, fonte: FonteNota) =>
+      listarAlbunsMelhoresMedias(
+        albuns,
+        typeof dim === "number" ? dim : null,
+        fonte
+      ),
     [albuns]
   );
+  const albunsMediasGenero = useCallback(
+    (dim: number | string | null, fonte: FonteNota) =>
+      listarAlbunsMelhoresMedias(
+        albuns,
+        null,
+        fonte,
+        1,
+        typeof dim === "string" ? dim : null
+      ),
+    [albuns]
+  );
+  const destaqueGeral =
+    destaque?.rk === "geral" ? destaque.album : null;
+  const destaqueAno = destaque?.rk === "ano" ? destaque : null;
+  const destaqueGenero = destaque?.rk === "genero" ? destaque : null;
 
   return (
     <div className={`${PAGE_SHELL} py-8`}>
@@ -719,10 +951,13 @@ export function RankingClient() {
           />
           <AlbumMetricBlock
             titulo="Top da galera"
+            subtitulo="Ranking geral (≥5 votos)"
             albuns={albuns}
             listar={listarTopMediaPadrinhos}
             empty="Nenhum álbum neste bloco."
             valor="media"
+            sectionId="ranking-geral"
+            destacarSlug={destaqueGeral}
           />
           <AlbumMetricBlock
             titulo="Mais votados"
@@ -738,13 +973,39 @@ export function RankingClient() {
             empty="Nenhum álbum para comparar."
             valor="divergencia"
           />
-          <div className="col-span-full grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="col-span-full grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             <MediaGrupoBlock
-              titulo="Álbuns com melhores médias"
-              itens={albunsMedias}
+              titulo="Álbuns por ano"
+              subtitulo="Melhores médias no ano"
+              itens={albunsMediasAno}
               anos={anosFiltro}
               comFonte
               anoComoTags
+              sectionId="ranking-ano"
+              initialAno={destaqueAno?.ano ?? null}
+              initialFonte={destaqueAno ? "padrinhos" : undefined}
+              destacarSlug={destaqueAno?.album ?? null}
+              empty={() => "Nenhum álbum neste recorte."}
+              detalheQtd={(qtd, fonte) =>
+                fonte === "podcast"
+                  ? qtd > 0
+                    ? `ep. ${qtd}`
+                    : "podcast"
+                  : `${qtd} ${qtd === 1 ? "voto" : "votos"}`
+              }
+            />
+            <MediaGrupoBlock
+              titulo="Álbuns por gênero"
+              subtitulo="Melhores médias no gênero"
+              itens={albunsMediasGenero}
+              generos={generosFiltro}
+              comFonte
+              comAno={false}
+              generoComoTags
+              sectionId="ranking-genero"
+              initialGenero={destaqueGenero?.genero ?? null}
+              initialFonte={destaqueGenero ? "padrinhos" : undefined}
+              destacarSlug={destaqueGenero?.album ?? null}
               empty={() => "Nenhum álbum neste recorte."}
               detalheQtd={(qtd, fonte) =>
                 fonte === "podcast"

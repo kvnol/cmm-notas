@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   abaNotificacao,
   colunaNotificacoesAusente,
+  faixaDistribuicaoNota,
+  hrefNotificacaoNotaMenor,
   idsComNotaMaior,
   textoCurtidaComentario,
   textoNotaMenor,
@@ -41,6 +43,11 @@ describe("textos de notificação", () => {
     );
     expect(textoNotaMenor("Ana", "Reign in Blood")).toBe(
       "Ana deu uma nota menor que a sua no álbum Reign in Blood"
+    );
+    expect(faixaDistribuicaoNota(7.4)).toBe("7");
+    expect(faixaDistribuicaoNota(7.5)).toBe("8");
+    expect(hrefNotificacaoNotaMenor("slayer-reign-in-blood", 6)).toBe(
+      "/album/slayer-reign-in-blood?vn=6#distribuicao"
     );
     expect(textoRecadoPerfil("Ana")).toBe(
       "Ana deixou um recado no seu mural"

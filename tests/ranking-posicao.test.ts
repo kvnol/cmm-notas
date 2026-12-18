@@ -3,6 +3,7 @@ import {
   baselineRankingDeHref,
   formatarLegendaPosicoes,
   hrefNotificacaoRanking,
+  hrefPaginaRanking,
   ordenarAlbunsPorMediaDesc,
   posicaoNoRecorteLocal,
   type PosicaoRankingItem,
@@ -67,5 +68,17 @@ describe("ranking-posicao", () => {
     });
     expect(baselineRankingDeHref(href, 5)).toBe(8);
     expect(baselineRankingDeHref("/album/x", 3)).toBe(3);
+  });
+
+  it("monta deep-link da legenda para a página de ranking", () => {
+    expect(hrefPaginaRanking({ chave: "geral", slug: "reign" })).toBe(
+      "/ranking?album=reign&rk=geral"
+    );
+    expect(
+      hrefPaginaRanking({ chave: "ano:1986", slug: "reign" })
+    ).toBe("/ranking?album=reign&rk=ano&ano=1986");
+    expect(
+      hrefPaginaRanking({ chave: "genero:Thrash", slug: "reign" })
+    ).toBe("/ranking?album=reign&rk=genero&genero=Thrash");
   });
 });

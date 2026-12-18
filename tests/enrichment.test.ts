@@ -10,6 +10,7 @@ import {
   listarBandasMelhoresMedias,
   listarMaiorDivergencia,
   listarMaisVotados,
+  listarGenerosDisponiveis,
   listarTopMediaPadrinhos,
   MIN_NOTAS_MEDIA_PADRINHO,
   qualificaMediaBaixa,
@@ -265,5 +266,56 @@ describe("ranking filtros", () => {
     expect(
       listarBandasMelhoresMedias(albuns, null, "ambos")[0]?.media
     ).toBe(9.5);
+  });
+
+  it("médias de álbuns com filtro por gênero", () => {
+    const albuns: AlbumRanking[] = [
+      {
+        ...base,
+        id: "1",
+        slug: "reign",
+        genero: "Thrash",
+        generos: ["Thrash"],
+        media_padrinhos: 9.5,
+        qtd_votos: 10,
+        nota_podcast: 9,
+      },
+      {
+        ...base,
+        id: "2",
+        slug: "master",
+        genero: "Thrash",
+        generos: ["Thrash", "Speed"],
+        media_padrinhos: 9.0,
+        qtd_votos: 10,
+        nota_podcast: 10,
+      },
+      {
+        ...base,
+        id: "3",
+        slug: "paranoid",
+        genero: "Doom",
+        generos: ["Doom"],
+        media_padrinhos: 9.8,
+        qtd_votos: 10,
+        nota_podcast: 8,
+      },
+    ];
+
+    expect(listarGenerosDisponiveis(albuns)).toEqual([
+      "Doom",
+      "Speed",
+      "Thrash",
+    ]);
+    expect(
+      listarAlbunsMelhoresMedias(albuns, null, "padrinhos", 1, "Thrash").map(
+        (a) => a.slug
+      )
+    ).toEqual(["reign", "master"]);
+    expect(
+      listarAlbunsMelhoresMedias(albuns, null, "podcast", 1, "Thrash").map(
+        (a) => a.slug
+      )
+    ).toEqual(["master", "reign"]);
   });
 });

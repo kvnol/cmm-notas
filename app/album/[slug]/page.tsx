@@ -41,6 +41,8 @@ type PageProps = {
     rk?: string;
     rk_de?: string;
     rk_para?: string;
+    /** Deep-link notificação nota menor: faixa 0–10 no gráfico. */
+    vn?: string;
   };
 };
 
@@ -183,6 +185,15 @@ export default async function AlbumPage({ params, searchParams }: PageProps) {
     rkDe !== rkPara
       ? { chave: searchParams.rk, de: rkDe, para: rkPara }
       : null;
+  const vnNum = Number(searchParams.vn);
+  const votoHighlightFaixa =
+    searchParams.vn != null &&
+    searchParams.vn !== "" &&
+    Number.isFinite(vnNum) &&
+    vnNum >= 0 &&
+    vnNum <= 10
+      ? String(Math.round(vnNum))
+      : null;
 
   return (
     <>
@@ -211,6 +222,7 @@ export default async function AlbumPage({ params, searchParams }: PageProps) {
             />
             <AlbumRankingLegenda
               posicoes={album.posicoes_ranking}
+              slug={album.slug}
               highlight={rankingHighlight}
             />
           </div>
@@ -274,12 +286,15 @@ export default async function AlbumPage({ params, searchParams }: PageProps) {
               />
             )}
 
-            <section>
+            <section id="distribuicao">
               <h2 className="font-display text-xl tracking-wide">
                 Distribuição
               </h2>
               <div className="mt-3">
-                <VoteDistribution distribuicao={album.distribuicao} />
+                <VoteDistribution
+                  distribuicao={album.distribuicao}
+                  highlightFaixa={votoHighlightFaixa}
+                />
               </div>
             </section>
 

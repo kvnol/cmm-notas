@@ -1,6 +1,9 @@
 import { DocumentTitle } from "@/components/DocumentTitle";
 import { Header } from "@/components/Header";
-import { RankingClient } from "@/components/RankingClient";
+import {
+  RankingClient,
+  type RankingDestaque,
+} from "@/components/RankingClient";
 import { getSession } from "@/lib/auth";
 import { pageTitle } from "@/lib/page-title";
 
@@ -11,8 +14,36 @@ export const metadata = {
   description: "Estatísticas e rankings do Crazy Metal Mind.",
 };
 
-export default async function RankingPage() {
+type PageProps = {
+  searchParams: {
+    rk?: string;
+    ano?: string;
+    genero?: string;
+    album?: string;
+  };
+};
+
+function parseDestaque(
+  searchParams: PageProps["searchParams"]
+): RankingDestaque | null {
+  const rk = searchParams.rk;
+  if (rk !== "geral" && rk !== "ano" && rk !== "genero") return null;
+  if (!searchParams.album) return null;
+  const anoNum = Number(searchParams.ano);
+  return {
+    rk,
+    album: searchParams.album,
+    ano: rk === "ano" && Number.isFinite(anoNum) ? anoNum : null,
+    genero:
+      rk === "genero" && searchParams.genero?.trim()
+        ? searchParams.genero.trim()
+        : null,
+  };
+}
+
+export default async function RankingPage({ searchParams }: PageProps) {
   const session = await getSession();
+  const destaque = parseDestaque(searchParams);
 
   return (
     <>
@@ -21,7 +52,7 @@ export default async function RankingPage() {
         padrinho={session ? { id: session.sub, nome: session.nome } : null}
       />
       <main>
-        <RankingClient />
+        <RankingClient destaque={destaque} />
       </main>
     </>
   );

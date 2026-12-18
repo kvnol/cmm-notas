@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
   formatarPosicaoRankingItem,
+  hrefPaginaRanking,
   type PosicaoRankingItem,
 } from "@/lib/ranking-posicao";
 
@@ -15,13 +16,14 @@ type Highlight = {
 
 type Props = {
   posicoes: PosicaoRankingItem[];
+  slug: string;
   highlight?: Highlight | null;
 };
 
 const HIGHLIGHT_MS = 3500;
 
 /** Legenda de posição no ranking (média padrinhos), abaixo da capa. */
-export function AlbumRankingLegenda({ posicoes, highlight }: Props) {
+export function AlbumRankingLegenda({ posicoes, slug, highlight }: Props) {
   const alvoRef = useRef<HTMLSpanElement | null>(null);
   const [ativo, setAtivo] = useState(Boolean(highlight));
   const [mostrarDe, setMostrarDe] = useState(Boolean(highlight));
@@ -96,9 +98,9 @@ export function AlbumRankingLegenda({ posicoes, highlight }: Props) {
                 <span className="font-medium text-inherit">{texto}</span>
               ) : (
                 <Link
-                  href="/ranking"
+                  href={hrefPaginaRanking({ chave: item.chave, slug })}
                   className="transition hover:text-cmm-red"
-                  title="Ver rankings"
+                  title="Ver no ranking"
                 >
                   {texto}
                 </Link>
