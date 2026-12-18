@@ -9,7 +9,9 @@ import {
   removerAtribuicaoReco,
 } from "@/lib/reco-attribution";
 import { mutacaoPadrinho, pedirBackgroundSync } from "@/lib/offline-fila";
+import { CAVEIRINHA } from "@/lib/caveirinhas";
 import { useAuthModal } from "./AuthProvider";
+import { NotaCaveirinha } from "./NotaCaveirinha";
 import { useToast } from "./Toast";
 
 type Props = {
@@ -129,7 +131,8 @@ export function VoteControl({
         htmlFor="nota-slider"
         className="font-display text-lg tracking-wide text-cmm-text"
       >
-        Sua nota: <span className="text-cmm-red">{nota.toFixed(1)}</span>
+        Sua nota:{" "}
+        <NotaCaveirinha value={nota} className="text-cmm-red" />
       </label>
       <input
         id="nota-slider"
@@ -140,7 +143,7 @@ export function VoteControl({
         value={nota}
         onChange={(e) => setNota(Number(e.target.value))}
         className="mt-3 w-full accent-cmm-red"
-        aria-label="Nota de 0 a 10"
+        aria-label="Nota de 0 a 10 caveirinhas"
         aria-valuemin={0}
         aria-valuemax={10}
         aria-valuenow={nota}
@@ -159,7 +162,7 @@ export function VoteControl({
           className="w-20 rounded border border-cmm-border bg-cmm-bg px-2 py-1.5 text-sm"
           aria-label="Nota numérica"
         />
-        <span className="text-xs text-cmm-muted">0 – 10</span>
+        <span className="text-xs text-cmm-muted">0 – 10 {CAVEIRINHA}</span>
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
         <button

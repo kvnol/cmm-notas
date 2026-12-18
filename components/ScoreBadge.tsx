@@ -1,3 +1,5 @@
+import { NotaCaveirinha } from "@/components/NotaCaveirinha";
+
 type UnidadeContador = "voto" | "nota";
 
 const UNIDADES: Record<
@@ -20,10 +22,6 @@ type Props = {
   detalhe?: boolean;
   className?: string;
 };
-
-function formatNota(n: number) {
-  return n.toFixed(1);
-}
 
 export function ScoreBadge({
   label,
@@ -59,7 +57,10 @@ export function ScoreBadge({
         >
           {tem ? (
             <>
-              <span className="text-cmm-red">{formatNota(Number(value))}</span>
+              <NotaCaveirinha
+                value={Number(value)}
+                className="text-cmm-red"
+              />
               {votos != null && (
                 <span
                   className={`ml-1.5 font-sans font-normal text-cmm-muted ${
