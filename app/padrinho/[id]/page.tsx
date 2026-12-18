@@ -219,6 +219,15 @@ export default async function PadrinhoPerfilPage({ params }: PageProps) {
             <p className="mt-1 text-sm text-cmm-muted">
               {perfil.qtd_notas}{" "}
               {perfil.qtd_notas === 1 ? "álbum avaliado" : "álbuns avaliados"}
+              {perfil.qtd_programas_caster > 0 ? (
+                <>
+                  {" · "}
+                  {perfil.qtd_programas_caster}{" "}
+                  {perfil.qtd_programas_caster === 1
+                    ? "programa como caster"
+                    : "programas como caster"}
+                </>
+              ) : null}
             </p>
             {perfil.redes.length > 0 && (
               <ul className="mt-3 flex flex-wrap gap-2">
@@ -262,7 +271,13 @@ export default async function PadrinhoPerfilPage({ params }: PageProps) {
           <p className="mt-6 text-sm text-cmm-muted">Sem dados para comparar.</p>
         )}
 
-        <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <div
+          className={`mt-6 grid grid-cols-2 gap-3 ${
+            perfil.qtd_programas_caster > 0
+              ? "lg:grid-cols-6"
+              : "lg:grid-cols-5"
+          }`}
+        >
           <div className="rounded-lg border border-cmm-border bg-cmm-card p-4">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-cmm-muted">
               Média do perfil
@@ -277,6 +292,16 @@ export default async function PadrinhoPerfilPage({ params }: PageProps) {
               </p>
             )}
           </div>
+          {perfil.qtd_programas_caster > 0 ? (
+            <div className="rounded-lg border border-cmm-border bg-cmm-card p-4">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-cmm-muted">
+                Programas (caster)
+              </p>
+              <p className="mt-1 font-display text-3xl text-cmm-red">
+                {perfil.qtd_programas_caster}
+              </p>
+            </div>
+          ) : null}
           <div className="rounded-lg border border-cmm-border bg-cmm-card p-4">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-cmm-muted">
               Notas dadas

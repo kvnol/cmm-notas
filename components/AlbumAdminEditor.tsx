@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
-import { AlbumCastersAdmin } from "@/components/AlbumCastersAdmin";
+import {
+  AlbumCastersAdmin,
+  type AlbumCastersAdminHandle,
+} from "@/components/AlbumCastersAdmin";
 import { GenerosTagsInput } from "@/components/GenerosTagsInput";
 import { mesclarGeneros } from "@/lib/enrichment";
 import { gerarSlug } from "@/lib/slug";
@@ -98,6 +101,7 @@ export function AlbumAdminEditor({
   onErro: (mensagem: string) => void;
 }) {
   const atual = album ?? ALBUM_VAZIO;
+  const castersRef = useRef<AlbumCastersAdminHandle>(null);
   const [rascunho, setRascunho] = useState<Rascunho>(() => paraRascunho(atual));
   const [salvando, setSalvando] = useState(false);
   const [sugestoesGenero, setSugestoesGenero] = useState<string[]>([]);
@@ -405,15 +409,40 @@ export function AlbumAdminEditor({
           );
         });
       }
+      const albumSalvo = data.album as AlbumEditavel;
+
+      if (!criar && castersRef.current) {
+        const slugCasters =
+          typeof albumSalvo.slug === "string" && albumSalvo.slug.trim()
+            ? albumSalvo.slug.trim()
+            : atual.slug;
+        const casters = await castersRef.current.salvar(slugCasters);
+        if (!casters.ok) {
+          onErro(
+            casters.erro ??
+              "Álbum salvo, mas falhou ao gravar as notas dos casters."
+          );
+          if (casters.media != null) {
+            campo("nota_podcast", String(casters.media));
+          }
+          onSaved?.(albumSalvo, atual.slug);
+          return;
+        }
+        if (casters.media != null) {
+          albumSalvo.nota_podcast = casters.media;
+          campo("nota_podcast", String(casters.media));
+        }
+      }
+
       if (criar) {
-        onCreated?.(data.album as AlbumEditavel);
+        onCreated?.(albumSalvo);
         setRascunho(paraRascunho(ALBUM_VAZIO));
         setBuscaDeezer("");
         setSugestoes([]);
         setAvisoDeezer(null);
         slugManual.current = false;
       } else {
-        onSaved?.(data.album as AlbumEditavel, atual.slug);
+        onSaved?.(albumSalvo, atual.slug);
       }
     } catch {
       onErro(criar ? "Erro de rede ao cadastrar álbum." : "Erro de rede ao salvar álbum.");
@@ -610,7 +639,8 @@ export function AlbumAdminEditor({
           />
           {!criar ? (
             <span className="mt-0.5 block text-[10px] text-cmm-muted">
-              Atualiza pela média ao salvar as notas dos casters abaixo.
+              Com casters abaixo, a média deles sobrescreve este campo ao
+              salvar o álbum.
             </span>
           ) : null}
         </label>
@@ -686,12 +716,11 @@ export function AlbumAdminEditor({
 
       {!criar && rascunho.slug ? (
         <AlbumCastersAdmin
-          slug={rascunho.slug}
+          ref={castersRef}
+          slug={atual.slug}
           senha={senha}
+          disabled={salvando}
           onErro={onErro}
-          onMediaAtualizada={(media) => {
-            if (media != null) campo("nota_podcast", String(media));
-          }}
         />
       ) : null}
 

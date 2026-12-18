@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useState,
+} from "react";
 import type { NotaCaster } from "@/lib/casters";
 
 type Linha = {
@@ -11,6 +17,15 @@ type Linha = {
 };
 
 type Sugestao = { id: string; nome: string; nickname: string | null };
+
+export type AlbumCastersAdminHandle = {
+  /** Persiste as notas; usado pelo “Salvar álbum”. `slugDestino` se o slug mudou. */
+  salvar: (slugDestino?: string) => Promise<{
+    ok: boolean;
+    media: number | null;
+    erro?: string;
+  }>;
+};
 
 function novaLinha(): Linha {
   return {
@@ -31,20 +46,20 @@ function deNotas(notas: NotaCaster[]): Linha[] {
   }));
 }
 
-export function AlbumCastersAdmin({
-  slug,
-  senha,
-  onMediaAtualizada,
-  onErro,
-}: {
-  slug: string;
-  senha: string;
-  onMediaAtualizada?: (media: number | null) => void;
-  onErro: (mensagem: string) => void;
-}) {
+export const AlbumCastersAdmin = forwardRef<
+  AlbumCastersAdminHandle,
+  {
+    slug: string;
+    senha: string;
+    disabled?: boolean;
+    onErro: (mensagem: string) => void;
+  }
+>(function AlbumCastersAdmin(
+  { slug, senha, disabled = false, onErro },
+  ref
+) {
   const [linhas, setLinhas] = useState<Linha[]>([novaLinha()]);
   const [carregando, setCarregando] = useState(true);
-  const [salvando, setSalvando] = useState(false);
   const [buscaKey, setBuscaKey] = useState<string | null>(null);
   const [buscaQ, setBuscaQ] = useState("");
   const [sugestoes, setSugestoes] = useState<Sugestao[]>([]);
@@ -94,20 +109,20 @@ export function AlbumCastersAdmin({
     );
   }
 
-  async function salvar() {
-    setSalvando(true);
-    try {
-      const notas = linhas
-        .filter((l) => l.nome.trim() || l.nota.trim())
-        .map((l) => ({
-          nome: l.nome.trim(),
-          nota: Number(String(l.nota).replace(",", ".")),
-          padrinho_id: l.padrinho_id,
-          origem: "manual" as const,
-        }));
+  const salvar = useCallback(async (slugDestino?: string) => {
+    const alvo = (slugDestino?.trim() || slug).trim();
+    const notas = linhas
+      .filter((l) => l.nome.trim() || l.nota.trim())
+      .map((l) => ({
+        nome: l.nome.trim(),
+        nota: Number(String(l.nota).replace(",", ".")),
+        padrinho_id: l.padrinho_id,
+        origem: "manual" as const,
+      }));
 
+    try {
       const res = await fetch(
-        `/api/admin/albuns/${encodeURIComponent(slug)}/casters`,
+        `/api/admin/albuns/${encodeURIComponent(alvo)}/casters`,
         {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -115,17 +130,28 @@ export function AlbumCastersAdmin({
         }
       );
       const json = await res.json();
-      if (!res.ok) throw new Error(json.erro ?? "Erro ao salvar casters.");
+      if (!res.ok) {
+        return {
+          ok: false as const,
+          media: null,
+          erro: (json.erro as string) ?? "Erro ao salvar casters.",
+        };
+      }
       setLinhas(deNotas(json.notas ?? []));
-      onMediaAtualizada?.(
-        json.media != null ? Number(json.media) : null
-      );
-    } catch (e) {
-      onErro(e instanceof Error ? e.message : "Erro ao salvar casters.");
-    } finally {
-      setSalvando(false);
+      return {
+        ok: true as const,
+        media: json.media != null ? Number(json.media) : null,
+      };
+    } catch {
+      return {
+        ok: false as const,
+        media: null,
+        erro: "Erro de rede ao salvar casters.",
+      };
     }
-  }
+  }, [linhas, slug, senha]);
+
+  useImperativeHandle(ref, () => ({ salvar }), [salvar]);
 
   if (carregando) {
     return (
@@ -140,10 +166,9 @@ export function AlbumCastersAdmin({
           Notas dos casters
         </h3>
         <p className="mt-0.5 text-[11px] text-cmm-muted">
-          Pode ser só nome (texto) ou já vinculado a um padrinho. Depois dá
-          para mesclar texto → padrinho aqui (busca) ou no admin de padrinhos
-          (“Mesclar órfãs”). Vincular marca a flag de caster; a média atualiza
-          a nota do podcast.
+          Nome livre ou padrinho cadastrado. Salva junto com o álbum; a média
+          atualiza a nota do podcast. Órfãs também mesclam no admin de
+          padrinhos.
         </p>
       </div>
 
@@ -156,10 +181,10 @@ export function AlbumCastersAdmin({
             <div className="relative min-w-0">
               <input
                 value={l.nome}
+                disabled={disabled}
                 onChange={(e) => {
                   atualizar(l.key, {
                     nome: e.target.value,
-                    // Digitar de novo solta o vínculo (vira texto puro de novo)
                     padrinho_id: null,
                   });
                   setBuscaKey(l.key);
@@ -170,7 +195,7 @@ export function AlbumCastersAdmin({
                   setBuscaQ(l.nome);
                 }}
                 placeholder="Nome ou buscar padrinho para vincular…"
-                className="w-full rounded border border-cmm-border bg-cmm-bg px-2 py-1.5 text-sm text-cmm-text"
+                className="w-full rounded border border-cmm-border bg-cmm-bg px-2 py-1.5 text-sm text-cmm-text disabled:opacity-50"
                 autoComplete="off"
               />
               {l.padrinho_id ? (
@@ -180,7 +205,8 @@ export function AlbumCastersAdmin({
                   </p>
                   <button
                     type="button"
-                    className="text-[10px] text-cmm-muted underline hover:text-cmm-red"
+                    disabled={disabled}
+                    className="text-[10px] text-cmm-muted underline hover:text-cmm-red disabled:opacity-50"
                     onClick={() =>
                       atualizar(l.key, { padrinho_id: null })
                     }
@@ -193,7 +219,7 @@ export function AlbumCastersAdmin({
                   Texto puro — escolha um padrinho na lista para mesclar
                 </p>
               )}
-              {buscaKey === l.key && sugestoes.length > 0 ? (
+              {buscaKey === l.key && sugestoes.length > 0 && !disabled ? (
                 <ul className="absolute z-20 mt-1 max-h-40 w-full overflow-y-auto rounded border border-cmm-border bg-cmm-card shadow-lg">
                   {sugestoes.map((s) => (
                     <li key={s.id}>
@@ -228,12 +254,14 @@ export function AlbumCastersAdmin({
               max={10}
               step={0.1}
               value={l.nota}
+              disabled={disabled}
               onChange={(e) => atualizar(l.key, { nota: e.target.value })}
               placeholder="Nota"
-              className="w-full rounded border border-cmm-border bg-cmm-bg px-2 py-1.5 text-sm text-cmm-text"
+              className="w-full rounded border border-cmm-border bg-cmm-bg px-2 py-1.5 text-sm text-cmm-text disabled:opacity-50"
             />
             <button
               type="button"
+              disabled={disabled}
               onClick={() =>
                 setLinhas((prev) =>
                   prev.length <= 1
@@ -241,7 +269,7 @@ export function AlbumCastersAdmin({
                     : prev.filter((x) => x.key !== l.key)
                 )
               }
-              className="rounded border border-cmm-border px-2 py-1 text-xs text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
+              className="rounded border border-cmm-border px-2 py-1 text-xs text-cmm-muted hover:border-cmm-red hover:text-cmm-text disabled:opacity-50"
             >
               Remover
             </button>
@@ -249,23 +277,14 @@ export function AlbumCastersAdmin({
         ))}
       </ul>
 
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => setLinhas((prev) => [...prev, novaLinha()])}
-          className="rounded border border-cmm-border px-2.5 py-1.5 text-xs text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
-        >
-          + Caster
-        </button>
-        <button
-          type="button"
-          disabled={salvando}
-          onClick={() => void salvar()}
-          className="rounded bg-cmm-red px-2.5 py-1.5 text-xs text-white hover:bg-cmm-red-hover disabled:opacity-50"
-        >
-          {salvando ? "Salvando…" : "Salvar casters"}
-        </button>
-      </div>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setLinhas((prev) => [...prev, novaLinha()])}
+        className="rounded border border-cmm-border px-2.5 py-1.5 text-xs text-cmm-muted hover:border-cmm-red hover:text-cmm-text disabled:opacity-50"
+      >
+        + Caster
+      </button>
     </div>
   );
-}
+});

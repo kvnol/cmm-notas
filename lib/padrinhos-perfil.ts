@@ -1,3 +1,4 @@
+import { contarProgramasCaster } from "./casters";
 import { getSupabase } from "./supabase";
 import {
   acharAlbumCatalogo,
@@ -544,6 +545,7 @@ export async function carregarPerfilPublico(
 
   const top_albuns = asTopLista(padrinho.top_albuns);
   const catalogo = top_albuns.length ? await listarAlbunsCatalogo() : [];
+  const qtd_programas_caster = await contarProgramasCaster(padrinho.id);
 
   return {
     id: padrinho.id,
@@ -554,7 +556,8 @@ export async function carregarPerfilPublico(
         : null,
     foto_url: padrinho.foto_url ?? null,
     papel: normalizarPapel(padrinho.papel),
-    eh_caster: Boolean(padrinho.eh_caster),
+    eh_caster: Boolean(padrinho.eh_caster) || qtd_programas_caster > 0,
+    qtd_programas_caster,
     redes: asRedes(padrinho.redes),
     top_bandas: asTopLista(padrinho.top_bandas),
     top_albuns,

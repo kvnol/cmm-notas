@@ -143,6 +143,27 @@ export async function carregarNotasCastersAlbum(
   }
 }
 
+/** Quantos álbuns/episódios o padrinho aparece como caster. */
+export async function contarProgramasCaster(
+  padrinhoId: string
+): Promise<number> {
+  try {
+    const { count, error } = await getSupabase()
+      .from("album_notas_casters")
+      .select("id", { count: "exact", head: true })
+      .eq("padrinho_id", padrinhoId);
+    if (error) {
+      if (!colunaCastersAusente(error) && error.code !== "42501") {
+        console.error("[casters] count", error);
+      }
+      return 0;
+    }
+    return count ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
 /** Marca padrinhos como casters (idempotente). */
 export async function marcarPadrinhosComoCasters(
   ids: string[]

@@ -67,6 +67,8 @@ export type PadrinhoPerfilPublico = {
   foto_url: string | null;
   papel: PapelPadrinho | null;
   eh_caster: boolean;
+  /** Episódios/álbuns em que aparece como caster (notas vinculadas). */
+  qtd_programas_caster: number;
   redes: RedesSociais;
   top_bandas: string[];
   top_albuns: string[];
