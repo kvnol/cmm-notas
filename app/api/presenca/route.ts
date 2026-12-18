@@ -1,23 +1,41 @@
 import { NextResponse } from "next/server";
-import { listarIdsOnline } from "@/lib/presenca";
+import { listarPresencasOnline, PRESENCA_ONLINE_MS } from "@/lib/presenca";
 import { supabaseConfigured } from "@/lib/supabase";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export async function GET() {
   if (!supabaseConfigured()) {
-    return NextResponse.json({ ids: [] as string[] });
+    return NextResponse.json({
+      ids: [] as string[],
+      itens: [] as { id: string; presenca_em: string }[],
+      online_ms: PRESENCA_ONLINE_MS,
+    });
   }
   try {
-    const ids = await listarIdsOnline();
+    const itens = await listarPresencasOnline();
     return NextResponse.json(
-      { ids },
+      {
+        ids: itens.map((i) => i.id),
+        itens,
+        online_ms: PRESENCA_ONLINE_MS,
+      },
       {
         headers: {
-          "Cache-Control": "private, max-age=15",
+          "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
         },
       }
     );
   } catch (e) {
     console.error(e);
-    return NextResponse.json({ ids: [] as string[] }, { status: 500 });
+    return NextResponse.json(
+      {
+        ids: [] as string[],
+        itens: [] as { id: string; presenca_em: string }[],
+        online_ms: PRESENCA_ONLINE_MS,
+      },
+      { status: 500 }
+    );
   }
 }

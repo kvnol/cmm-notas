@@ -1,11 +1,12 @@
+import { cortePresencaIso } from "@/lib/presenca-shared";
 import { getSupabase } from "@/lib/supabase";
 
-/** Sem heartbeat neste intervalo → offline. */
-export const PRESENCA_ONLINE_MS = 3 * 60 * 1000;
+export { PRESENCA_ONLINE_MS, cortePresencaIso } from "@/lib/presenca-shared";
 
-export function cortePresencaIso(agora = Date.now()): string {
-  return new Date(agora - PRESENCA_ONLINE_MS).toISOString();
-}
+export type PresencaItem = {
+  id: string;
+  presenca_em: string;
+};
 
 export async function registrarPresenca(padrinhoId: string): Promise<void> {
   const supabase = getSupabase();
@@ -17,13 +18,23 @@ export async function registrarPresenca(padrinhoId: string): Promise<void> {
   if (error) throw error;
 }
 
-export async function listarIdsOnline(): Promise<string[]> {
+export async function listarPresencasOnline(): Promise<PresencaItem[]> {
   const supabase = getSupabase();
   const { data, error } = await supabase
     .from("padrinhos")
-    .select("id")
+    .select("id, presenca_em")
     .eq("ativo", true)
-    .gte("presenca_em", cortePresencaIso());
+    .gte("presenca_em", cortePresencaIso())
+    .not("presenca_em", "is", null);
   if (error) throw error;
-  return (data ?? []).map((r) => r.id as string);
+  return (data ?? [])
+    .filter((r): r is { id: string; presenca_em: string } =>
+      Boolean(r.id && r.presenca_em)
+    )
+    .map((r) => ({ id: r.id, presenca_em: r.presenca_em }));
+}
+
+export async function listarIdsOnline(): Promise<string[]> {
+  const itens = await listarPresencasOnline();
+  return itens.map((i) => i.id);
 }

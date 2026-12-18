@@ -8,6 +8,12 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.55] — 2026-12-18
+
+### Corrigido
+
+- Presença online: heartbeat só com interação (não fica verde só com a aba aberta); expiração local em 3 min; `/api/presenca` sem cache (SW v4).
+
 ## [1.25.54] — 2026-12-18
 
 ### Alterado

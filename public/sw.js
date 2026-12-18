@@ -1,5 +1,5 @@
 /* Cache online → offline: shell, páginas visitadas, estáticos e GET /api públicos. */
-const VERSION = "v3";
+const VERSION = "v4";
 const SHELL = `cmm-shell-${VERSION}`;
 const PAGES = `cmm-pages-${VERSION}`;
 const API = `cmm-api-${VERSION}`;
@@ -100,6 +100,9 @@ function apiCacheavel(pathname) {
   if (pathname.startsWith("/api/auth")) return false;
   if (pathname.startsWith("/api/admin")) return false;
   if (pathname.startsWith("/api/me")) return false;
+  if (pathname === "/api/presenca" || pathname.startsWith("/api/presenca/")) {
+    return false;
+  }
   // Catálogo/detalhe carregam meu_voto por sessão — nunca cachear.
   if (pathname === "/api/albuns" || pathname.startsWith("/api/albuns/")) {
     return false;
