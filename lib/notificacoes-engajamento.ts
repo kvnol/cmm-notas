@@ -5,6 +5,7 @@ import {
   normalizarNomeMusical,
 } from "@/lib/compatibilidade";
 import {
+  colunaNotificacoesAusente,
   criarNotificacao,
   jaNotificouRecentemente,
   notificarTodosPadrinhos,
@@ -17,6 +18,7 @@ import {
   type AlbumCatalogoRef,
 } from "@/lib/padrinhos-perfil-shared";
 import {
+  baselineRankingDeHref,
   calcularPosicoesRankingAlbum,
   hrefNotificacaoRanking,
 } from "@/lib/ranking-posicao";
@@ -99,6 +101,144 @@ async function avisarSeNovo(opts: {
     href: opts.href,
     recursoId: opts.recursoId,
   });
+}
+
+/**
+ * Ranking: uma notificação por destinatário+recorte, substituível.
+ * Preserva o `rk_de` da 1ª da sequência; se voltar à posição original, remove.
+ */
+export async function substituirNotificacaoRanking(opts: {
+  destinatarioId: string;
+  atorId: string;
+  atorNome: string;
+  albumRotulo: string;
+  recorteRotulo: string;
+  recursoId: string;
+  slug: string;
+  chave: string;
+  antes: number;
+  depois: number;
+}): Promise<void> {
+  if (opts.destinatarioId === opts.atorId) return;
+  try {
+    const supabase = getSupabase();
+    const { data: existentes, error } = await supabase
+      .from("notificacoes")
+      .select("id, href")
+      .eq("destinatario_id", opts.destinatarioId)
+      .eq("tipo", "ranking_movimento")
+      .eq("recurso_id", opts.recursoId)
+      .order("criado_em", { ascending: false });
+
+    if (error) {
+      if (!colunaNotificacoesAusente(error)) console.error(error);
+      return;
+    }
+
+    const de = existentes?.[0]?.href
+      ? baselineRankingDeHref(existentes[0].href, opts.antes)
+      : opts.antes;
+
+    if (de === opts.depois) {
+      if (existentes?.length) {
+        await supabase
+          .from("notificacoes")
+          .delete()
+          .eq("destinatario_id", opts.destinatarioId)
+          .eq("tipo", "ranking_movimento")
+          .eq("recurso_id", opts.recursoId);
+      }
+      return;
+    }
+
+    const texto = textoRanking(
+      opts.albumRotulo,
+      opts.recorteRotulo,
+      de,
+      opts.depois
+    ).slice(0, 280);
+    const href = hrefNotificacaoRanking({
+      slug: opts.slug,
+      chave: opts.chave,
+      antes: de,
+      depois: opts.depois,
+    }).slice(0, 300);
+    const agora = new Date().toISOString();
+    const row = {
+      destinatario_id: opts.destinatarioId,
+      ator_id: opts.atorId,
+      ator_nome: opts.atorNome.slice(0, 80),
+      tipo: "ranking_movimento" as const,
+      texto,
+      href,
+      recurso_id: opts.recursoId.slice(0, 120),
+      lida_em: null,
+      criado_em: agora,
+    };
+
+    if (existentes?.length) {
+      const principal = existentes[0]!;
+      const { error: updErr } = await supabase
+        .from("notificacoes")
+        .update(row)
+        .eq("id", principal.id);
+      if (updErr && !colunaNotificacoesAusente(updErr)) {
+        console.error("[notificacoes] ranking update", updErr);
+      }
+      const extras = existentes.slice(1).map((e) => e.id);
+      if (extras.length) {
+        await supabase.from("notificacoes").delete().in("id", extras);
+      }
+      return;
+    }
+
+    const { error: insErr } = await supabase.from("notificacoes").insert(row);
+    if (insErr) {
+      // Corrida: outra request inseriu — atualiza a que existir
+      if (insErr.code === "23505") {
+        const { data: deNovo } = await supabase
+          .from("notificacoes")
+          .select("id, href")
+          .eq("destinatario_id", opts.destinatarioId)
+          .eq("tipo", "ranking_movimento")
+          .eq("recurso_id", opts.recursoId)
+          .order("criado_em", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (deNovo?.id) {
+          const de2 = baselineRankingDeHref(deNovo.href ?? "", opts.antes);
+          if (de2 === opts.depois) {
+            await supabase.from("notificacoes").delete().eq("id", deNovo.id);
+            return;
+          }
+          await supabase
+            .from("notificacoes")
+            .update({
+              ...row,
+              texto: textoRanking(
+                opts.albumRotulo,
+                opts.recorteRotulo,
+                de2,
+                opts.depois
+              ).slice(0, 280),
+              href: hrefNotificacaoRanking({
+                slug: opts.slug,
+                chave: opts.chave,
+                antes: de2,
+                depois: opts.depois,
+              }).slice(0, 300),
+            })
+            .eq("id", deNovo.id);
+        }
+        return;
+      }
+      if (!colunaNotificacoesAusente(insErr)) {
+        console.error("[notificacoes] ranking insert", insErr);
+      }
+    }
+  } catch (e) {
+    console.error("[notificacoes] ranking substituir", e);
+  }
 }
 
 export async function notificarBatalhaNova(opts: {
@@ -431,21 +571,19 @@ export async function notificarRankingSeMudou(opts: {
         { onConflict: "recorte,album_id" }
       );
       if (antes == null || antes === r.posicao) continue;
+      const recursoId = `${opts.albumId}:${r.chave}`;
       for (const v of votantes ?? []) {
-        await avisarSeNovo({
+        await substituirNotificacaoRanking({
           destinatarioId: v.padrinho_id,
           atorId: opts.autorId,
           atorNome: "Padrinhos CMM",
-          tipo: "ranking_movimento",
-          texto: textoRanking(opts.rotulo, r.rotulo, antes, r.posicao),
-          href: hrefNotificacaoRanking({
-            slug: opts.slug,
-            chave: r.chave,
-            antes,
-            depois: r.posicao,
-          }),
-          recursoId: `${opts.albumId}:${r.chave}`,
-          horas: 24,
+          albumRotulo: opts.rotulo,
+          recorteRotulo: r.rotulo,
+          recursoId,
+          slug: opts.slug,
+          chave: r.chave,
+          antes,
+          depois: r.posicao,
         });
       }
     }

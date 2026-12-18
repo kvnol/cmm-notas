@@ -247,6 +247,10 @@ create table if not exists public.notificacoes (
 create index if not exists notificacoes_destinatario_idx
   on public.notificacoes (destinatario_id, criado_em desc);
 
+create unique index if not exists notificacoes_ranking_movimento_uniq
+  on public.notificacoes (destinatario_id, recurso_id)
+  where tipo = 'ranking_movimento';
+
 create table if not exists public.ranking_posicoes (
   recorte text not null,
   album_id uuid not null references public.albuns (id) on delete cascade,

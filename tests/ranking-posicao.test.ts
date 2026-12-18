@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  baselineRankingDeHref,
   formatarLegendaPosicoes,
   hrefNotificacaoRanking,
   ordenarAlbunsPorMediaDesc,
@@ -55,5 +56,16 @@ describe("ranking-posicao", () => {
     ).toBe(
       "/album/slayer-reign-in-blood?rk=ano%3A1986&rk_de=4&rk_para=2"
     );
+  });
+
+  it("preserva rk_de do href em substituições", () => {
+    const href = hrefNotificacaoRanking({
+      slug: "x",
+      chave: "geral",
+      antes: 8,
+      depois: 5,
+    });
+    expect(baselineRankingDeHref(href, 5)).toBe(8);
+    expect(baselineRankingDeHref("/album/x", 3)).toBe(3);
   });
 });

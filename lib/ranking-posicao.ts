@@ -155,3 +155,21 @@ export function hrefNotificacaoRanking(opts: {
   });
   return `/album/${encodeURIComponent(opts.slug)}?${q.toString()}`;
 }
+
+/**
+ * Posição de origem guardada no href (`rk_de`).
+ * Em substituições sucessivas, preserva o baseline da 1ª notificação da sequência.
+ */
+export function baselineRankingDeHref(
+  href: string,
+  fallback: number
+): number {
+  try {
+    const u = new URL(href, "https://local.invalid");
+    const de = Number(u.searchParams.get("rk_de"));
+    if (Number.isFinite(de) && de > 0) return de;
+  } catch {
+    /* */
+  }
+  return fallback;
+}
