@@ -31,6 +31,8 @@ export function AlbumCastersNotas({ notaPodcast, notas }: Props) {
       value={notaPodcast}
       votos={temCasters ? notas.length : undefined}
       unidade="nota"
+      size="lg"
+      detalhe={temCasters}
     />
   );
 
@@ -43,9 +45,10 @@ export function AlbumCastersNotas({ notaPodcast, notas }: Props) {
       <button
         type="button"
         onClick={() => setAberto(true)}
-        className="min-w-0 flex-1 rounded text-left transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cmm-red"
+        className="group min-w-0 flex-1 rounded text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cmm-red"
         aria-haspopup="dialog"
         aria-expanded={aberto}
+        aria-label="Podcast — ver notas dos casters"
       >
         {badge}
       </button>

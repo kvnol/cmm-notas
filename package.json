@@ -1,6 +1,6 @@
 {
   "name": "cmm-notas",
-  "version": "1.25.56",
+  "version": "1.25.58",
   "private": true,
   "scripts": {
     "dev": "next dev",

@@ -133,6 +133,40 @@ export function formatarPosicaoRankingItem(
   return `${i.posicao}º ${em}`;
 }
 
+/** Máx. de ticks visíveis num salto grande (ex.: 80→3). */
+const RANKING_ANIM_MAX_TICKS = 22;
+
+/**
+ * Sequência de posições de `de` até `para` (destino incluso).
+ * Saltos curtos passam por cada número; saltos longos amostram de forma uniforme.
+ */
+export function passosAnimacaoRanking(de: number, para: number): number[] {
+  if (!Number.isFinite(de) || !Number.isFinite(para) || de === para) {
+    return [para];
+  }
+  const delta = para - de;
+  const abs = Math.abs(delta);
+  const dir = delta > 0 ? 1 : -1;
+
+  if (abs <= RANKING_ANIM_MAX_TICKS) {
+    const out: number[] = [];
+    for (let i = 1; i <= abs; i++) out.push(de + dir * i);
+    return out;
+  }
+
+  const out: number[] = [];
+  let prev = de;
+  for (let i = 1; i <= RANKING_ANIM_MAX_TICKS; i++) {
+    const n = Math.round(de + (delta * i) / RANKING_ANIM_MAX_TICKS);
+    if (n !== prev) {
+      out.push(n);
+      prev = n;
+    }
+  }
+  if (out[out.length - 1] !== para) out.push(para);
+  return out;
+}
+
 /** Legenda compacta: "12º no geral · 3º em 1986". */
 export function formatarLegendaPosicoes(
   itens: PosicaoRankingItem[]

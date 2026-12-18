@@ -59,11 +59,18 @@ export function AlbumPadrinhosVotosModal({
           setAba("votos");
           setAberto(true);
         }}
-        className="min-w-0 flex-1 rounded text-left transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cmm-red"
+        className="group min-w-0 flex-1 rounded text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cmm-red"
         aria-haspopup="dialog"
         aria-expanded={aberto}
+        aria-label="Padrinhos — ver votos"
       >
-        <ScoreBadge label="Padrinhos" value={media} votos={qtdVotos} />
+        <ScoreBadge
+          label="Padrinhos"
+          value={media}
+          votos={qtdVotos}
+          size="lg"
+          detalhe
+        />
       </button>
 
       {aberto ? (

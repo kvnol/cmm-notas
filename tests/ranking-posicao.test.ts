@@ -5,6 +5,7 @@ import {
   hrefNotificacaoRanking,
   hrefPaginaRanking,
   ordenarAlbunsPorMediaDesc,
+  passosAnimacaoRanking,
   posicaoNoRecorteLocal,
   type PosicaoRankingItem,
 } from "@/lib/ranking-posicao";
@@ -68,6 +69,18 @@ describe("ranking-posicao", () => {
     });
     expect(baselineRankingDeHref(href, 5)).toBe(8);
     expect(baselineRankingDeHref("/album/x", 3)).toBe(3);
+  });
+
+  it("anima ranking passando pelos números intermediários", () => {
+    expect(passosAnimacaoRanking(15, 2)).toEqual([
+      14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2,
+    ]);
+    expect(passosAnimacaoRanking(2, 5)).toEqual([3, 4, 5]);
+    expect(passosAnimacaoRanking(4, 4)).toEqual([4]);
+    const longo = passosAnimacaoRanking(80, 3);
+    expect(longo[0]).toBeLessThan(80);
+    expect(longo[longo.length - 1]).toBe(3);
+    expect(longo.length).toBeLessThanOrEqual(23);
   });
 
   it("monta deep-link da legenda para a página de ranking", () => {
