@@ -208,6 +208,7 @@ export default async function PadrinhoPerfilPage({ params }: PageProps) {
             size={112}
             papel={perfil.papel}
             ehCaster={perfil.eh_caster}
+            padrinhoId={perfil.id}
           />
           <div className="min-w-0 flex-1">
             <h1 className="font-display text-4xl tracking-wide sm:text-5xl">

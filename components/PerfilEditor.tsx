@@ -272,6 +272,7 @@ export function PerfilEditor({ inicial }: Props) {
           src={foto}
           size={96}
           papel={inicial.papel}
+          padrinhoId={inicial.id}
         />
         <div className="space-y-2">
           <label className="block text-xs text-cmm-muted">

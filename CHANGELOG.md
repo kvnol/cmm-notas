@@ -8,6 +8,18 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.54] — 2026-12-18
+
+### Alterado
+
+- Página do álbum: nota do podcast clicável como a dos padrinhos (ex.: `8 notas`); modal dos casters sem o link “ver notas dos casters”.
+
+## [1.25.53] — 2026-12-18
+
+### Adicionado
+
+- Indicador **online**: borda verde no avatar dos padrinhos com sessão ativa no site (heartbeat + `presenca_em`). Migration `migrate-padrinhos-presenca.sql`.
+
 ## [1.25.52] — 2026-12-18
 
 ### Alterado

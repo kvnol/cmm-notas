@@ -1,7 +1,10 @@
+"use client";
+
 import {
   iniciaisNome,
   type PapelPadrinho,
 } from "@/lib/padrinhos-perfil-shared";
+import { useIsOnline } from "@/components/PresenceProvider";
 
 type Props = {
   nome: string;
@@ -12,6 +15,10 @@ type Props = {
   papel?: PapelPadrinho | null;
   /** Ícone de microfone (canto superior direito). */
   ehCaster?: boolean;
+  /** Id do padrinho — borda verde se estiver online no site. */
+  padrinhoId?: string | null;
+  /** Força indicador online (sobrescreve presença). */
+  online?: boolean;
 };
 
 function MicIcon({ size }: { size: number }) {
@@ -44,7 +51,11 @@ export function PadrinhoAvatar({
   className = "",
   papel = null,
   ehCaster = false,
+  padrinhoId = null,
+  online: onlineProp,
 }: Props) {
+  const onlineCtx = useIsOnline(padrinhoId);
+  const online = onlineProp ?? onlineCtx;
   const dim = { width: size, height: size };
   const foto = src ? (
     // data URL ou URL externa — img nativo evita restrição de host
@@ -70,7 +81,14 @@ export function PadrinhoAvatar({
   );
 
   const comBadge = (
-    <span className="relative inline-flex shrink-0" style={dim}>
+    <span
+      className={`relative inline-flex shrink-0 rounded-full ${
+        online ? "ring-2 ring-emerald-400 ring-offset-2 ring-offset-cmm-bg" : ""
+      }`}
+      style={dim}
+      title={online ? "Online" : undefined}
+      aria-label={online ? `${nome} (online)` : undefined}
+    >
       {foto}
       {ehCaster ? (
         <span

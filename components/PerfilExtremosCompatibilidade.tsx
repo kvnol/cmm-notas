@@ -31,6 +31,7 @@ function Lista({
                   nome={item.nome}
                   src={item.foto_url}
                   size={36}
+                  padrinhoId={item.id}
                 />
                 <span className="min-w-0 flex-1 truncate text-sm">
                   {item.nome}

@@ -54,6 +54,7 @@ export function PadrinhosListaClient({ padrinhos }: Props) {
                   size={72}
                   papel={p.papel}
                   ehCaster={Boolean(p.eh_caster)}
+                  padrinhoId={p.id}
                 />
                 <span className="line-clamp-2 text-sm text-cmm-text">
                   {p.nome}

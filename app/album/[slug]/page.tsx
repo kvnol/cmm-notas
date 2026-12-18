@@ -8,7 +8,6 @@ import { DeezerEmbed } from "@/components/DeezerEmbed";
 import { DocumentTitle } from "@/components/DocumentTitle";
 import { Header } from "@/components/Header";
 import { PodcastPlayer } from "@/components/PodcastPlayer";
-import { ScoreBadge } from "@/components/ScoreBadge";
 import { OnboardingAlbumClient } from "@/components/OnboardingAlbumClient";
 import { AlbumCastersNotas } from "@/components/AlbumCastersNotas";
 import { AlbumPadrinhosVotosModal } from "@/components/AlbumPadrinhosVotosModal";
@@ -238,13 +237,10 @@ export default async function AlbumPage({ params, searchParams }: PageProps) {
             </div>
 
             <div className="flex max-w-md gap-3">
-              <div className="flex min-w-0 flex-1 flex-col">
-                <ScoreBadge
-                  label="Podcast"
-                  value={Number(album.nota_podcast)}
-                />
-                <AlbumCastersNotas notas={album.notas_casters} />
-              </div>
+              <AlbumCastersNotas
+                notaPodcast={Number(album.nota_podcast)}
+                notas={album.notas_casters}
+              />
               <AlbumPadrinhosVotosModal
                 media={
                   album.media_padrinhos != null

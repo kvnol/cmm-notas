@@ -6,6 +6,7 @@ import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { InstalarAppProvider } from "@/components/InstalarApp";
 import { ModoRandom } from "@/components/ModoRandom";
 import { OfflineSync } from "@/components/OfflineSync";
+import { PresenceProvider } from "@/components/PresenceProvider";
 import { Rodape } from "@/components/Rodape";
 import { PodcastPlayerProvider } from "@/components/PodcastPlayerProvider";
 import { ToastProvider } from "@/components/Toast";
@@ -60,15 +61,17 @@ export default function RootLayout({
         <GoogleAnalytics />
         <ToastProvider>
           <AuthProvider>
-            <InstalarAppProvider>
-              <PodcastPlayerProvider>
-                <OfflineSync />
-                <AvisoSeguranca />
-                <div className="flex min-h-0 flex-1 flex-col">{children}</div>
-                <Rodape />
-                <ModoRandom />
-              </PodcastPlayerProvider>
-            </InstalarAppProvider>
+            <PresenceProvider>
+              <InstalarAppProvider>
+                <PodcastPlayerProvider>
+                  <OfflineSync />
+                  <AvisoSeguranca />
+                  <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+                  <Rodape />
+                  <ModoRandom />
+                </PodcastPlayerProvider>
+              </InstalarAppProvider>
+            </PresenceProvider>
           </AuthProvider>
         </ToastProvider>
       </body>

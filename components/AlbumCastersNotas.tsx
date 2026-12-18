@@ -3,15 +3,18 @@
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { PadrinhoAvatar } from "@/components/PadrinhoAvatar";
+import { ScoreBadge } from "@/components/ScoreBadge";
 import type { NotaCasterPublica } from "@/lib/types";
 
 type Props = {
+  notaPodcast: number;
   notas: NotaCasterPublica[];
 };
 
-export function AlbumCastersNotas({ notas }: Props) {
+export function AlbumCastersNotas({ notaPodcast, notas }: Props) {
   const [aberto, setAberto] = useState(false);
   const tituloId = useId();
+  const temCasters = notas.length > 0;
 
   useEffect(() => {
     if (!aberto) return;
@@ -22,16 +25,29 @@ export function AlbumCastersNotas({ notas }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [aberto]);
 
-  if (!notas.length) return null;
+  const badge = (
+    <ScoreBadge
+      label="Podcast"
+      value={notaPodcast}
+      votos={temCasters ? notas.length : undefined}
+      unidade="nota"
+    />
+  );
+
+  if (!temCasters) {
+    return <div className="min-w-0 flex-1">{badge}</div>;
+  }
 
   return (
     <>
       <button
         type="button"
         onClick={() => setAberto(true)}
-        className="mt-1 self-start text-left text-[11px] text-cmm-red underline-offset-2 transition hover:underline"
+        className="min-w-0 flex-1 rounded text-left transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cmm-red"
+        aria-haspopup="dialog"
+        aria-expanded={aberto}
       >
-        ver notas dos casters
+        {badge}
       </button>
 
       {aberto ? (
@@ -72,6 +88,7 @@ export function AlbumCastersNotas({ notas }: Props) {
                       src={n.foto_url}
                       size={48}
                       ehCaster
+                      padrinhoId={n.padrinho_id}
                     />
                     <span className="min-w-0 flex-1 truncate text-sm text-cmm-text">
                       {n.nome}

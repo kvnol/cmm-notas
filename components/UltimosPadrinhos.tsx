@@ -66,6 +66,7 @@ export function UltimosPadrinhos({ itens }: Props) {
                 size={56}
                 papel={p.papel}
                 ehCaster={Boolean(p.eh_caster)}
+                padrinhoId={p.id}
               />
               <span className="line-clamp-2 w-full text-xs text-cmm-text">
                 {p.nome}

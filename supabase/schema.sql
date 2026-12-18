@@ -48,6 +48,8 @@ create table if not exists public.padrinhos (
   ativo boolean not null default true,
   criado_em timestamptz not null default now(),
   ultimo_acesso_em timestamptz,
+  -- Heartbeat enquanto navega logado (indicador online)
+  presenca_em timestamptz,
   foto_url text,
   redes jsonb not null default '{}'::jsonb,
   top_bandas text[] not null default '{}',
@@ -67,6 +69,10 @@ create table if not exists public.padrinhos (
 create index if not exists padrinhos_eh_caster_idx
   on public.padrinhos (eh_caster)
   where eh_caster = true;
+
+create index if not exists padrinhos_presenca_em_idx
+  on public.padrinhos (presenca_em desc)
+  where presenca_em is not null;
 
 create unique index if not exists padrinhos_nickname_unique
   on public.padrinhos (lower(nickname))
