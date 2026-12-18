@@ -8,7 +8,6 @@ import { mutacaoPadrinho, pedirBackgroundSync } from "@/lib/offline-fila";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import type { NotaTopAutor, NotaTopResumo, TipoTop } from "@/lib/top-notas";
 import { useAuthModal } from "./AuthProvider";
-import { NotaCaveirinha } from "./NotaCaveirinha";
 import { PadrinhoAvatar } from "./PadrinhoAvatar";
 import { useToast } from "./Toast";
 
@@ -45,7 +44,7 @@ export function NotaTopControl({
   const tituloId = useId();
   const campoId = useId();
   const fecharRef = useRef<HTMLButtonElement>(null);
-  const temMedia = resumo.media != null;
+  const mediaTexto = resumo.media != null ? resumo.media.toFixed(1) : "—";
 
   async function carregarLista() {
     setCarregando(true);
@@ -150,7 +149,6 @@ export function NotaTopControl({
       : "Alterar nota"
     : "Notas deste top";
 
-  const mediaTexto = temMedia ? resumo.media!.toFixed(1) : "—";
   const ariaResumo =
     resumo.minha != null
       ? `${labelAcao}. Média ${mediaTexto}. Sua nota ${resumo.minha.toFixed(1)}.`
@@ -171,18 +169,11 @@ export function NotaTopControl({
           <span className="text-xs text-cmm-muted group-hover:text-cmm-red">
             {labelAcao}
           </span>
-          <span className="font-display text-xl text-cmm-red">
-            {temMedia ? (
-              <NotaCaveirinha value={resumo.media!} />
-            ) : (
-              "—"
-            )}
-          </span>
+          <span className="font-display text-xl text-cmm-red">{mediaTexto}</span>
         </span>
         {resumo.minha != null ? (
           <span className="block bg-cmm-red p-3 text-xs text-white">
-            Sua nota:{" "}
-            <NotaCaveirinha value={resumo.minha} className="text-inherit" />
+            Sua nota: {resumo.minha.toFixed(1)}
           </span>
         ) : null}
       </button>
@@ -212,11 +203,7 @@ export function NotaTopControl({
                 <p className="mt-1 text-sm text-cmm-muted">
                   Média{" "}
                   <span className="font-display text-lg text-cmm-red">
-                    {temMedia ? (
-                      <NotaCaveirinha value={resumo.media!} />
-                    ) : (
-                      "—"
-                    )}
+                    {mediaTexto}
                   </span>
                 </p>
               </div>
@@ -258,10 +245,9 @@ export function NotaTopControl({
                         <span className="min-w-0 flex-1 truncate text-sm">
                           {autor.nome}
                         </span>
-                        <NotaCaveirinha
-                          value={autor.nota}
-                          className="font-display text-lg text-cmm-red"
-                        />
+                        <span className="font-display text-lg text-cmm-red">
+                          {autor.nota.toFixed(1)}
+                        </span>
                       </Link>
                     </li>
                   ))}
@@ -273,7 +259,7 @@ export function NotaTopControl({
               <div className="mt-4 border-t border-cmm-border pt-4">
                 <label htmlFor={campoId} className="text-xs text-cmm-muted">
                   Sua nota:{" "}
-                  <NotaCaveirinha value={nota} className="text-cmm-text" />
+                  <span className="text-cmm-text">{nota.toFixed(1)}</span>
                 </label>
                 <input
                   id={campoId}
@@ -284,7 +270,7 @@ export function NotaTopControl({
                   value={nota}
                   onChange={(e) => setNota(Number(e.target.value))}
                   className="mt-1 w-full accent-cmm-red"
-                  aria-label="Nota de 0 a 10 caveirinhas para este top"
+                  aria-label="Nota de 0 a 10 para este top"
                 />
                 <div className="mt-2 flex flex-wrap gap-2">
                   <button

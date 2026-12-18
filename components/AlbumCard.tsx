@@ -4,7 +4,6 @@ import { CATALOG_SCROLL_KEY } from "@/lib/catalog-url";
 import type { AlbumStats } from "@/lib/types";
 import { notaPessoalValida } from "@/lib/votos";
 import { AlbumCover } from "./AlbumCover";
-import { NotaCaveirinha } from "./NotaCaveirinha";
 import { ScoreBadge } from "./ScoreBadge";
 
 type Props = {
@@ -93,9 +92,8 @@ export function AlbumCard({ album, catalogQs }: Props) {
           />
         </div>
         {minhaNota != null && (
-          <p className="bg-cmm-red p-3 text-xs">
-            Sua nota:{" "}
-            <NotaCaveirinha value={minhaNota} className="text-inherit" />
+          <p className="text-xs bg-cmm-red p-3">
+            Sua nota: {minhaNota.toFixed(1)}
           </p>
         )}
       </div>

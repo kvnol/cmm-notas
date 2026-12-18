@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import type { VotoPublico } from "@/lib/types";
-import { NotaCaveirinha } from "./NotaCaveirinha";
 
 type Props = {
   votos: VotoPublico[];
@@ -79,10 +78,9 @@ export function AlbumVotosLista({ votos, highlightPadrinhoId }: Props) {
                 {v.padrinho_nome}
               </span>
             )}
-            <NotaCaveirinha
-              value={v.nota}
-              className="font-display text-lg text-cmm-red"
-            />
+            <span className="font-display text-lg text-cmm-red">
+              {v.nota.toFixed(1)}
+            </span>
           </li>
         );
       })}

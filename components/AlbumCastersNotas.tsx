@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
-import { NotaCaveirinha } from "@/components/NotaCaveirinha";
 import { PadrinhoAvatar } from "@/components/PadrinhoAvatar";
 import { ScoreBadge } from "@/components/ScoreBadge";
 import type { NotaCasterPublica } from "@/lib/types";
@@ -97,10 +96,9 @@ export function AlbumCastersNotas({ notaPodcast, notas }: Props) {
                     <span className="min-w-0 flex-1 truncate text-sm text-cmm-text">
                       {n.nome}
                     </span>
-                    <NotaCaveirinha
-                      value={n.nota}
-                      className="shrink-0 font-display text-lg text-cmm-red"
-                    />
+                    <span className="shrink-0 font-display text-lg text-cmm-red">
+                      {n.nota.toFixed(1)}
+                    </span>
                   </>
                 );
 
