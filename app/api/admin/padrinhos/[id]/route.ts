@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { invalidarRanking } from "@/lib/ranking-cache";
 import { logAcao, resolverAtor } from "@/lib/acao-log";
 import {
   adminGestaoAutorizado,
@@ -141,6 +142,7 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
       },
     });
 
+    invalidarRanking();
     return NextResponse.json({ ok: true, padrinho: data });
   } catch (e) {
     console.error(e);
@@ -251,6 +253,7 @@ export async function DELETE(req: Request, props: { params: Promise<{ id: string
       },
     });
 
+    invalidarRanking();
     return NextResponse.json({ ok: true });
   } catch (e) {
     console.error(e);

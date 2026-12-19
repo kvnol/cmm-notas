@@ -4,6 +4,7 @@
  */
 
 import { trackOfflineQueued } from "@/lib/analytics";
+import { limparRankingCache, urlAlteraRanking } from "@/lib/ranking-cliente";
 
 const DB_NAME = "cmm-offline";
 const DB_VERSION = 2;
@@ -256,6 +257,7 @@ export async function mutacaoPadrinho(
       dedupeKey: init.dedupeKey,
       padrinhoId: dono,
     });
+    if (urlAlteraRanking(url)) await limparRankingCache();
     return {
       ok: true,
       offline: true,
@@ -284,6 +286,7 @@ export async function mutacaoPadrinho(
         erro: typeof data.erro === "string" ? data.erro : "Erro ao salvar.",
       };
     }
+    if (urlAlteraRanking(url)) await limparRankingCache();
     return { ok: true, offline: false, status: res.status, data };
   } catch (err) {
     if (!redeIndisponivel(err)) {
@@ -304,6 +307,7 @@ export async function mutacaoPadrinho(
       dedupeKey: init.dedupeKey,
       padrinhoId: dono,
     });
+    if (urlAlteraRanking(url)) await limparRankingCache();
     return {
       ok: true,
       offline: true,
@@ -360,6 +364,7 @@ export async function sincronizarFila(): Promise<SyncResultado> {
         if (res.ok) {
           await removerDaFila(item.id);
           resultado.publicados += 1;
+          if (urlAlteraRanking(item.url)) await limparRankingCache();
           continue;
         }
         // 4xx (exceto 429): descarta — não adianta insistir

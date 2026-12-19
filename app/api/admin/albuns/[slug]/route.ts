@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { invalidarRanking } from "@/lib/ranking-cache";
 import { NextResponse } from "next/server";
 import { logAcao, resolverAtor } from "@/lib/acao-log";
 import { adminConteudoAutorizado } from "@/lib/admin-auth";
@@ -17,7 +18,7 @@ const CAMPOS =
 
 function revalidarAlbum(slugAnterior: string, slugNovo: string) {
   revalidatePath("/");
-  revalidatePath("/ranking");
+  invalidarRanking();
   revalidatePath("/admin");
   revalidatePath(`/album/${slugAnterior}`);
   if (slugNovo !== slugAnterior) revalidatePath(`/album/${slugNovo}`);

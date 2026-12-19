@@ -8,6 +8,13 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.82] — 2026-12-19
+
+### Adicionado
+
+- Cache do ranking no servidor, invalidado quando alguém vota, o admin altera álbum/caster/padrinho ou a conta é desativada.
+- Cache local do ranking e dos filtros (ano, gênero, fonte) para reabrir a página sem recarregar tudo do zero.
+
 ## [1.25.81] — 2026-12-19
 
 ### Alterado

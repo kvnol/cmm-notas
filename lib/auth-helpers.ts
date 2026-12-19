@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { logAcao } from "@/lib/acao-log";
 import { criarToken, setSessionCookie } from "@/lib/auth";
 import { reativarContaSeExclusaoPendente } from "@/lib/excluir-conta";
+import { invalidarRanking } from "@/lib/ranking-cache";
 import { getSupabase } from "@/lib/supabase";
 
 export async function criarSessaoResposta(
@@ -10,6 +11,7 @@ export async function criarSessaoResposta(
   extra: Record<string, unknown> = {}
 ) {
   const { reativada } = await reativarContaSeExclusaoPendente(padrinho.id);
+  if (reativada) invalidarRanking();
 
   const jti = randomUUID();
   const token = await criarToken({

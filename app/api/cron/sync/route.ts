@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { invalidarRanking } from "@/lib/ranking-cache";
 import { NextResponse } from "next/server";
 import { verificarCron } from "@/lib/auth";
 import { sincronizarPlanilha } from "@/lib/sync";
@@ -21,6 +22,7 @@ export async function GET(req: Request) {
     });
 
     revalidatePath("/");
+    invalidarRanking();
 
     return NextResponse.json({ ok: true, resultado });
   } catch (e) {

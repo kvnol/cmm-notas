@@ -326,6 +326,7 @@ Quem for admin ou editor mostra a tag do papel no perfil público, ao lado do no
 - O tema do site segue o do aparelho no primeiro acesso; na Conta dá para escolher claro, escuro ou seguir o aparelho.
 - Compatibilidade entre padrinhos: algoritmo inspirado no Tasteometer.
 - 1 voto por padrinho por álbum (upsert; pode atualizar/remover).
+- O ranking fica em cache no servidor e no navegador; o cache some quando entra uma nota nova. Filtros de ano, gênero e fonte ficam salvos no aparelho.
 - Capas: Deezer → iTunes → manual no admin. Aliases em `lib/aliases.ts`.
 - A sincronização da planilha só adiciona álbuns novos. Dados já existentes, inclusive edições feitas no admin, permanecem como estão.
 - Comentários na página do álbum: threads, **negrito** / *itálico* / links, like/dislike, ordenação. Edição só na **mesma sessão** que criou o comentário (após logout, não edita mais).

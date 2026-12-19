@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { invalidarRanking } from "@/lib/ranking-cache";
 import { NextResponse } from "next/server";
 import {
   adminConteudoAutorizado,
@@ -297,7 +298,7 @@ export async function POST(req: Request) {
     }
 
     revalidatePath("/");
-    revalidatePath("/ranking");
+    invalidarRanking();
     revalidatePath("/admin");
     if (data?.slug) revalidatePath(`/album/${data.slug}`);
 

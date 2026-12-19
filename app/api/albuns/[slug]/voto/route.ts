@@ -1,4 +1,5 @@
 import { revalidatePath, revalidateTag } from "next/cache";
+import { invalidarRanking } from "@/lib/ranking-cache";
 import { NextResponse } from "next/server";
 import { logAcao } from "@/lib/acao-log";
 import { getSession } from "@/lib/auth";
@@ -120,6 +121,7 @@ export async function PUT(req: Request, props: { params: Promise<{ slug: string 
     revalidatePath("/");
     revalidatePath(`/album/${params.slug}`);
     revalidateTag("albuns");
+    invalidarRanking();
 
     logAcao({
       categoria: "voto",
@@ -234,6 +236,7 @@ export async function DELETE(_req: Request, props: { params: Promise<{ slug: str
     revalidatePath("/");
     revalidatePath(`/album/${params.slug}`);
     revalidateTag("albuns");
+    invalidarRanking();
 
     logAcao({
       categoria: "voto",

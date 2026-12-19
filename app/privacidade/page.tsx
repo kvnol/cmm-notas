@@ -77,9 +77,9 @@ export default function PrivacidadePage() {
           </li>
           <li>
             No navegador: preferências locais (tema claro ou escuro, aviso de
-            tema, aviso de instalar o app, aviso de segurança) e, se estiver
-            offline, uma fila das suas ações para publicar quando a rede
-            voltar
+            tema, aviso de instalar o app, aviso de segurança, filtros do
+            ranking) e, se estiver offline, uma fila das suas ações para
+            publicar quando a rede voltar
           </li>
           <li>
             Cache do app (páginas, capas e listas que você abriu) para uso

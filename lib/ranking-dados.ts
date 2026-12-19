@@ -1,0 +1,186 @@
+import {
+  montarRankingPadrinhos,
+  type AlbumRanking,
+  type RankingPadrinhos,
+  type VotoPadrinho,
+} from "@/lib/ranking";
+import { getSupabase } from "@/lib/supabase";
+
+export type RankingApiPayload = {
+  albuns: AlbumRanking[];
+  padrinhos: RankingPadrinhos;
+  gerado_em: string;
+};
+
+const SELECT_COM_GENEROS =
+  "id, slug, banda, album, episodio, capa_url, nota_podcast, media_padrinhos, qtd_votos, ano, genero, generos";
+const SELECT_SEM_GENEROS =
+  "id, slug, banda, album, episodio, capa_url, nota_podcast, media_padrinhos, qtd_votos, ano, genero";
+const SELECT_ALBUNS_COM_GENEROS =
+  "id, slug, banda, album, episodio, capa_url, nota_podcast, ano, genero, generos";
+const SELECT_ALBUNS_SEM_GENEROS =
+  "id, slug, banda, album, episodio, capa_url, nota_podcast, ano, genero";
+
+function normalizarGeneros(a: {
+  generos?: string[] | null;
+  genero?: string | null;
+}): string[] {
+  if (Array.isArray(a.generos) && a.generos.length) {
+    return a.generos.filter((g) => typeof g === "string" && g.trim());
+  }
+  if (a.genero?.trim()) return [a.genero.trim()];
+  return [];
+}
+
+function normalizarAlbumRanking(a: {
+  id: string;
+  slug: string;
+  banda: string;
+  album: string;
+  episodio: number | null;
+  capa_url: string | null;
+  nota_podcast: number | string;
+  media_padrinhos?: number | string | null;
+  qtd_votos?: number | string | null;
+  ano?: number | null;
+  genero?: string | null;
+  generos?: string[] | null;
+}): AlbumRanking {
+  const generos = normalizarGeneros(a);
+  return {
+    id: a.id,
+    slug: a.slug,
+    banda: a.banda,
+    album: a.album,
+    episodio: a.episodio,
+    capa_url: a.capa_url,
+    nota_podcast: Number(a.nota_podcast),
+    media_padrinhos:
+      a.media_padrinhos == null ? null : Number(a.media_padrinhos),
+    qtd_votos: Number(a.qtd_votos) || 0,
+    ano: a.ano ?? null,
+    genero: generos[0] ?? a.genero ?? null,
+    generos,
+  };
+}
+
+function colunaAusente(err: { message?: string } | null): boolean {
+  const msg = err?.message ?? "";
+  return /column .* does not exist/i.test(msg) || /generos/i.test(msg);
+}
+
+async function enriquecerComVotos(
+  albuns: AlbumRanking[]
+): Promise<AlbumRanking[]> {
+  const supabase = getSupabase();
+  const { data: votos } = await supabase.from("votos").select("album_id, nota");
+  const byAlbum = new Map<string, number[]>();
+  for (const v of votos ?? []) {
+    const arr = byAlbum.get(v.album_id) ?? [];
+    arr.push(Number(v.nota));
+    byAlbum.set(v.album_id, arr);
+  }
+  for (const a of albuns) {
+    const notas = byAlbum.get(a.id) ?? [];
+    a.qtd_votos = notas.length;
+    a.media_padrinhos = notas.length
+      ? Math.round((notas.reduce((s, n) => s + n, 0) / notas.length) * 10) / 10
+      : null;
+  }
+  return albuns;
+}
+
+async function carregarAlbuns(): Promise<AlbumRanking[]> {
+  const supabase = getSupabase();
+
+  {
+    const { data, error } = await supabase
+      .from("albuns_com_stats")
+      .select(SELECT_COM_GENEROS)
+      .eq("ativo", true);
+    if (!error) return (data ?? []).map((a) => normalizarAlbumRanking(a));
+    if (!colunaAusente(error)) {
+      console.error(error);
+    }
+  }
+
+  {
+    const { data, error } = await supabase
+      .from("albuns_com_stats")
+      .select(SELECT_SEM_GENEROS)
+      .eq("ativo", true);
+    if (!error) return (data ?? []).map((a) => normalizarAlbumRanking(a));
+    console.error(error);
+  }
+
+  {
+    const comGeneros = await supabase
+      .from("albuns")
+      .select(SELECT_ALBUNS_COM_GENEROS)
+      .eq("ativo", true);
+    const semGeneros = comGeneros.error
+      ? await supabase
+          .from("albuns")
+          .select(SELECT_ALBUNS_SEM_GENEROS)
+          .eq("ativo", true)
+      : null;
+    const res = comGeneros.error ? semGeneros : comGeneros;
+    if (res && !res.error) {
+      const base = (res.data ?? []).map((row) =>
+        normalizarAlbumRanking({
+          ...(row as unknown as Parameters<typeof normalizarAlbumRanking>[0]),
+          media_padrinhos: null,
+          qtd_votos: 0,
+        })
+      );
+      return enriquecerComVotos(base);
+    }
+    if (comGeneros.error && !colunaAusente(comGeneros.error)) {
+      console.error(comGeneros.error);
+    }
+    if (semGeneros?.error) console.error(semGeneros.error);
+  }
+
+  throw new Error("Não foi possível carregar álbuns para o ranking.");
+}
+
+async function carregarVotosPadrinhos(): Promise<VotoPadrinho[]> {
+  const supabase = getSupabase();
+  const { data, error } = await supabase
+    .from("votos")
+    .select("nota, padrinho_id, padrinhos!inner(id, nome, ativo)")
+    .eq("padrinhos.ativo", true);
+
+  if (error) {
+    console.error(error);
+    return [];
+  }
+
+  return (data ?? []).flatMap((v) => {
+    const p = v.padrinhos as unknown as
+      | { id: string; nome: string; ativo: boolean }
+      | { id: string; nome: string; ativo: boolean }[]
+      | null;
+    const padrinho = Array.isArray(p) ? p[0] : p;
+    if (!padrinho?.id || !padrinho.nome) return [];
+    return [
+      {
+        padrinho_id: padrinho.id,
+        nome: padrinho.nome,
+        nota: Number(v.nota),
+      },
+    ];
+  });
+}
+
+export async function montarPayloadRanking(): Promise<RankingApiPayload> {
+  const [albuns, votos] = await Promise.all([
+    carregarAlbuns(),
+    carregarVotosPadrinhos(),
+  ]);
+  return {
+    albuns,
+    padrinhos: montarRankingPadrinhos(votos),
+    gerado_em: new Date().toISOString(),
+  };
+}

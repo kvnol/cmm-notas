@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { logAcao } from "@/lib/acao-log";
 import { clearSessionCookie, getSession } from "@/lib/auth";
 import { solicitarExclusaoConta } from "@/lib/excluir-conta";
+import { invalidarRanking } from "@/lib/ranking-cache";
 import { supabaseConfigured } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +38,7 @@ export async function POST(req: Request) {
     }
 
     const r = await solicitarExclusaoConta(session.sub);
+    if (r.ok) invalidarRanking();
     if (!r.ok) {
       logAcao({
         categoria: "conta",

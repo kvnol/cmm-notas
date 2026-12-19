@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { invalidarRanking } from "@/lib/ranking-cache";
 import { NextResponse } from "next/server";
 import { adminGestaoAutorizado } from "@/lib/admin-auth";
 import {
@@ -87,6 +88,7 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
     revalidatePath("/padrinhos");
     revalidatePath(`/padrinho/${params.id}`);
     revalidatePath("/");
+    invalidarRanking();
 
     return NextResponse.json({
       ok: true,

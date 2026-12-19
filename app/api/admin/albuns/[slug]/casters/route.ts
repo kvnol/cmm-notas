@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { invalidarRanking } from "@/lib/ranking-cache";
 import { NextResponse } from "next/server";
 import { adminConteudoAutorizado } from "@/lib/admin-auth";
 import {
@@ -100,7 +101,7 @@ export async function PUT(req: Request, props: { params: Promise<{ slug: string 
     }
 
     revalidatePath("/");
-    revalidatePath("/ranking");
+    invalidarRanking();
     revalidatePath(`/album/${album.slug}`);
     revalidatePath("/admin");
 

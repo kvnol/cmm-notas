@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { verificarCron } from "@/lib/auth";
 import { purgarContasExcluidas } from "@/lib/excluir-conta";
+import { invalidarRanking } from "@/lib/ranking-cache";
 import { supabaseConfigured } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,7 @@ export async function GET(req: Request) {
     }
 
     const resultado = await purgarContasExcluidas();
+    if (resultado.removidos > 0) invalidarRanking();
     return NextResponse.json({ ok: true, resultado });
   } catch (e) {
     console.error(e);

@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { invalidarRanking } from "@/lib/ranking-cache";
 import { NextResponse } from "next/server";
 import { adminConteudoAutorizado } from "@/lib/admin-auth";
 import { colunaEdicaoAusente } from "@/lib/albuns-admin";
@@ -66,6 +67,7 @@ export async function PATCH(req: Request, props: { params: Promise<{ slug: strin
     revalidatePath("/");
     revalidatePath(`/album/${params.slug}`);
     revalidatePath("/admin");
+    invalidarRanking();
 
     return NextResponse.json({ ok: true, album: data });
   } catch (e) {

@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { invalidarRanking } from "@/lib/ranking-cache";
 import { NextResponse } from "next/server";
 import { logAcao } from "@/lib/acao-log";
 import {
@@ -248,6 +249,7 @@ export async function PATCH(req: Request) {
     revalidatePath("/");
     revalidatePath("/padrinhos");
     revalidatePath("/perfil");
+    invalidarRanking();
     revalidatePath(`/padrinho/${data.id}`);
 
     const perfil = await carregarPerfilEditavel(data.id);

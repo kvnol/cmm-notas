@@ -1,6 +1,6 @@
 {
   "name": "cmm-notas",
-  "version": "1.25.81",
+  "version": "1.25.82",
   "private": true,
   "browserslist": [
     "chrome >= 111",

@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { invalidarRanking } from "@/lib/ranking-cache";
 import { NextResponse } from "next/server";
 import { logAcao, resolverAtor } from "@/lib/acao-log";
 import { nivelAcesso, podeSync } from "@/lib/admin-auth";
@@ -45,6 +46,7 @@ export async function POST(req: Request) {
 
     revalidatePath("/");
     revalidatePath("/admin");
+    invalidarRanking();
 
     const ator = await resolverAtor(req, body.senha);
     logAcao({

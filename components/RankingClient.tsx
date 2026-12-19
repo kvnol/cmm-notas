@@ -1,7 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { catalogHref } from "@/lib/catalog-url";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import {
@@ -25,8 +32,19 @@ import {
   type RankingPadrinhos,
 } from "@/lib/ranking";
 import { PAGE_SHELL } from "@/lib/page-shell";
+import {
+  anoInicialRanking,
+  fonteInicialRanking,
+  generoInicialRanking,
+  gravarFiltroRanking,
+  gravarRankingCache,
+  lerRankingCache,
+} from "@/lib/ranking-cliente";
 import { CapaImage } from "./CapaImage";
 import { RankingSkeleton } from "./Skeleton";
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 const PADRINHOS_VAZIO: RankingPadrinhos = {
   mais_notas: [],
@@ -524,12 +542,18 @@ function AlbumBlock({
   albuns: AlbumRanking[];
   listar: (albuns: AlbumRanking[], fonte: FonteNota) => AlbumRanking[];
 }) {
-  const [fonte, setFonte] = useState<FonteNota>("podcast");
+  const [fonte, setFonte] = useState<FonteNota>(() =>
+    fonteInicialRanking(titulo)
+  );
   const filtrados = useMemo(
     () => listar(albuns, fonte),
     [albuns, fonte, listar]
   );
   const { slice, temMais, scrollRef, sentinelRef } = useInfiniteSlice(filtrados);
+
+  useEffect(() => {
+    gravarFiltroRanking(titulo, { fonte });
+  }, [titulo, fonte]);
 
   return (
     <BlockShell
@@ -592,13 +616,27 @@ function MediaGrupoBlock({
   destacarSlug?: string | null;
   sectionId?: string;
 }) {
-  const [ano, setAno] = useState<number | null>(initialAno);
-  const [genero, setGenero] = useState<string | null>(initialGenero);
-  const [fonte, setFonte] = useState<FonteNota>(initialFonte ?? "podcast");
+  const [ano, setAno] = useState<number | null>(() =>
+    anoInicialRanking(titulo, initialAno)
+  );
+  const [genero, setGenero] = useState<string | null>(() =>
+    generoInicialRanking(titulo, initialGenero)
+  );
+  const [fonte, setFonte] = useState<FonteNota>(() =>
+    fonteInicialRanking(titulo, initialFonte)
+  );
   const anosAsc = useMemo(
     () => [...anos].sort((a, b) => a - b),
     [anos]
   );
+
+  useEffect(() => {
+    gravarFiltroRanking(titulo, {
+      fonte,
+      ano: comAno ? ano : undefined,
+      genero: generoComoTags ? genero : undefined,
+    });
+  }, [titulo, fonte, ano, genero, comAno, generoComoTags]);
 
   useEffect(() => {
     if (!comAno || !anoComoTags || anosAsc.length === 0) return;
@@ -870,24 +908,41 @@ export function RankingClient({
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
 
-  const carregar = useCallback(async () => {
-    setCarregando(true);
-    setErro(null);
+  const carregar = useCallback(async (tinhaCache: boolean) => {
+    if (!tinhaCache) {
+      setCarregando(true);
+      setErro(null);
+    }
     try {
-      const res = await fetch("/api/ranking");
+      const res = await fetch("/api/ranking", { cache: "no-store" });
       const json = await res.json();
       if (!res.ok) throw new Error(json.erro ?? "Erro ao carregar ranking.");
-      setAlbuns(json.albuns ?? []);
-      setPadrinhos(json.padrinhos ?? PADRINHOS_VAZIO);
+      const albunsNovos = json.albuns ?? [];
+      const padrinhosNovos = json.padrinhos ?? PADRINHOS_VAZIO;
+      setAlbuns(albunsNovos);
+      setPadrinhos(padrinhosNovos);
+      gravarRankingCache({
+        albuns: albunsNovos,
+        padrinhos: padrinhosNovos,
+        gerado_em: typeof json.gerado_em === "string" ? json.gerado_em : undefined,
+      });
     } catch (e) {
-      setErro(e instanceof Error ? e.message : "Erro ao carregar ranking.");
+      if (!tinhaCache) {
+        setErro(e instanceof Error ? e.message : "Erro ao carregar ranking.");
+      }
     } finally {
       setCarregando(false);
     }
   }, []);
 
-  useEffect(() => {
-    void carregar();
+  useIsomorphicLayoutEffect(() => {
+    const cache = lerRankingCache();
+    if (cache) {
+      setAlbuns(cache.albuns);
+      setPadrinhos(cache.padrinhos);
+      setCarregando(false);
+    }
+    void carregar(Boolean(cache));
   }, [carregar]);
 
   const bandas = useMemo(
