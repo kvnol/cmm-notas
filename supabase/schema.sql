@@ -63,7 +63,8 @@ create table if not exists public.padrinhos (
   totp_ativo boolean not null default false,
   papel text check (papel is null or papel in ('admin', 'editor')),
   eh_caster boolean not null default false,
-  exclusao_solicitada_em timestamptz
+  exclusao_solicitada_em timestamptz,
+  sessao_jti text
 );
 
 create index if not exists padrinhos_eh_caster_idx
@@ -117,6 +118,9 @@ create table if not exists public.album_notas_casters (
   nota numeric(3, 1) not null check (nota >= 0 and nota <= 10),
   origem text not null default 'manual'
     check (origem in ('manual', 'planilha', 'transcricao')),
+  confirmado_por uuid references public.padrinhos (id) on delete set null,
+  confirmado_em timestamptz,
+  trecho_inicio_seg int check (trecho_inicio_seg is null or trecho_inicio_seg >= 0),
   criado_em timestamptz not null default now(),
   atualizado_em timestamptz not null default now()
 );
@@ -213,6 +217,7 @@ create table if not exists public.comentarios (
   parent_id uuid references public.comentarios (id) on delete cascade,
   texto text not null check (char_length(texto) between 1 and 4000),
   sessao_jti text not null,
+  client_id text,
   criado_em timestamptz not null default now(),
   atualizado_em timestamptz not null default now(),
   editado boolean not null default false,
@@ -231,6 +236,10 @@ create index if not exists comentarios_criado_em_idx on public.comentarios (cria
 create index if not exists comentarios_fixado_em_idx
   on public.comentarios (fixado_em desc nulls last)
   where fixado_em is not null;
+
+create unique index if not exists comentarios_padrinho_client_id_uniq
+  on public.comentarios (padrinho_id, client_id)
+  where client_id is not null;
 
 create table if not exists public.comentario_reacoes (
   id uuid primary key default gen_random_uuid(),
@@ -299,11 +308,28 @@ create table if not exists public.ranking_posicoes (
 create index if not exists ranking_posicoes_album_idx
   on public.ranking_posicoes (album_id);
 
--- Rate limit simples para login (opcional; app também usa memória)
+-- Rate limit de login (chave ip:… ou tel:…)
 create table if not exists public.login_rate_limit (
-  ip text primary key,
+  chave text primary key,
+  ip text,
   tentativas int not null default 0,
   janela_inicio timestamptz not null default now()
+);
+
+create table if not exists public.schema_migrations (
+  id text primary key,
+  aplicado_em timestamptz not null default now()
+);
+
+create table if not exists public.reco_sem_interesse (
+  padrinho_id uuid not null references public.padrinhos (id) on delete cascade,
+  album_id uuid not null references public.albuns (id) on delete cascade,
+  motivo text null check (
+    motivo is null
+    or motivo in ('ja_ouvi', 'nao_curto_estilo', 'outro', 'nenhum')
+  ),
+  criado_em timestamptz not null default now(),
+  primary key (padrinho_id, album_id)
 );
 
 -- Trigger atualizado_em
@@ -345,6 +371,8 @@ alter table public.comentarios enable row level security;
 alter table public.comentario_reacoes enable row level security;
 alter table public.notificacoes enable row level security;
 alter table public.ranking_posicoes enable row level security;
+alter table public.schema_migrations enable row level security;
+alter table public.reco_sem_interesse enable row level security;
 
 -- Revoga acesso anônimo/authenticated nas tabelas (service_role bypassa RLS)
 revoke all on public.albuns from anon, authenticated;
@@ -358,6 +386,8 @@ revoke all on public.comentarios from anon, authenticated;
 revoke all on public.comentario_reacoes from anon, authenticated;
 revoke all on public.notificacoes from anon, authenticated;
 revoke all on public.ranking_posicoes from anon, authenticated;
+revoke all on public.schema_migrations from anon, authenticated;
+revoke all on public.reco_sem_interesse from anon, authenticated;
 
 grant all on public.albuns to service_role;
 grant all on public.padrinhos to service_role;
@@ -370,6 +400,8 @@ grant all on public.comentarios to service_role;
 grant all on public.comentario_reacoes to service_role;
 grant all on public.notificacoes to service_role;
 grant all on public.ranking_posicoes to service_role;
+grant all on public.schema_migrations to service_role;
+grant all on public.reco_sem_interesse to service_role;
 
 create table if not exists public.seguindo (
   seguidor_id uuid not null references public.padrinhos (id) on delete cascade,

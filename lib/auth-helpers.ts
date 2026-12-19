@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto";
 import { NextResponse } from "next/server";
 import { logAcao } from "@/lib/acao-log";
 import { criarToken, setSessionCookie } from "@/lib/auth";
@@ -10,16 +11,28 @@ export async function criarSessaoResposta(
 ) {
   const { reativada } = await reativarContaSeExclusaoPendente(padrinho.id);
 
+  const jti = randomUUID();
   const token = await criarToken({
     sub: padrinho.id,
     nome: padrinho.nome,
     telefone: padrinho.telefone,
+    jti,
   });
 
-  await getSupabase()
+  const supabase = getSupabase();
+  const agora = new Date().toISOString();
+  const upd = await supabase
     .from("padrinhos")
-    .update({ ultimo_acesso_em: new Date().toISOString() })
+    .update({ ultimo_acesso_em: agora, sessao_jti: jti })
     .eq("id", padrinho.id);
+  if (upd.error && /sessao_jti/i.test(upd.error.message ?? "")) {
+    await supabase
+      .from("padrinhos")
+      .update({ ultimo_acesso_em: agora })
+      .eq("id", padrinho.id);
+  } else if (upd.error) {
+    console.error(upd.error);
+  }
 
   logAcao({
     categoria: "auth",

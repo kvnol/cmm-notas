@@ -183,6 +183,7 @@ export const comentarioSchema = z.object({
     .min(1, "Escreva um comentário.")
     .max(4000, "Comentário muito longo (máx. 4000)."),
   parent_id: z.string().uuid("Resposta inválida.").optional().nullable(),
+  client_id: z.string().uuid("Idempotência inválida.").optional().nullable(),
 });
 
 export const comentarioReacaoSchema = z.object({

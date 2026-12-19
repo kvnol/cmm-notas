@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { ContaLinksLegais } from "./ContaLinksLegais";
+import { TemaConta } from "./TemaConta";
 import { useAuthModal } from "./AuthProvider";
 
 export function PerfilLoginPrompt() {
@@ -27,6 +28,7 @@ export function PerfilLoginPrompt() {
           Entrar
         </button>
       </div>
+      <TemaConta />
       <ContaLinksLegais />
     </div>
   );

@@ -24,7 +24,7 @@ export function PaginaLegal({ titulo, tituloAba, children }: Props) {
           {titulo}
         </h1>
         <p className="mt-2 text-sm text-cmm-muted">
-          Atualizado em 13 de dezembro de 2026.
+          Atualizado em 19 de dezembro de 2026.
         </p>
         <div className="mt-8 space-y-8 text-sm leading-relaxed text-cmm-text [&_h2]:font-display [&_h2]:text-2xl [&_h2]:tracking-wide [&_li]:text-cmm-muted [&_p]:text-cmm-muted [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5">
           {children}

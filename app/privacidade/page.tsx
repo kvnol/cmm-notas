@@ -49,6 +49,15 @@ export default function PrivacidadePage() {
         <h2>O que você publica</h2>
         <ul>
           <li>Nota de cada álbum (uma por álbum, editável)</li>
+          <li>
+            Na primeira nota de um álbum, se veio de uma recomendação: a marca{" "}
+            <span className="text-cmm-text">via_reco</span> (galera ou random),
+            o horário em que a recomendação apareceu e a posição na lista
+          </li>
+          <li>
+            Álbuns que você marca como sem interesse na seção de recomendações
+            (<span className="text-cmm-text">reco_sem_interesse</span>)
+          </li>
           <li>Comentários, respostas, edições e reações</li>
           <li>Notas que você dá no Top 5 de outro padrinho</li>
           <li>Votos em batalhas</li>
@@ -67,22 +76,31 @@ export default function PrivacidadePage() {
             até 90 dias) para manter você logado
           </li>
           <li>
-            No navegador: preferências locais (aviso de instalar o app, aviso
-            de segurança) e, se estiver offline, uma fila das suas ações para
-            publicar quando a rede voltar
+            No navegador: preferências locais (tema claro ou escuro, aviso de
+            tema, aviso de instalar o app, aviso de segurança) e, se estiver
+            offline, uma fila das suas ações para publicar quando a rede
+            voltar
           </li>
           <li>
             Cache do app (páginas, capas e listas que você abriu) para uso
             offline
           </li>
           <li>
-            IP só para limitar tentativas de login, em memória do servidor, sem
-            cadastro permanente
+            IP e telefone para limitar tentativas de login (cerca de 15
+            minutos), no banco, sem cadastro permanente da pessoa
           </li>
           <li>
-            Google Analytics 4, quando a medição está configurada: páginas
-            visitadas e eventos de uso (busca, voto, comentário, instalação).
-            Não enviamos telefone, e-mail nem senha para o Analytics
+            Cookie de staff <span className="text-cmm-text">cmm_admin_stepup</span>{" "}
+            (HTTP-only, até 8 horas) depois de senha e autenticador no painel
+          </li>
+          <li>
+            Preferência de cookies de medição no navegador (aceitar ou recusar)
+          </li>
+          <li>
+            Google Analytics 4, só depois do seu consentimento e quando a
+            medição está configurada: páginas visitadas e eventos de uso
+            (busca, voto, comentário, instalação). Não enviamos telefone,
+            e-mail nem senha para o Analytics
           </li>
         </ul>
       </section>
@@ -140,8 +158,10 @@ export default function PrivacidadePage() {
           </li>
           <li>
             Depois de 7 dias, apagamos a conta e o que é seu: notas de álbum,
-            comentários, reações, notas de top, votos de batalha, foto, redes,
-            e-mail, senha e autenticador
+            comentários, reações, notas de top, votos de batalha, notificações,
+            dispensas de recomendação, foto, redes, e-mail, senha e
+            autenticador. Entradas de log de ações que ainda apontavam para
+            você ficam sem o seu identificador
           </li>
           <li>
             Batalhas que você criou podem permanecer, sem o seu nome como

@@ -1,5 +1,9 @@
 import type { Config } from "tailwindcss";
 
+function cmm(token: string) {
+  return `rgb(var(--cmm-${token}) / <alpha-value>)`;
+}
+
 const config: Config = {
   content: [
     "./pages/**/*.{js,ts,jsx,tsx,mdx}",
@@ -10,15 +14,15 @@ const config: Config = {
     extend: {
       colors: {
         cmm: {
-          bg: "#0A0A0A",
-          card: "#141414",
-          border: "#2A2A2A",
-          // Texto/ícones no dark (≥4.5:1). Botões: red-solid + texto branco.
-          red: "#FF6B7A",
-          "red-solid": "#C8102E",
-          "red-hover": "#E01B3A",
-          text: "#F5F5F5",
-          muted: "#A3A3A3",
+          bg: cmm("bg"),
+          card: cmm("card"),
+          border: cmm("border"),
+          // Texto/ícones: contraste ≥4.5:1 no tema ativo. Botões: red-solid + branco.
+          red: cmm("red"),
+          "red-solid": cmm("red-solid"),
+          "red-hover": cmm("red-hover"),
+          text: cmm("text"),
+          muted: cmm("muted"),
         },
       },
       fontFamily: {

@@ -3,7 +3,13 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import Script from "next/script";
 import { Suspense, useEffect, useState } from "react";
-import { avisarGtagPronto, gaMeasurementId, trackPageView } from "@/lib/analytics";
+import {
+  ANALYTICS_CONSENT_EVENT,
+  analyticsConsentido,
+  avisarGtagPronto,
+  gaMeasurementId,
+  trackPageView,
+} from "@/lib/analytics";
 
 /** Atrasa o gtag até idle / interação / ~4s — libera LCP do ~180 KB do GTM. */
 const ATRASO_MS = 4000;
@@ -26,9 +32,17 @@ function PageViewTracker() {
 export function GoogleAnalytics() {
   const id = gaMeasurementId();
   const [carregar, setCarregar] = useState(false);
+  const [consentiu, setConsentiu] = useState(false);
 
   useEffect(() => {
-    if (!id) return;
+    const atualizar = () => setConsentiu(analyticsConsentido());
+    atualizar();
+    window.addEventListener(ANALYTICS_CONSENT_EVENT, atualizar);
+    return () => window.removeEventListener(ANALYTICS_CONSENT_EVENT, atualizar);
+  }, []);
+
+  useEffect(() => {
+    if (!id || !consentiu) return;
     let feito = false;
     const dispara = () => {
       if (feito) return;
@@ -64,9 +78,9 @@ export function GoogleAnalytics() {
     }
 
     return cleanup;
-  }, [id]);
+  }, [id, consentiu]);
 
-  if (!id) return null;
+  if (!id || !consentiu) return null;
 
   return (
     <>

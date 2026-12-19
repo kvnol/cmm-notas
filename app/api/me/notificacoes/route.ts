@@ -50,7 +50,10 @@ export async function GET(req: Request) {
   try {
     const session = await getSession();
     if (!session) {
-      return NextResponse.json({ autenticado: false }, { status: 401 });
+      return NextResponse.json(
+        { autenticado: false },
+        { status: 401, headers: { "Cache-Control": "private, no-store" } }
+      );
     }
     if (!supabaseConfigured()) {
       return NextResponse.json(
@@ -169,15 +172,18 @@ export async function GET(req: Request) {
     const notificacoes = mapearNotificacoes(lista.data ?? []);
     const antes = inicio.toISOString();
 
-    return NextResponse.json({
-      autenticado: true,
-      notificacoes,
-      nao_lidas,
-      tem_mais: (maisAntigas.count ?? 0) > 0,
-      dia: ymd,
-      dia_rotulo: rotuloDiaNotificacao(ymd),
-      antes,
-    });
+    return NextResponse.json(
+      {
+        autenticado: true,
+        notificacoes,
+        nao_lidas,
+        tem_mais: (maisAntigas.count ?? 0) > 0,
+        dia: ymd,
+        dia_rotulo: rotuloDiaNotificacao(ymd),
+        antes,
+      },
+      { headers: { "Cache-Control": "private, no-store" } }
+    );
   } catch (e) {
     console.error(e);
     return NextResponse.json(

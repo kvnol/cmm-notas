@@ -14,6 +14,9 @@ type Linha = {
   nome: string;
   nota: string;
   padrinho_id: string | null;
+  origem: NotaCaster["origem"];
+  confirmado_em: string | null;
+  trecho_inicio_seg: number | null;
 };
 
 type Sugestao = { id: string; nome: string; nickname: string | null };
@@ -33,6 +36,9 @@ function novaLinha(): Linha {
     nome: "",
     nota: "",
     padrinho_id: null,
+    origem: "manual",
+    confirmado_em: null,
+    trecho_inicio_seg: null,
   };
 }
 
@@ -43,6 +49,9 @@ function deNotas(notas: NotaCaster[]): Linha[] {
     nome: n.nome,
     nota: String(n.nota),
     padrinho_id: n.padrinho_id,
+    origem: n.origem,
+    confirmado_em: n.confirmado_em ?? null,
+    trecho_inicio_seg: n.trecho_inicio_seg ?? null,
   }));
 }
 
@@ -117,7 +126,8 @@ export const AlbumCastersAdmin = forwardRef<
         nome: l.nome.trim(),
         nota: Number(String(l.nota).replace(",", ".")),
         padrinho_id: l.padrinho_id,
-        origem: "manual" as const,
+        origem: l.origem,
+        trecho_inicio_seg: l.trecho_inicio_seg,
       }));
 
     try {
@@ -167,7 +177,8 @@ export const AlbumCastersAdmin = forwardRef<
         </h3>
         <p className="mt-0.5 text-[11px] text-cmm-muted">
           Nome livre ou padrinho cadastrado. Salva junto com o álbum; a média
-          atualiza a nota do podcast. Órfãs também mesclam no admin de
+          atualiza a nota do podcast. Notas vindas de transcrição ficam
+          pendentes até salvar/confirmar. Órfãs também mesclam no admin de
           padrinhos.
         </p>
       </div>
@@ -198,6 +209,14 @@ export const AlbumCastersAdmin = forwardRef<
                 className="w-full rounded border border-cmm-border bg-cmm-bg px-2 py-1.5 text-sm text-cmm-text disabled:opacity-50"
                 autoComplete="off"
               />
+              {!l.confirmado_em && l.origem === "transcricao" ? (
+                <p className="mt-0.5 text-[10px] text-cmm-red">
+                  Pendente de confirmação
+                  {l.trecho_inicio_seg != null
+                    ? ` · trecho ${l.trecho_inicio_seg}s`
+                    : ""}
+                </p>
+              ) : null}
               {l.padrinho_id ? (
                 <div className="mt-0.5 flex flex-wrap items-center gap-2">
                   <p className="text-[10px] text-cmm-red">

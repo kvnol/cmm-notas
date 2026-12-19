@@ -6,7 +6,7 @@
 import { trackOfflineQueued } from "@/lib/analytics";
 
 const DB_NAME = "cmm-offline";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE = "fila";
 export const EVENTO_FILA = "cmm-fila";
 
@@ -20,6 +20,8 @@ export type ItemFila = {
   body: string | null;
   label: string;
   criadoEm: number;
+  /** Dono da mutação — não publicar com sessão de outra conta. */
+  padrinhoId: string | null;
 };
 
 export type ResultadoMutacao = {
@@ -143,6 +145,7 @@ export async function enfileirar(opts: {
   body?: string | null;
   label: string;
   dedupeKey?: string;
+  padrinhoId?: string | null;
 }): Promise<ItemFila> {
   const method = opts.method.toUpperCase();
   const body = opts.body ?? null;
@@ -161,6 +164,7 @@ export async function enfileirar(opts: {
     body,
     label: opts.label,
     criadoEm: Date.now(),
+    padrinhoId: opts.padrinhoId ?? null,
   };
 
   const db = await abrirDb();
@@ -191,6 +195,19 @@ function avisarFila() {
     .catch(() => undefined);
 }
 
+async function idSessaoAtual(): Promise<string | null> {
+  try {
+    const me = await fetch("/api/me", { cache: "no-store" });
+    const json = (await me.json().catch(() => ({}))) as {
+      autenticado?: boolean;
+      padrinho?: { id?: string };
+    };
+    return json.autenticado && json.padrinho?.id ? json.padrinho.id : null;
+  } catch {
+    return null;
+  }
+}
+
 function redeIndisponivel(err: unknown): boolean {
   if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
   if (err instanceof TypeError) return true;
@@ -203,7 +220,11 @@ function redeIndisponivel(err: unknown): boolean {
  */
 export async function mutacaoPadrinho(
   url: string,
-  init: RequestInit & { label: string; dedupeKey?: string }
+  init: RequestInit & {
+    label: string;
+    dedupeKey?: string;
+    padrinhoId?: string | null;
+  }
 ): Promise<ResultadoMutacao> {
   const method = (init.method ?? "POST").toUpperCase();
   const body =
@@ -223,6 +244,8 @@ export async function mutacaoPadrinho(
     });
   }
 
+  const dono = init.padrinhoId ?? (await idSessaoAtual());
+
   if (typeof navigator !== "undefined" && !navigator.onLine) {
     await enfileirar({
       url,
@@ -231,6 +254,7 @@ export async function mutacaoPadrinho(
       body,
       label: init.label,
       dedupeKey: init.dedupeKey,
+      padrinhoId: dono,
     });
     return {
       ok: true,
@@ -278,6 +302,7 @@ export async function mutacaoPadrinho(
       body,
       label: init.label,
       dedupeKey: init.dedupeKey,
+      padrinhoId: dono,
     });
     return {
       ok: true,
@@ -309,8 +334,22 @@ export async function sincronizarFila(): Promise<SyncResultado> {
       return resultado;
     }
 
+    const sessaoId = await idSessaoAtual();
+
     const itens = await listarFila();
     for (const item of itens) {
+      if (!sessaoId) {
+        continue;
+      }
+      // Fila antiga sem dono: só publica se a sessão atual for a mesma conta
+      // que ainda está logada neste aparelho; senão, descarta.
+      if (!item.padrinhoId) {
+        await removerDaFila(item.id);
+        continue;
+      }
+      if (item.padrinhoId !== sessaoId) {
+        continue;
+      }
       try {
         const res = await fetch(item.url, {
           method: item.method,

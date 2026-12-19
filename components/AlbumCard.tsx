@@ -49,7 +49,7 @@ export function AlbumCard({ album, catalogQs, priority = false }: Props) {
         />
         {qtdComentarios > 0 && (
           <span
-            className="absolute right-2 top-2 inline-flex items-center gap-1 rounded bg-black/75 px-1.5 py-1 text-xs tabular-nums text-cmm-text backdrop-blur-sm"
+            className="absolute right-2 top-2 inline-flex items-center gap-1 rounded bg-black/75 px-1.5 py-1 text-xs tabular-nums text-white backdrop-blur-sm"
             aria-label={`${qtdComentarios} comentário${qtdComentarios === 1 ? "" : "s"}`}
           >
             <svg

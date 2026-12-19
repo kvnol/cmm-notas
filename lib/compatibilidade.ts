@@ -230,13 +230,13 @@ export function elegivelParaExtremos(c: Compatibilidade): boolean {
 }
 
 const COR_ANEL: { em: number; rgb: [number, number, number] }[] = [
-  { em: 0, rgb: [255, 255, 255] },
+  { em: 0, rgb: [163, 163, 163] },
   { em: 33, rgb: [250, 204, 21] },
   { em: 66, rgb: [249, 115, 22] },
   { em: 100, rgb: [200, 16, 46] },
 ];
 
-/** Cor do anel: branco em 0%, amarelo, laranja e o vermelho do site em 100%. */
+/** Cor do anel: cinza em 0%, amarelo, laranja e o vermelho do site em 100%. */
 export function corCompatibilidade(percentual: number): string {
   const p = Math.min(100, Math.max(0, percentual));
   let i = 0;

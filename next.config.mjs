@@ -22,6 +22,21 @@ const nextConfig = {
   experimental: {
     inlineCss: true,
   },
+  async headers() {
+    const privado = [
+      { key: "Cache-Control", value: "private, no-store" },
+    ];
+    return [
+      { source: "/voce-vs-podcast", headers: privado },
+      { source: "/perfil", headers: privado },
+      { source: "/seguranca", headers: privado },
+      { source: "/api/reco", headers: privado },
+      { source: "/api/reco/:path*", headers: privado },
+      { source: "/api/me", headers: privado },
+      { source: "/api/me/:path*", headers: privado },
+      { source: "/api/onboarding/:path*", headers: privado },
+    ];
+  },
   // PageSpeed "Legacy JavaScript": Next sempre importa polyfill-module
   // (at/flat/hasOwn/…) mesmo com browserslist moderno. Stub noito.
   webpack: (config) => {

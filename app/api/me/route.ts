@@ -10,16 +10,22 @@ import { perfilSchema } from "@/lib/validators";
 export async function GET() {
   const session = await getSession();
   if (!session) {
-    return NextResponse.json({ autenticado: false }, { status: 200 });
+    return NextResponse.json(
+      { autenticado: false },
+      { status: 200, headers: { "Cache-Control": "private, no-store" } }
+    );
   }
-  return NextResponse.json({
-    autenticado: true,
-    padrinho: {
-      id: session.sub,
-      nome: session.nome,
-      telefone: session.telefone,
+  return NextResponse.json(
+    {
+      autenticado: true,
+      padrinho: {
+        id: session.sub,
+        nome: session.nome,
+        telefone: session.telefone,
+      },
     },
-  });
+    { headers: { "Cache-Control": "private, no-store" } }
+  );
 }
 
 export async function PATCH(req: Request) {

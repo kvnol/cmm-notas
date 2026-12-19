@@ -7,6 +7,7 @@ import {
   notificarSeguidores,
   textoSeguindoComentarioAlbum,
 } from "@/lib/seguir";
+import { comentarioPorClientId } from "@/lib/comentario-idempotencia";
 import { carregarArvoreComentarios } from "@/lib/comentarios";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import {
@@ -107,6 +108,13 @@ export async function POST(req: Request, props: { params: Promise<{ slug: string
     }
 
     const supabase = getSupabase();
+    const existente = await comentarioPorClientId(
+      session.sub,
+      parsed.data.client_id
+    );
+    if (existente) {
+      return NextResponse.json({ comentario: existente, duplicado: true });
+    }
     let parentId = parsed.data.parent_id ?? null;
     let destinatarioResposta: string | null = null;
 
@@ -136,11 +144,22 @@ export async function POST(req: Request, props: { params: Promise<{ slug: string
         parent_id: parentId,
         texto: parsed.data.texto.trim(),
         sessao_jti: session.jti,
+        ...(parsed.data.client_id ? { client_id: parsed.data.client_id } : {}),
       })
       .select(
         "id, album_id, padrinho_id, parent_id, texto, sessao_jti, criado_em, atualizado_em, editado"
       )
       .single();
+
+    if (error && parsed.data.client_id && /client_id|duplicate|unique/i.test(error.message ?? "")) {
+      const deNovo = await comentarioPorClientId(
+        session.sub,
+        parsed.data.client_id
+      );
+      if (deNovo) {
+        return NextResponse.json({ comentario: deNovo, duplicado: true });
+      }
+    }
 
     if (error || !data) {
       console.error(error);

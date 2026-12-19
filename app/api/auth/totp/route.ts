@@ -22,7 +22,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const rl = checarRateLimit(ipFrom(req));
+    const rl = await checarRateLimit(ipFrom(req));
     if (!rl.ok) {
       return NextResponse.json(
         { erro: "Muitas tentativas. Aguarde alguns minutos." },

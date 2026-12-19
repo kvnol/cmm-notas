@@ -14,7 +14,7 @@ describe("markdownLiteParaHtml", () => {
     expect(html).toContain("<strong>mundo</strong>");
     expect(html).toContain("<em>metal</em>");
     expect(html).toContain('href="https://example.com/"');
-    expect(html).toContain("rel=\"noopener noreferrer\"");
+    expect(html).toContain("rel=\"noopener noreferrer nofollow\"");
   });
 
   it("escapa HTML cru", () => {

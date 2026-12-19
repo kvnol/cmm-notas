@@ -28,7 +28,7 @@ export async function GET() {
   if (!session) {
     return NextResponse.json(
       { erro: "Faça login para ver o perfil." },
-      { status: 401 }
+      { status: 401, headers: { "Cache-Control": "private, no-store" } }
     );
   }
   if (!supabaseConfigured()) {
@@ -44,7 +44,10 @@ export async function GET() {
       { status: 404 }
     );
   }
-  return NextResponse.json({ perfil });
+  return NextResponse.json(
+    { perfil },
+    { headers: { "Cache-Control": "private, no-store" } }
+  );
 }
 
 export async function PATCH(req: Request) {

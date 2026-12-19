@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { trackNavClick } from "@/lib/analytics";
 import { PAGE_SHELL } from "@/lib/page-shell";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
+import { limparCachePessoal } from "@/lib/sw-cache";
 import { useAuthModal } from "./AuthProvider";
 import { HeaderNotificacoes } from "./HeaderNotificacoes";
 import { useInstalarApp } from "./InstalarApp";
@@ -109,6 +110,7 @@ export function Header({ padrinho }: Props) {
     setMenuConta(false);
     try {
       await fetch("/api/auth/logout", { method: "POST" });
+      await limparCachePessoal();
       toast("Sessão encerrada.");
     } catch {
       toast("Não foi possível encerrar a sessão.", "erro");

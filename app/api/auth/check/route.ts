@@ -29,14 +29,6 @@ export async function POST(req: Request) {
       );
     }
 
-    const rl = checarRateLimit(ipFrom(req));
-    if (!rl.ok) {
-      return NextResponse.json(
-        { erro: "Muitas tentativas. Aguarde alguns minutos." },
-        { status: 429 }
-      );
-    }
-
     const body = await req.json();
     const parsed = telefoneSchema.safeParse(body);
     if (!parsed.success) {
@@ -54,17 +46,27 @@ export async function POST(req: Request) {
       );
     }
 
+    const rl = await checarRateLimit(ipFrom(req), telefone);
+    if (!rl.ok) {
+      return NextResponse.json(
+        { erro: "Muitas tentativas. Aguarde alguns minutos." },
+        { status: 429 }
+      );
+    }
+
     const supabase = getSupabase();
     let consulta = await supabase
       .from("padrinhos")
-      .select("id, nome, telefone, ativo, senha_hash, exclusao_solicitada_em")
+      .select(
+        "id, nome, telefone, ativo, senha_hash, papel, exclusao_solicitada_em"
+      )
       .eq("telefone", telefone)
       .maybeSingle();
 
     if (consulta.error && colunaExclusaoAusente(consulta.error)) {
       consulta = await supabase
         .from("padrinhos")
-        .select("id, nome, telefone, ativo, senha_hash")
+        .select("id, nome, telefone, ativo, senha_hash, papel")
         .eq("telefone", telefone)
         .maybeSingle();
     }
@@ -72,7 +74,7 @@ export async function POST(req: Request) {
     if (consulta.error && colunaSegurancaAusente(consulta.error)) {
       consulta = await supabase
         .from("padrinhos")
-        .select("id, nome, telefone, ativo")
+        .select("id, nome, telefone, ativo, papel")
         .eq("telefone", telefone)
         .maybeSingle();
     }
@@ -92,6 +94,7 @@ export async function POST(req: Request) {
           telefone: string;
           ativo: boolean;
           senha_hash?: string | null;
+          papel?: string | null;
           exclusao_solicitada_em?: string | null;
         }
       | null;
@@ -105,7 +108,17 @@ export async function POST(req: Request) {
 
     if (padrinho) {
       const exclusao = exclusaoEmAndamento(padrinho);
-      if ("senha_hash" in padrinho && padrinho.senha_hash) {
+      const staff = padrinho.papel === "admin" || padrinho.papel === "editor";
+      if (staff && !padrinho.senha_hash) {
+        return NextResponse.json(
+          {
+            erro:
+              "Conta de staff precisa de senha. Entre com a senha do painel, cadastre senha e autenticador em Segurança, e só então use o login da conta.",
+          },
+          { status: 403 }
+        );
+      }
+      if (("senha_hash" in padrinho && padrinho.senha_hash) || staff) {
         return NextResponse.json({
           existe: true,
           precisa_senha: true,

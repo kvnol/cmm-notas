@@ -2,9 +2,12 @@ import { randomUUID } from "crypto";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { secretsIguais } from "@/lib/timing-safe";
 
 export const SESSION_COOKIE = "cmm_session";
+export const ADMIN_STEPUP_COOKIE = "cmm_admin_stepup";
 const SESSION_DAYS = 90;
+const ADMIN_STEPUP_HOURS = 8;
 
 export type SessionPayload = {
   sub: string; // padrinho id
@@ -75,10 +78,74 @@ export async function lerDesafioTotp(token: string): Promise<string | null> {
 }
 
 export async function getSession(): Promise<SessionPayload | null> {
-  const jar = await cookies();
-  const token = jar.get(SESSION_COOKIE)?.value;
+  try {
+    const jar = await cookies();
+    const token = jar.get(SESSION_COOKIE)?.value;
+    if (!token) return null;
+    const payload = await verificarToken(token);
+    if (!payload) return null;
+    const ok = await sessaoAindaValida(payload.sub, payload.jti);
+    return ok ? payload : null;
+  } catch {
+    return null;
+  }
+}
+
+async function sessaoAindaValida(padrinhoId: string, jti: string): Promise<boolean> {
+  try {
+    const { getSupabase, supabaseConfigured } = await import("@/lib/supabase");
+    if (!supabaseConfigured()) return true;
+    const { data, error } = await getSupabase()
+      .from("padrinhos")
+      .select("sessao_jti, ativo")
+      .eq("id", padrinhoId)
+      .maybeSingle();
+    if (error) {
+      if (/sessao_jti/i.test(error.message ?? "")) return true;
+      console.error(error);
+      return true;
+    }
+    if (!data) return false;
+    if (data.ativo === false) return false;
+    if (data.sessao_jti == null || data.sessao_jti === "") return true;
+    return data.sessao_jti === jti;
+  } catch {
+    return true;
+  }
+}
+
+export async function criarTokenAdminStepup(padrinhoId: string): Promise<string> {
+  return new SignJWT({ proposito: "admin_stepup" })
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(padrinhoId)
+    .setIssuedAt()
+    .setExpirationTime(`${ADMIN_STEPUP_HOURS}h`)
+    .sign(getSecret());
+}
+
+export async function lerAdminStepup(
+  token: string | undefined
+): Promise<string | null> {
   if (!token) return null;
-  return verificarToken(token);
+  try {
+    const { payload } = await jwtVerify(token, getSecret());
+    if (payload.proposito !== "admin_stepup" || typeof payload.sub !== "string") {
+      return null;
+    }
+    return payload.sub;
+  } catch {
+    return null;
+  }
+}
+
+export async function adminStepupValido(padrinhoId: string): Promise<boolean> {
+  try {
+    const jar = await cookies();
+    const sub = await lerAdminStepup(jar.get(ADMIN_STEPUP_COOKIE)?.value);
+    return sub === padrinhoId;
+  } catch {
+    return false;
+  }
 }
 
 export function setSessionCookie(res: NextResponse, token: string): void {
@@ -99,6 +166,27 @@ export function clearSessionCookie(res: NextResponse): void {
     path: "/",
     maxAge: 0,
   });
+  clearAdminStepupCookie(res);
+}
+
+export function setAdminStepupCookie(res: NextResponse, token: string): void {
+  res.cookies.set(ADMIN_STEPUP_COOKIE, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: ADMIN_STEPUP_HOURS * 60 * 60,
+  });
+}
+
+export function clearAdminStepupCookie(res: NextResponse): void {
+  res.cookies.set(ADMIN_STEPUP_COOKIE, "", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
 }
 
 export function verificarAdmin(req: Request): boolean {
@@ -106,10 +194,12 @@ export function verificarAdmin(req: Request): boolean {
   if (!secret) return false;
 
   const auth = req.headers.get("authorization");
-  if (auth?.startsWith("Bearer ") && auth.slice(7) === secret) return true;
+  if (auth?.startsWith("Bearer ") && secretsIguais(auth.slice(7), secret)) {
+    return true;
+  }
 
   const header = req.headers.get("x-admin-secret");
-  if (header === secret) return true;
+  if (secretsIguais(header, secret)) return true;
 
   return false;
 }
@@ -118,5 +208,6 @@ export function verificarCron(req: Request): boolean {
   const secret = process.env.CRON_SECRET;
   if (!secret) return false;
   const auth = req.headers.get("authorization");
-  return auth === `Bearer ${secret}`;
+  if (!auth?.startsWith("Bearer ")) return false;
+  return secretsIguais(auth.slice(7), secret);
 }

@@ -6,6 +6,7 @@ import {
   salvarNotasCastersAlbum,
   type NotaCasterInput,
 } from "@/lib/casters";
+import { getSession } from "@/lib/auth";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -43,7 +44,9 @@ export async function GET(req: Request, props: { params: Promise<{ slug: string 
       );
     }
 
-    const notas = await carregarNotasCastersAlbum(album.id);
+    const notas = await carregarNotasCastersAlbum(album.id, {
+      incluirPendentes: true,
+    });
     return NextResponse.json({ notas });
   } catch (e) {
     console.error(e);
@@ -85,9 +88,11 @@ export async function PUT(req: Request, props: { params: Promise<{ slug: string 
       );
     }
 
+    const session = await getSession();
     const resultado = await salvarNotasCastersAlbum({
       albumId: album.id,
       notas: lista as NotaCasterInput[],
+      confirmadoPor: session?.sub ?? null,
     });
 
     if (!resultado.ok) {
@@ -99,7 +104,9 @@ export async function PUT(req: Request, props: { params: Promise<{ slug: string 
     revalidatePath(`/album/${album.slug}`);
     revalidatePath("/admin");
 
-    const notas = await carregarNotasCastersAlbum(album.id);
+    const notas = await carregarNotasCastersAlbum(album.id, {
+      incluirPendentes: true,
+    });
     return NextResponse.json({
       ok: true,
       media: resultado.media,

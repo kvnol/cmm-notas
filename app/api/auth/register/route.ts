@@ -25,14 +25,6 @@ export async function POST(req: Request) {
       );
     }
 
-    const rl = checarRateLimit(ipFrom(req));
-    if (!rl.ok) {
-      return NextResponse.json(
-        { erro: "Muitas tentativas. Aguarde alguns minutos." },
-        { status: 429 }
-      );
-    }
-
     const body = await req.json();
     const parsed = registerSchema.safeParse(body);
     if (!parsed.success) {
@@ -47,6 +39,14 @@ export async function POST(req: Request) {
       return NextResponse.json(
         { erro: "Informe um telefone válido." },
         { status: 400 }
+      );
+    }
+
+    const rl = await checarRateLimit(ipFrom(req), telefone);
+    if (!rl.ok) {
+      return NextResponse.json(
+        { erro: "Muitas tentativas. Aguarde alguns minutos." },
+        { status: 429 }
       );
     }
 

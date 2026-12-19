@@ -17,18 +17,18 @@ const NO_STORE = {
 
 export async function GET(req: Request) {
   try {
-    if (!supabaseConfigured()) {
-      return NextResponse.json(
-        { erro: "Supabase não configurado." },
-        { status: 503, headers: NO_STORE }
-      );
-    }
-
     const senha = new URL(req.url).searchParams.get("senha");
     if (!(await adminGestaoAutorizado(req, senha))) {
       return NextResponse.json(
         { erro: "Não autorizado." },
         { status: 401, headers: NO_STORE }
+      );
+    }
+
+    if (!supabaseConfigured()) {
+      return NextResponse.json(
+        { erro: "Supabase não configurado." },
+        { status: 503, headers: NO_STORE }
       );
     }
 

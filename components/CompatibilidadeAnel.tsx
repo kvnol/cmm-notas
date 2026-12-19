@@ -46,7 +46,7 @@ export function CompatibilidadeAnel({
             cy={tamanho / 2}
             r={raio}
             fill="none"
-            stroke="#2A2A2A"
+            stroke="rgb(var(--cmm-border))"
             strokeWidth="10"
           />
           {comEvidencia && (
@@ -74,7 +74,7 @@ export function CompatibilidadeAnel({
         <p className="text-[10px] font-semibold uppercase tracking-wider text-cmm-muted">
           Compatibilidade
         </p>
-        <p className="mt-1 font-display text-2xl tracking-wide" style={{ color: cor }}>
+        <p className="mt-1 font-display text-2xl tracking-wide text-cmm-text">
           {rotulo}
         </p>
         <p className="mt-2 text-xs text-cmm-muted">

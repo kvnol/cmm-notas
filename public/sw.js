@@ -1,5 +1,5 @@
-/* Cache online → offline: shell, páginas visitadas, estáticos e GET /api públicos. */
-const VERSION = "v4";
+/* Cache online → offline: shell, estáticos e GET públicos. Páginas/API pessoais não entram. */
+const VERSION = "v6";
 const SHELL = `cmm-shell-${VERSION}`;
 const PAGES = `cmm-pages-${VERSION}`;
 const API = `cmm-api-${VERSION}`;
@@ -42,6 +42,16 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "cmm-clear-personal-cache") {
+    event.waitUntil(
+      Promise.all([caches.delete(PAGES), caches.delete(API)]).then(() => {
+        event.source?.postMessage?.({ type: "cmm-personal-cache-cleared" });
+      })
+    );
+  }
+});
+
 self.addEventListener("sync", (event) => {
   if (event.tag === "cmm-fila") {
     event.waitUntil(
@@ -60,7 +70,6 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
 
-  // Capas e fontes externas usadas pelo app
   if (
     url.hostname === "cdn-images.dzcdn.net" ||
     url.hostname === "e-cdns-images.dzcdn.net" ||
@@ -92,7 +101,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // RSC / soft navigation e demais GETs same-origin
   event.respondWith(networkFirstPage(request));
 });
 
@@ -100,10 +108,12 @@ function apiCacheavel(pathname) {
   if (pathname.startsWith("/api/auth")) return false;
   if (pathname.startsWith("/api/admin")) return false;
   if (pathname.startsWith("/api/me")) return false;
+  if (pathname.startsWith("/api/reco")) return false;
+  if (pathname.startsWith("/api/onboarding")) return false;
+  if (pathname === "/api/health") return false;
   if (pathname === "/api/presenca" || pathname.startsWith("/api/presenca/")) {
     return false;
   }
-  // Catálogo/detalhe carregam meu_voto por sessão — nunca cachear.
   if (pathname === "/api/albuns" || pathname.startsWith("/api/albuns/")) {
     return false;
   }
@@ -113,10 +123,17 @@ function apiCacheavel(pathname) {
   return true;
 }
 
+function respostaPodeCachear(res) {
+  if (!res || !res.ok) return false;
+  const cc = res.headers.get("Cache-Control") || "";
+  if (/private|no-store/i.test(cc)) return false;
+  return true;
+}
+
 async function networkFirstPage(request) {
   try {
     const res = await fetch(request);
-    if (res.ok) {
+    if (respostaPodeCachear(res) && request.mode !== "navigate") {
       const cache = await caches.open(PAGES);
       await cache.put(request, res.clone());
       await trimCache(PAGES, MAX_PAGES);
@@ -127,7 +144,7 @@ async function networkFirstPage(request) {
       (await caches.match(request)) ||
       (await caches.match(new URL(request.url).pathname)) ||
       (request.mode === "navigate"
-        ? (await caches.match("/")) || (await caches.match("/offline"))
+        ? (await caches.match("/offline"))
         : null);
     if (cached) return cached;
     if (request.mode === "navigate") {
@@ -143,7 +160,7 @@ async function networkFirstPage(request) {
 async function networkFirstApi(request) {
   try {
     const res = await fetch(request);
-    if (res.ok) {
+    if (respostaPodeCachear(res)) {
       const cache = await caches.open(API);
       await cache.put(request, res.clone());
       await trimCache(API, MAX_API);
@@ -211,9 +228,11 @@ function offlineHtml() {
   <meta name="theme-color" content="#C8102E" />
   <title>Offline — Padrinhos CMM</title>
   <style>
-    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0A0A0A;color:#F5F5F5;font-family:system-ui,sans-serif;padding:1.5rem;text-align:center}
+    :root{color-scheme:dark;--bg:#0A0A0A;--fg:#F5F5F5;--muted:#A3A3A3}
+    @media (prefers-color-scheme: light){:root{color-scheme:light;--bg:#F7F7F7;--fg:#171717;--muted:#525252}}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;padding:1.5rem;text-align:center}
     h1{font-size:1.75rem;letter-spacing:.04em;margin:0 0 .75rem}
-    p{color:#A3A3A3;margin:0 0 1.25rem;max-width:22rem;line-height:1.45}
+    p{color:var(--muted);margin:0 0 1.25rem;max-width:22rem;line-height:1.45}
     a{color:#fff;background:#C8102E;text-decoration:none;padding:.7rem 1rem;border-radius:.4rem;display:inline-block}
   </style>
 </head>

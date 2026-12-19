@@ -14,6 +14,9 @@ export type NotaCaster = {
   foto_url?: string | null;
   nickname?: string | null;
   href?: string | null;
+  confirmado_em?: string | null;
+  confirmado_por?: string | null;
+  trecho_inicio_seg?: number | null;
 };
 
 export type NotaCasterInput = {
@@ -21,7 +24,24 @@ export type NotaCasterInput = {
   nota: number;
   padrinho_id?: string | null;
   origem?: OrigemNotaCaster;
+  trecho_inicio_seg?: number | null;
 };
+
+export function colunaConfirmacaoCasterAusente(
+  err: { message?: string; code?: string } | null | undefined
+): boolean {
+  const mensagem = err?.message ?? "";
+  return /confirmado_em|confirmado_por|trecho_inicio_seg/i.test(mensagem);
+}
+
+export function notaCasterConfirmada(n: {
+  confirmado_em?: string | null;
+  origem?: string | null;
+}): boolean {
+  if (n.confirmado_em) return true;
+  // Sem a coluna nova, notas manuais/planilha já entram no público.
+  return n.confirmado_em === undefined && n.origem !== "transcricao";
+}
 
 export function colunaCastersAusente(
   err: { message?: string; code?: string } | null | undefined
@@ -83,26 +103,56 @@ export function normalizarNotaCasterInput(
     raw.origem && ORIGENS_NOTA_CASTER.includes(raw.origem)
       ? raw.origem
       : "manual";
-  return { nome, nota, padrinho_id, origem };
+  const trecho =
+    raw.trecho_inicio_seg == null || raw.trecho_inicio_seg === undefined
+      ? null
+      : Math.round(Number(raw.trecho_inicio_seg));
+  const trecho_inicio_seg =
+    trecho != null && Number.isFinite(trecho) && trecho >= 0 ? trecho : null;
+  return { nome, nota, padrinho_id, origem, trecho_inicio_seg };
 }
 
 export async function carregarNotasCastersAlbum(
-  albumId: string
+  albumId: string,
+  opts?: { incluirPendentes?: boolean }
 ): Promise<NotaCaster[]> {
   try {
     const supabase = getSupabase();
-    const { data, error } = await supabase
+    const completa = await supabase
       .from("album_notas_casters")
-      .select("id, nome, nota, padrinho_id, origem")
+      .select(
+        "id, nome, nota, padrinho_id, origem, confirmado_em, confirmado_por, trecho_inicio_seg"
+      )
       .eq("album_id", albumId)
       .order("nota", { ascending: false });
 
-    if (error) {
-      if (!colunaCastersAusente(error)) console.error(error);
+    let rows: Array<Record<string, unknown>> = [];
+    if (completa.error && colunaConfirmacaoCasterAusente(completa.error)) {
+      const legado = await supabase
+        .from("album_notas_casters")
+        .select("id, nome, nota, padrinho_id, origem")
+        .eq("album_id", albumId)
+        .order("nota", { ascending: false });
+      if (legado.error) {
+        if (!colunaCastersAusente(legado.error)) console.error(legado.error);
+        return [];
+      }
+      rows = (legado.data ?? []) as Array<Record<string, unknown>>;
+    } else if (completa.error) {
+      if (!colunaCastersAusente(completa.error)) console.error(completa.error);
       return [];
+    } else {
+      rows = (completa.data ?? []) as Array<Record<string, unknown>>;
     }
-
-    const rows = data ?? [];
+    if (!opts?.incluirPendentes) {
+      rows = rows.filter((r) =>
+        notaCasterConfirmada({
+          confirmado_em:
+            "confirmado_em" in r ? (r.confirmado_em as string | null) : undefined,
+          origem: r.origem as string | null,
+        })
+      );
+    }
     const ids = [
       ...new Set(
         rows
@@ -129,18 +179,30 @@ export async function carregarNotasCastersAlbum(
     }
 
     return rows.map((r) => {
-      const pad = r.padrinho_id ? fotos.get(r.padrinho_id) : null;
+      const padrinhoId =
+        typeof r.padrinho_id === "string" && r.padrinho_id
+          ? r.padrinho_id
+          : null;
+      const pad = padrinhoId ? fotos.get(padrinhoId) : null;
       return {
-        id: r.id,
-        nome: r.nome,
+        id: String(r.id),
+        nome: String(r.nome ?? ""),
         nota: Number(r.nota),
-        padrinho_id: r.padrinho_id ?? null,
+        padrinho_id: padrinhoId,
         origem: (r.origem as OrigemNotaCaster) || "manual",
         foto_url: pad?.foto_url ?? null,
         nickname: pad?.nickname ?? null,
-        href: r.padrinho_id
-          ? perfilHref(r.padrinho_id, pad?.nickname)
-          : null,
+        href: padrinhoId ? perfilHref(padrinhoId, pad?.nickname) : null,
+        confirmado_em:
+          "confirmado_em" in r ? ((r.confirmado_em as string | null) ?? null) : null,
+        confirmado_por:
+          "confirmado_por" in r
+            ? ((r.confirmado_por as string | null) ?? null)
+            : null,
+        trecho_inicio_seg:
+          "trecho_inicio_seg" in r && r.trecho_inicio_seg != null
+            ? Number(r.trecho_inicio_seg)
+            : null,
       };
     });
   } catch (e) {
@@ -154,6 +216,21 @@ export async function contarProgramasCaster(
   padrinhoId: string
 ): Promise<number> {
   try {
+    const comConfirmacao = await getSupabase()
+      .from("album_notas_casters")
+      .select("id", { count: "exact", head: true })
+      .eq("padrinho_id", padrinhoId)
+      .not("confirmado_em", "is", null);
+    if (!comConfirmacao.error) return comConfirmacao.count ?? 0;
+    if (!colunaConfirmacaoCasterAusente(comConfirmacao.error)) {
+      if (
+        !colunaCastersAusente(comConfirmacao.error) &&
+        comConfirmacao.error.code !== "42501"
+      ) {
+        console.error("[casters] count", comConfirmacao.error);
+      }
+      return 0;
+    }
     const { count, error } = await getSupabase()
       .from("album_notas_casters")
       .select("id", { count: "exact", head: true })
@@ -428,6 +505,8 @@ async function notificarCastersEmAlbuns(
 export async function salvarNotasCastersAlbum(opts: {
   albumId: string;
   notas: NotaCasterInput[];
+  /** Quem confirmou as notas manuais no admin. */
+  confirmadoPor?: string | null;
 }): Promise<{ ok: true; media: number | null } | { ok: false; erro: string }> {
   const normalizadas: NotaCasterInput[] = [];
   const vistosPadrinho = new Set<string>();
@@ -455,11 +534,20 @@ export async function salvarNotasCastersAlbum(opts: {
 
   const supabase = getSupabase();
 
-  const { data: antesRows } = await supabase
+  const antesCompleta = await supabase
     .from("album_notas_casters")
-    .select("padrinho_id")
+    .select("padrinho_id, confirmado_em")
     .eq("album_id", opts.albumId)
     .not("padrinho_id", "is", null);
+  let antesRows: { padrinho_id: string | null }[] | null = antesCompleta.data;
+  if (antesCompleta.error && colunaConfirmacaoCasterAusente(antesCompleta.error)) {
+    const legado = await supabase
+      .from("album_notas_casters")
+      .select("padrinho_id")
+      .eq("album_id", opts.albumId)
+      .not("padrinho_id", "is", null);
+    antesRows = legado.data;
+  }
   const padrinhosAntes = new Set(
     (antesRows ?? [])
       .map((r) => r.padrinho_id as string | null)
@@ -486,9 +574,28 @@ export async function salvarNotasCastersAlbum(opts: {
         nota: n.nota,
         origem: n.origem ?? "manual",
         atualizado_em: agora,
+        trecho_inicio_seg: n.trecho_inicio_seg ?? null,
+        // Salvar no admin confirma a linha (inclusive proposta de transcrição).
+        confirmado_em: agora,
+        confirmado_por: opts.confirmadoPor ?? null,
       }))
     );
-    if (insErr) {
+    if (insErr && colunaConfirmacaoCasterAusente(insErr)) {
+      const retry = await supabase.from("album_notas_casters").insert(
+        normalizadas.map((n) => ({
+          album_id: opts.albumId,
+          padrinho_id: n.padrinho_id ?? null,
+          nome: n.nome,
+          nota: n.nota,
+          origem: n.origem ?? "manual",
+          atualizado_em: agora,
+        }))
+      );
+      if (retry.error) {
+        console.error("[casters] insert", retry.error);
+        return { ok: false, erro: mensagemErroCasters(retry.error) };
+      }
+    } else if (insErr) {
       console.error("[casters] insert", insErr);
       return { ok: false, erro: mensagemErroCasters(insErr) };
     }

@@ -23,20 +23,20 @@ export async function POST(req: Request) {
       );
     }
 
-    const rl = checarRateLimit(ipFrom(req));
-    if (!rl.ok) {
-      return NextResponse.json(
-        { erro: "Muitas tentativas. Aguarde alguns minutos." },
-        { status: 429 }
-      );
-    }
-
     const body = (await req.json()) as { telefone?: unknown; senha?: unknown };
     const telefone =
       typeof body.telefone === "string"
         ? normalizarTelefone(body.telefone)
         : null;
     const senha = typeof body.senha === "string" ? body.senha : "";
+
+    const rlTel = await checarRateLimit(ipFrom(req), telefone);
+    if (!rlTel.ok) {
+      return NextResponse.json(
+        { erro: "Muitas tentativas. Aguarde alguns minutos." },
+        { status: 429 }
+      );
+    }
 
     if (!telefone || !senha) {
       return NextResponse.json(

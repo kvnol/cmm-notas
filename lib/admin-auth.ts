@@ -1,4 +1,5 @@
-import { verificarAdmin, getSession } from "@/lib/auth";
+import { verificarAdmin, getSession, adminStepupValido } from "@/lib/auth";
+import { secretsIguais } from "@/lib/timing-safe";
 import {
   normalizarPapel,
   type PapelPadrinho,
@@ -19,7 +20,7 @@ export function adminAutorizado(
   return (
     !!senha &&
     !!process.env.ADMIN_SECRET &&
-    senha === process.env.ADMIN_SECRET
+    secretsIguais(senha, process.env.ADMIN_SECRET)
   );
 }
 
@@ -86,7 +87,11 @@ export async function nivelAcesso(
   if (adminAutorizado(req, senha)) return "dono";
   const session = await getSession();
   if (!session) return null;
-  return papelDoPadrinho(session.sub);
+  const papel = await papelDoPadrinho(session.sub);
+  if (!papel) return null;
+  // Staff: sessão sozinha não basta — senha + TOTP no step-up.
+  if (!(await adminStepupValido(session.sub))) return null;
+  return papel;
 }
 
 /** @deprecated use nivelAcesso */

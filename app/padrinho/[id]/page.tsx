@@ -243,7 +243,7 @@ export default async function PadrinhoPerfilPage(props: PageProps) {
                     <a
                       href={r.url}
                       target="_blank"
-                      rel="noopener noreferrer"
+                      rel="noopener noreferrer nofollow"
                       className="rounded border border-cmm-border px-2.5 py-1 text-xs text-cmm-muted transition hover:border-cmm-red hover:text-cmm-text"
                     >
                       {r.titulo}

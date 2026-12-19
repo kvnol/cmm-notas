@@ -43,7 +43,7 @@ function linkHtml(href: string, rotulo: string): string {
     visivel !== rotulo
       ? ` title="${rotulo.replace(/"/g, "&quot;")}"`
       : "";
-  return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="break-all text-cmm-red underline hover:text-cmm-red-hover"${title}>${visivel}</a>`;
+  return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer nofollow" class="break-all text-cmm-red underline hover:text-cmm-red-hover"${title}>${visivel}</a>`;
 }
 
 /** Remove pontuação final comum que costuma acompanhar a URL no texto. */

@@ -8,6 +8,46 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.80] — 2026-12-19
+
+### Adicionado
+
+- Tema claro e escuro: no primeiro acesso o site segue o tema do aparelho; na Conta dá para escolher claro, escuro ou seguir o aparelho. Uma notificação única aponta essa opção.
+- SW v6: página offline segue o tema do aparelho.
+
+## [1.25.79] — 2026-12-19
+
+### Adicionado
+
+- Staff no `/admin`: sessão sozinha não basta — senha da conta + Google Authenticator (`cmm_admin_stepup`, 8 h). Conta com papel `admin`/`editor` passa a exigir senha no login.
+- Rate limit de login no Postgres (`login_rate_limit.chave`), por IP **e** por telefone; fallback em memória se a migration ainda não rodou.
+- Logout grava `sessao_jti` revogado, então o JWT antigo deixa de valer.
+- `GET /api/health` (Bearer `CRON_SECRET` ou admin) confere tabelas/colunas esperadas. Migration `supabase/migrate-seguranca-operacao.sql` + tabela `schema_migrations`.
+- Comentário novo aceita `client_id` (UUID) para o reenvio offline não duplicar.
+- Fila offline guarda o `padrinhoId`; sync ignora item de outra conta.
+- Consentimento antes do GA4; política de privacidade cita `via_reco`, `reco_sem_interesse` e o rate limit no banco.
+- Casters: `confirmado_em` / `confirmado_por` / `trecho_inicio_seg`; transcrição entra como proposta até o admin salvar. Público e média só usam notas confirmadas.
+- Export CSV de padrinhos registra `admin.padrinhos.export` no log de ações.
+- `docs/BACKUP.md` (pg_dump semanal + teste de restauração).
+
+### Alterado
+
+- SW v5: não cacheia navegações nem respostas `private`/`no-store`; login e logout limpam caches de páginas/API.
+- Links de markdown e redes do perfil: só `http(s)`, `rel="noopener noreferrer nofollow"`. Foto: teto 8 MB no cliente, resize 320 px, teto ~280 KB no servidor.
+- Comparação de `ADMIN_SECRET` / `CRON_SECRET` em tempo constante.
+- Exclusão definitiva anonimiza `acoes_log` (ator e alvo padrinho).
+- README: Next 15, tags de papel, staff com senha+TOTP. Compatibilidade continua descrita como inspirada no Tasteometer.
+
+### Segurança
+
+- Cookie de sessão já era `HttpOnly`. O JWT ainda carrega o telefone (dado pessoal); o logout invalida o `jti` no banco.
+- Com `service_role`, o RLS não autoriza sozinho: rotas sensíveis checam sessão e dono; testes em `tests/authz-rotas.test.ts`.
+
+### Medição
+
+- Entre `1.25.31` e `1.25.78` a série **não** ficou homogênea. Mudanças que tocam exposição ou copy da reco/onboarding/vs-podcast/voto: `1.25.56` (menos texto, inclusive onboarding), `1.25.65` (home: bem avaliados abaixo do catálogo; link Você vs podcast na Conta), `1.25.66` (Bem avaliados entre filtros e a grade). `1.25.49` muda o arredondamento da média dos casters (nota do podcast), o que altera o gabarito de vs-podcast. A leitura de janeiro deve tratar a janela como série com esses cortes, ou restringir a SQL `via_reco` a partir do Ready da `1.25.31` e anotar estes deploys.
+- A partir desta versão: **congelar** Bem avaliados, onboarding, vs-podcast, voto e atribuição até a leitura formal.
+
 ## [1.25.78] — 2026-12-19
 
 ### Alterado

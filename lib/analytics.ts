@@ -21,6 +21,38 @@ export function gaMeasurementId(): string | undefined {
   return id;
 }
 
+export const ANALYTICS_CONSENT_KEY = "cmm_analytics_consent";
+export const ANALYTICS_CONSENT_EVENT = "cmm-analytics-consent";
+
+export type AnalyticsConsent = "granted" | "denied";
+
+export function lerAnalyticsConsentimento(): AnalyticsConsent | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const v = window.localStorage.getItem(ANALYTICS_CONSENT_KEY);
+    if (v === "granted" || v === "denied") return v;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function analyticsConsentido(): boolean {
+  return lerAnalyticsConsentimento() === "granted";
+}
+
+export function definirAnalyticsConsentimento(valor: AnalyticsConsent): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(ANALYTICS_CONSENT_KEY, valor);
+  } catch {
+    /* ignore */
+  }
+  window.dispatchEvent(
+    new CustomEvent(ANALYTICS_CONSENT_EVENT, { detail: { valor } })
+  );
+}
+
 function limparParams(params?: GaParams): Record<string, string | number | boolean> {
   const out: Record<string, string | number | boolean> = {};
   if (!params) return out;
@@ -71,7 +103,7 @@ function comGtag(fn: () => void): void {
 /** Pageview SPA (App Router). */
 export function trackPageView(path: string, title?: string) {
   const id = gaMeasurementId();
-  if (!id || typeof window === "undefined") return;
+  if (!id || typeof window === "undefined" || !analyticsConsentido()) return;
   comGtag(() => {
     window.gtag?.("event", "page_view", {
       page_path: path,
@@ -85,7 +117,7 @@ export function trackPageView(path: string, title?: string) {
 /** Evento genérico GA4. */
 export function trackEvent(name: string, params?: GaParams) {
   const id = gaMeasurementId();
-  if (!id || typeof window === "undefined") return;
+  if (!id || typeof window === "undefined" || !analyticsConsentido()) return;
   comGtag(() => {
     window.gtag?.("event", name, {
       ...limparParams(params),

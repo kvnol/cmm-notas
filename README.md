@@ -3,7 +3,7 @@
 Sistema de notas dos **Padrinhos** do podcast [Crazy Metal Mind](https://crazymetalmind.com).  
 Catálogo de álbuns com a nota do podcast (planilha), média dos padrinhos e votação (1 voto por álbum, editável).
 
-Stack: **Next.js 14 (App Router) + TypeScript + Tailwind**, **Supabase** (Postgres, só via `SERVICE_ROLE_KEY` no servidor), deploy na **Vercel Hobby** com Cron diário.
+Stack: **Next.js 15 (App Router) + TypeScript + Tailwind**, **Supabase** (Postgres, só via `SERVICE_ROLE_KEY` no servidor), deploy na **Vercel Hobby** com Cron diário.
 
 ---
 
@@ -63,6 +63,9 @@ cp .env.example .env.local
      (se a tabela já existia sem permissão: `supabase/fix-album-notas-casters-grants.sql`)
    - aviso de novo seguidor → `supabase/migrate-notificacoes-novo-seguidor.sql`
    - fixar comentários no mural → `supabase/migrate-comentarios-fixar.sql`
+   - presença online → `supabase/migrate-padrinhos-presenca.sql`
+   - avisos de papel e caster → `supabase/migrate-notificacoes-papel-caster.sql`
+   - segurança/operação (`1.25.79`) → `supabase/migrate-seguranca-operacao.sql`
 6. Em **Project Settings → API**, copie:
    - **Project URL** → vai em `SUPABASE_URL`
    - **service_role** (`secret`) → vai em `SUPABASE_SERVICE_ROLE_KEY`  
@@ -155,7 +158,8 @@ Checklist rápido:
 2. Clique em um álbum → **Dar minha nota** → modal de telefone.
 3. Primeiro acesso: nome (+ `ACCESS_CODE` se configurado) → conta criada e voto salvo.
 4. Header → **Perfil** (foto, redes, tops) / nome → **Sair**.
-5. `/admin` com `ADMIN_SECRET` → abas Sync, Álbuns e Padrinhos.
+5. `/admin` com `ADMIN_SECRET` → abas Sync, Álbuns e Padrinhos. Staff logado confirma senha + autenticador.
+6. Depois do deploy: `curl` em `/api/health` com `Authorization: Bearer $CRON_SECRET`.
 
 Testes e build:
 
@@ -170,14 +174,17 @@ Não há lista pré-cadastrada. O padrinho se cadastra no modal **Entrar para vo
 
 1. **Entrar** (header) ou **Dar minha nota**.
 2. Telefone → `POST /api/auth/check`.
-   - Já existe e está ativo → entra na hora.
+   - Já existe, está ativo e **não** tem senha nem papel de staff → entra na hora.
    - Não existe → nome (+ código) → `POST /api/auth/register`.
 3. Se a conta já tiver senha, o login pede a senha e, se o Google Authenticator estiver ativo, o código de 6 dígitos.
-4. Se havia um voto pendente, ele é enviado após o login.
-5. Enquanto senha ou autenticador estiverem pendentes, o site mostra um aviso no topo para concluir a segurança.
-6. A senha só é cadastrada junto com um e-mail, usado em **Esqueci a senha**.
+4. Conta com papel `admin` ou `editor` **sempre** pede senha. Sem senha cadastrada, o login recusa.
+5. Se havia um voto pendente, ele é enviado após o login.
+6. Enquanto senha ou autenticador estiverem pendentes, o site mostra um aviso no topo para concluir a segurança.
+7. A senha só é cadastrada junto com um e-mail, usado em **Esqueci a senha**.
 
-**Limitação consciente:** sem SMS/OTP. Enquanto a conta não tiver senha, quem souber o telefone entra como ela. Depois da senha, o login exige a senha. Há rate limit por IP (10 tentativas / 15 min). Use `ACCESS_CODE` para frear cadastros aleatórios.
+**Limitação consciente:** sem SMS/OTP. Enquanto a conta comum não tiver senha, quem souber o telefone entra como ela. Depois da senha, o login exige a senha. Rate limit por IP **e** telefone (10 tentativas / 15 min), persistido no banco. Use `ACCESS_CODE` para frear cadastros aleatórios.
+
+Staff no `/admin` confirma de novo senha + autenticador (cookie `cmm_admin_stepup`, 8 h). A senha `ADMIN_SECRET` continua valendo para o dono.
 
 ---
 
@@ -293,14 +300,14 @@ Cookies de sessão usam `Secure` em produção (`SameSite=Lax`), então o site p
 
 ## Admin
 
-URL: `/admin` · senha = `ADMIN_SECRET`
+URL: `/admin` · senha = `ADMIN_SECRET` (dono)
 
 Dois papéis de padrinho (além da senha `ADMIN_SECRET`):
 
 | Papel | Acesso |
 |-------|--------|
-| `editor` | Edita álbuns; edita e avança batalhas. Entra pelo menu sem senha. |
-| `admin` | Cadastra/edita álbuns, sync da planilha, gerencia padrinhos e cria/edita/avança/exclui batalhas. Entra pelo menu sem senha. |
+| `editor` | Edita álbuns; edita e avança batalhas. Precisa estar logado, com senha e autenticador; no painel confirma senha + código. |
+| `admin` | Cadastra/edita álbuns, sync da planilha, gerencia padrinhos e cria/edita/avança/exclui batalhas. Mesmo passo de senha + autenticador. |
 
 | Aba | Função |
 |-----|--------|
@@ -309,18 +316,21 @@ Dois papéis de padrinho (além da senha `ADMIN_SECRET`):
 | Padrinhos | Lista, desativar/reativar, editar nome, remover, exportar CSV, definir papel admin/editor |
 | Batalhas | Editar/avançar para editor e admin; excluir só admin/dono |
 
-Quem for admin ou editor mostra a tag do papel abaixo do avatar.
+Quem for admin ou editor mostra a tag do papel no perfil público, ao lado do nome.
 
 ---
 
 ## Observações úteis
 
 - Visitantes veem tudo; só padrinhos logados votam.
+- O tema do site segue o do aparelho no primeiro acesso; na Conta dá para escolher claro, escuro ou seguir o aparelho.
+- Compatibilidade entre padrinhos: algoritmo inspirado no Tasteometer.
 - 1 voto por padrinho por álbum (upsert; pode atualizar/remover).
 - Capas: Deezer → iTunes → manual no admin. Aliases em `lib/aliases.ts`.
 - A sincronização da planilha só adiciona álbuns novos. Dados já existentes, inclusive edições feitas no admin, permanecem como estão.
 - Comentários na página do álbum: threads, **negrito** / *itálico* / links, like/dislike, ordenação. Edição só na **mesma sessão** que criou o comentário (após logout, não edita mais).
-- Plano gratuito Supabase pausa por inatividade; o cron diário ajuda a manter vivo.
+- Plano gratuito Supabase pausa por inatividade; o cron diário ajuda a manter vivo. Backup: `docs/BACKUP.md`.
+- GA4 só carrega depois do consentimento no banner de cookies.
 
 ---
 

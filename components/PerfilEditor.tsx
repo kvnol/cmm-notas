@@ -20,6 +20,7 @@ import { PAGE_SHELL } from "@/lib/page-shell";
 import { avaliarCompletudePerfil } from "@/lib/perfil-completude";
 import { ContaExclusao } from "./ContaExclusao";
 import { ContaLinksLegais } from "./ContaLinksLegais";
+import { TemaConta } from "./TemaConta";
 import { DeezerAutocomplete } from "./DeezerAutocomplete";
 import { PadrinhoAvatar } from "./PadrinhoAvatar";
 import { PerfilCompletudeBarra } from "./PerfilCompletudeBarra";
@@ -179,6 +180,10 @@ export function PerfilEditor({ inicial }: Props) {
       toast("Escolha uma imagem.", "erro");
       return;
     }
+    if (file.size > 8 * 1024 * 1024) {
+      toast("A foto original pode ter no máximo 8 MB.", "erro");
+      return;
+    }
     try {
       const data = await redimensionarFoto(file);
       setFoto(data);
@@ -240,6 +245,7 @@ export function PerfilEditor({ inicial }: Props) {
 
   return (
     <div className={`${PAGE_SHELL} space-y-8 py-8`}>
+    <TemaConta />
     <form
       onSubmit={(e) => void salvar(e)}
       className="space-y-8"

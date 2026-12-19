@@ -87,6 +87,10 @@ function headersAdmin(secret: string, json = false): HeadersInit {
 
 export default function AdminPage() {
   const [senha, setSenha] = useState("");
+  const [codigoTotp, setCodigoTotp] = useState("");
+  const [precisaStepup, setPrecisaStepup] = useState(false);
+  const [stepupPapel, setStepupPapel] = useState<NivelAdmin | null>(null);
+  const [stepupErro, setStepupErro] = useState<string | null>(null);
   const [autenticado, setAutenticado] = useState(false);
   const [nivel, setNivel] = useState<NivelAdmin>("dono");
   const [checandoSessao, setChecandoSessao] = useState(true);
@@ -279,12 +283,22 @@ export default function AdminPage() {
     void fetch("/api/admin/sessao", { cache: "no-store" })
       .then((res) => res.json())
       .then(async (data) => {
-        if (!ativo || !data?.admin) return;
-        const papel: NivelAdmin =
+        if (!ativo) return;
+        const papel: NivelAdmin | null =
           data.papel === "admin" || data.papel === "editor"
             ? data.papel
-            : "editor";
-        // Sessão do padrinho — sem senha.
+            : null;
+        if (papel && data.precisa_stepup) {
+          setPrecisaStepup(true);
+          setStepupPapel(papel);
+          if (!data.tem_senha || !data.totp_ativo) {
+            setStepupErro(
+              "Staff precisa de senha e Google Authenticator ativos em Segurança."
+            );
+          }
+          return;
+        }
+        if (!data?.admin || !papel) return;
         setNivel(papel);
         setAba(
           SYNC_PLANILHA_HABILITADA && ehGestao(papel) ? "sync" : "capas"
@@ -304,6 +318,37 @@ export default function AdminPage() {
   async function entrar(e: React.FormEvent) {
     e.preventDefault();
     await carregar(senha, "dono");
+  }
+
+  async function confirmarStepup(e: React.FormEvent) {
+    e.preventDefault();
+    setCarregando(true);
+    setStepupErro(null);
+    try {
+      const res = await fetch("/api/admin/stepup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ senha, codigo: codigoTotp }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setStepupErro(data.erro ?? "Não foi possível confirmar.");
+        return;
+      }
+      const papel: NivelAdmin =
+        data.papel === "admin" || data.papel === "editor"
+          ? data.papel
+          : stepupPapel ?? "editor";
+      setPrecisaStepup(false);
+      setNivel(papel);
+      setAba(SYNC_PLANILHA_HABILITADA && ehGestao(papel) ? "sync" : "capas");
+      setAutenticado(true);
+      await carregar("", papel);
+    } catch {
+      setStepupErro("Falha ao confirmar o acesso.");
+    } finally {
+      setCarregando(false);
+    }
   }
 
   async function sincronizar(forcar = false) {
@@ -693,6 +738,48 @@ export default function AdminPage() {
 
       {checandoSessao && !autenticado ? (
         <p className="mt-6 text-sm text-cmm-muted">Carregando…</p>
+      ) : precisaStepup && !autenticado ? (
+        <form
+          onSubmit={confirmarStepup}
+          className="mt-6 max-w-sm space-y-3 rounded-lg border border-cmm-border bg-cmm-card p-4"
+        >
+          <p className="text-sm text-cmm-muted">
+            Conta {stepupPapel}: confirme senha e o código do autenticador.
+          </p>
+          {stepupErro ? (
+            <p className="text-sm text-cmm-red">{stepupErro}</p>
+          ) : null}
+          <label className="block text-xs text-cmm-muted">
+            Senha da conta
+            <input
+              type="password"
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+              className="mt-1 w-full rounded border border-cmm-border bg-cmm-bg px-3 py-2 text-sm"
+              required
+              autoComplete="current-password"
+            />
+          </label>
+          <label className="block text-xs text-cmm-muted">
+            Código do autenticador
+            <input
+              type="text"
+              inputMode="numeric"
+              value={codigoTotp}
+              onChange={(e) => setCodigoTotp(e.target.value)}
+              className="mt-1 w-full rounded border border-cmm-border bg-cmm-bg px-3 py-2 text-sm"
+              required
+              autoComplete="one-time-code"
+            />
+          </label>
+          <button
+            type="submit"
+            disabled={carregando}
+            className="rounded bg-cmm-red-solid px-4 py-2 text-sm text-white hover:bg-cmm-red-hover disabled:opacity-50"
+          >
+            {carregando ? "…" : "Confirmar"}
+          </button>
+        </form>
       ) : !autenticado ? (
         <form
           onSubmit={entrar}
@@ -722,7 +809,7 @@ export default function AdminPage() {
           {nivel !== "dono" && (
             <div className="rounded-lg border border-cmm-border bg-cmm-card p-3 text-sm text-cmm-muted">
               <p>
-                Entrada pela sessão — sem senha. Você está como{" "}
+                Sessão + senha + autenticador. Você está como{" "}
                 <span className="text-cmm-red">{nivel}</span>
                 {nivel === "editor"
                   ? ": edita álbuns e edita/avança batalhas."

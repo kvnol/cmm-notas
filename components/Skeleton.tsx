@@ -21,7 +21,7 @@ export function AlbumCardSkeleton() {
       className="flex flex-col overflow-hidden rounded-lg border border-cmm-border bg-cmm-card"
       aria-hidden
     >
-      <div className="aspect-square animate-pulse bg-gradient-to-br from-cmm-card via-[#1a0a0e] to-cmm-red/20" />
+      <div className="aspect-square animate-pulse bg-gradient-to-br from-cmm-card via-cmm-bg to-cmm-red/20" />
       <div className="space-y-2 p-3">
         <Skeleton className="h-3 w-1/3" />
         <Skeleton className="h-4 w-2/3" />
@@ -197,7 +197,7 @@ export function AlbumPageSkeleton() {
       <span className="sr-only">Carregando álbum…</span>
       <Skeleton className="h-4 w-36" />
       <div className="mt-4 grid gap-8 md:grid-cols-[minmax(0,320px)_1fr]">
-        <div className="aspect-square animate-pulse rounded-lg border border-cmm-border bg-gradient-to-br from-cmm-card via-[#1a0a0e] to-cmm-red/20" />
+        <div className="aspect-square animate-pulse rounded-lg border border-cmm-border bg-gradient-to-br from-cmm-card via-cmm-bg to-cmm-red/20" />
         <div className="space-y-6">
           <div className="space-y-2">
             <Skeleton className="h-3 w-24" />

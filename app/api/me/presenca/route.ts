@@ -9,7 +9,10 @@ export const revalidate = 0;
 export async function POST() {
   const session = await getSession();
   if (!session) {
-    return NextResponse.json({ erro: "Não autenticado." }, { status: 401 });
+    return NextResponse.json(
+      { erro: "Não autenticado." },
+      { status: 401, headers: { "Cache-Control": "private, no-store" } }
+    );
   }
   if (!supabaseConfigured()) {
     return NextResponse.json(
@@ -19,7 +22,10 @@ export async function POST() {
   }
   try {
     await registrarPresenca(session.sub);
-    return NextResponse.json({ ok: true });
+    return NextResponse.json(
+      { ok: true },
+      { headers: { "Cache-Control": "private, no-store" } }
+    );
   } catch (e) {
     console.error(e);
     return NextResponse.json(

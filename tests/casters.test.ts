@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   mediaNotasCasters,
   normalizarNotaCasterInput,
+  notaCasterConfirmada,
 } from "@/lib/casters";
 
 describe("casters", () => {
@@ -27,6 +28,7 @@ describe("casters", () => {
       nota: 8.6,
       padrinho_id: "abc",
       origem: "manual",
+      trecho_inicio_seg: null,
     });
     expect(
       normalizarNotaCasterInput({ nome: " ", nota: 8 })
@@ -44,6 +46,22 @@ describe("casters", () => {
       nota: 7,
       padrinho_id: null,
       origem: "manual",
+      trecho_inicio_seg: null,
     });
+  });
+
+  it("nota de transcrição só entra no público depois de confirmar", () => {
+    expect(
+      notaCasterConfirmada({ origem: "transcricao", confirmado_em: null })
+    ).toBe(false);
+    expect(
+      notaCasterConfirmada({
+        origem: "transcricao",
+        confirmado_em: "2026-12-19T00:00:00Z",
+      })
+    ).toBe(true);
+    expect(
+      notaCasterConfirmada({ origem: "manual", confirmado_em: undefined })
+    ).toBe(true);
   });
 });

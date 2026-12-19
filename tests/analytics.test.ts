@@ -19,9 +19,16 @@ describe("trackPageView", () => {
   it("enfileira a pageview até o gtag existir", () => {
     vi.stubEnv("NEXT_PUBLIC_GA_MEASUREMENT_ID", "G-TEST1234");
     const doc = { title: "Padrinhos CMM" };
+    const store = new Map<string, string>([["cmm_analytics_consent", "granted"]]);
     global.window = {
       location: { href: "https://padrinhoscmm.com.br/" },
       document: doc,
+      localStorage: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => {
+          store.set(k, v);
+        },
+      },
     } as unknown as Window & typeof globalThis;
 
     trackPageView("/");
@@ -37,5 +44,19 @@ describe("trackPageView", () => {
         send_to: "G-TEST1234",
       })
     );
+  });
+
+  it("não dispara sem consentimento", () => {
+    vi.stubEnv("NEXT_PUBLIC_GA_MEASUREMENT_ID", "G-TEST1234");
+    const gtag = vi.fn();
+    global.window = {
+      gtag,
+      localStorage: {
+        getItem: () => null,
+        setItem: () => undefined,
+      },
+    } as unknown as Window & typeof globalThis;
+    trackPageView("/");
+    expect(gtag).not.toHaveBeenCalled();
   });
 });

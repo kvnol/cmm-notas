@@ -17,7 +17,10 @@ export async function POST(req: Request) {
 
     const session = await getSession();
     if (!session) {
-      return NextResponse.json({ erro: "Não autenticado." }, { status: 401 });
+      return NextResponse.json(
+        { erro: "Não autenticado." },
+        { status: 401, headers: { "Cache-Control": "private, no-store" } }
+      );
     }
 
     const body = (await req.json().catch(() => ({}))) as {

@@ -44,7 +44,7 @@ export function AlbumCover({
 
   return (
     <div
-      className={`relative aspect-square overflow-hidden bg-gradient-to-br from-cmm-card via-[#1a0a0e] to-cmm-red/30 ${className}`}
+      className={`relative aspect-square overflow-hidden bg-gradient-to-br from-cmm-card via-cmm-bg to-cmm-red/30 ${className}`}
     >
       {show ? (
         <Image

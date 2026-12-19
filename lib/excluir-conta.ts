@@ -128,6 +128,16 @@ export async function purgarContasExcluidas(): Promise<{
       .update({ criador_id: null })
       .eq("criador_id", id);
 
+    await supabase
+      .from("acoes_log")
+      .update({ ator_id: null, ator_nome: null })
+      .eq("ator_id", id);
+    await supabase
+      .from("acoes_log")
+      .update({ alvo_id: null, alvo_rotulo: null })
+      .eq("alvo_tipo", "padrinho")
+      .eq("alvo_id", id);
+
     const del = await supabase.from("padrinhos").delete().eq("id", id);
     if (del.error) {
       erros.push(`${id}: ${del.error.message}`);

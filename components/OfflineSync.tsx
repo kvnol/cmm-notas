@@ -106,7 +106,7 @@ export function OfflineSync() {
   return (
     <div
       role="status"
-      className="border-b border-amber-700/40 bg-amber-950/40 px-4 py-2 text-sm text-cmm-text"
+      className="border-b border-cmm-border bg-cmm-card px-4 py-2 text-sm text-cmm-text"
     >
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
         <p>
@@ -119,7 +119,7 @@ export function OfflineSync() {
         {online && !sincronizando && (
           <button
             type="button"
-            className="font-medium text-amber-200 hover:text-white"
+            className="font-medium text-cmm-red hover:text-cmm-red-hover"
             onClick={() => {
               setSincronizando(true);
               void sincronizarFila()

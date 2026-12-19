@@ -385,7 +385,11 @@ function CommentItem({
     }
     const r = await mutacaoPadrinho(apiPath, {
       method: "POST",
-      body: JSON.stringify({ texto, parent_id: local.id }),
+      body: JSON.stringify({
+        texto,
+        parent_id: local.id,
+        client_id: crypto.randomUUID(),
+      }),
       label: "Responder comentário",
     });
     if (!r.ok) {
@@ -632,7 +636,7 @@ export function CommentsSection({
     }
     const r = await mutacaoPadrinho(path, {
       method: "POST",
-      body: JSON.stringify({ texto }),
+      body: JSON.stringify({ texto, client_id: crypto.randomUUID() }),
       label: "Publicar comentário",
     });
     if (!r.ok) {

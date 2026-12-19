@@ -10,6 +10,7 @@ import {
   trackSignUp,
 } from "@/lib/analytics";
 import { mutacaoPadrinho, pedirBackgroundSync } from "@/lib/offline-fila";
+import { limparCachePessoal } from "@/lib/sw-cache";
 import {
   payloadAtribuicaoReco,
   removerAtribuicaoReco,
@@ -101,6 +102,7 @@ export function AuthModal({
     } catch {
       /* ignore */
     }
+    await limparCachePessoal();
     await aplicarVotoPendente();
     toast(
       data?.conta_reativada

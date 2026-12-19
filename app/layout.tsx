@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Bebas_Neue, Inter } from "next/font/google";
 import { AuthProvider } from "@/components/AuthProvider";
 import { AvisoSeguranca } from "@/components/AvisoSeguranca";
+import { ConsentAnalytics } from "@/components/ConsentAnalytics";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { InstalarAppProvider } from "@/components/InstalarApp";
 import { ModoRandom } from "@/components/ModoRandom";
@@ -11,7 +12,10 @@ import { PageTransition } from "@/components/PageTransition";
 import { PresenceProvider } from "@/components/PresenceProvider";
 import { Rodape } from "@/components/Rodape";
 import { PodcastPlayerProvider } from "@/components/PodcastPlayerProvider";
+import { TemaAviso } from "@/components/TemaAviso";
+import { TemaRoot } from "@/components/TemaRoot";
 import { ToastProvider } from "@/components/Toast";
+import { TEMA_BOOT_SCRIPT } from "@/lib/tema";
 import "./globals.css";
 
 const display = Bebas_Neue({
@@ -33,7 +37,7 @@ export const metadata: Metadata = {
   applicationName: "Padrinhos CMM",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
     title: "Padrinhos CMM",
   },
   icons: {
@@ -48,7 +52,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#C8102E",
-  colorScheme: "dark",
+  colorScheme: "light dark",
   viewportFit: "cover",
 };
 
@@ -58,8 +62,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" className={`${display.variable} ${sans.variable}`}>
+    <html
+      lang="pt-BR"
+      className={`${display.variable} ${sans.variable}`}
+      suppressHydrationWarning
+    >
       <head>
+        <script dangerouslySetInnerHTML={{ __html: TEMA_BOOT_SCRIPT }} />
         {/* Capas LCP — browser pede /_next/image; optimizer busca Deezer */}
         <link rel="preconnect" href="https://cdn-images.dzcdn.net" />
         <link rel="preconnect" href="https://e-cdns-images.dzcdn.net" />
@@ -67,6 +76,8 @@ export default function RootLayout({
       </head>
       <body>
         <GoogleAnalytics />
+        <ConsentAnalytics />
+        <TemaRoot />
         <ToastProvider>
           <AuthProvider>
             <PresenceProvider>
@@ -74,6 +85,7 @@ export default function RootLayout({
                 <PodcastPlayerProvider>
                   <OfflineSync />
                   <AvisoSeguranca />
+                  <TemaAviso />
                   <PageTransition>{children}</PageTransition>
                   <Rodape />
                   <BottomNav />
