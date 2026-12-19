@@ -19,16 +19,18 @@ O SQL Editor do Supabase **não** gera backup. O cron da Vercel **não** consegu
 1. Abra [supabase.com](https://supabase.com) → o projeto do Padrinhos CMM.
 2. **Project Settings → Database**.
 3. Em **Connection string**, escolha **URI**.
-4. Prefira **Direct connection** (porta `5432`). Se a rede bloquear IPv6, use o **Session pooler** (também serve para `pg_dump`). Evite o pooler em modo **Transaction** (porta `6543`): o dump costuma falhar.
-5. Copie a URI e troque `[YOUR-PASSWORD]` pela senha do **banco** (a que você definiu ao criar o projeto). Não use a `service_role` nem a `anon`.
+4. No Mac, use o **Session pooler** (porta `5432`). A connection **Direct** (`db.<ref>.supabase.co`) neste projeto só tem IPv6; se a rede não tiver rota IPv6, o `pg_dump` falha com `could not translate host name`. Evite o pooler em modo **Transaction** (porta `6543`): o dump costuma falhar.
+5. Copie a URI e troque `[YOUR-PASSWORD]` pela senha do **banco** (a que você definiu ao criar o projeto). Não use a `service_role` nem a `anon`. No pooler o usuário é `postgres.<ref>`, não só `postgres`.
 
 Guarde essa URI só no Mac (arquivo local) ou nos secrets do GitHub. Não cole no git, no CHANGELOG nem no chat.
 
-Formato esperado:
+Formato esperado (Session pooler):
 
 ```text
-postgresql://postgres.[ref]:SENHA@HOST:5432/postgres
+postgresql://postgres.[ref]:SENHA@aws-0-REGIAO.pooler.supabase.com:5432/postgres
 ```
+
+A região (`REGIAO`) vem na URI copiada do painel. Não invente o host.
 
 ---
 
@@ -225,3 +227,13 @@ curl -sS -H "Authorization: Bearer $CRON_SECRET" \
 ```
 
 `ok: true` indica que as colunas e tabelas esperadas estão visíveis na API. Sem o header, a rota responde 401.
+
+---
+
+## Se o `pg_dump` falhar
+
+`could not translate host name "db.<ref>.supabase.co"`: a Direct connection é só IPv6. Volte ao passo 1 e copie a URI do **Session pooler**.
+
+`password authentication failed`: a senha é a do banco, não a da API. Se esqueceu, redefina em **Project Settings → Database**.
+
+Depois do dump: `unset DATABASE_URL`. Não deixe a URI no histórico se puder evitar; se a senha vazou, troque-a no painel.

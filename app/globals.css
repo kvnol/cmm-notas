@@ -4,7 +4,7 @@
 
 :root {
   color-scheme: dark;
-  --cmm-bg: 10 10 10;
+  --cmm-bg: 25 25 25;
   --cmm-card: 20 20 20;
   --cmm-border: 42 42 42;
   --cmm-red: 255 107 122;
@@ -21,7 +21,7 @@
 
 html[data-tema="dark"] {
   color-scheme: dark;
-  --cmm-bg: 10 10 10;
+  --cmm-bg: 25 25 25;
   --cmm-card: 20 20 20;
   --cmm-border: 42 42 42;
   --cmm-red: 255 107 122;

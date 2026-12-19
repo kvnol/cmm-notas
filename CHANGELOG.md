@@ -8,6 +8,12 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.81] — 2026-12-19
+
+### Alterado
+
+- Fundo dark de `#0A0A0A` para `#191919`. O vermelho de texto continua `#FF6B7A`: `#C8102E` nesse fundo fica em 2,99:1, abaixo do mínimo 4,5:1. Botões seguem em `#C8102E` com texto branco.
+
 ## [1.25.80] — 2026-12-19
 
 ### Adicionado
