@@ -248,6 +248,20 @@ export function corCompatibilidade(percentual: number): string {
   return `rgb(${canal(inicio.rgb[0], fim.rgb[0])}, ${canal(inicio.rgb[1], fim.rgb[1])}, ${canal(inicio.rgb[2], fim.rgb[2])})`;
 }
 
+const PARADAS_TEXTO = [0, 33, 66, 100] as const;
+
+/** Cor do percentual em texto: mesma escala do anel, com tons legíveis no tema ativo. */
+export function corTextoCompatibilidade(percentual: number): string {
+  const p = Math.min(100, Math.max(0, percentual));
+  let i = 0;
+  while (i < PARADAS_TEXTO.length - 2 && p > PARADAS_TEXTO[i + 1]!) i += 1;
+  const inicio = PARADAS_TEXTO[i]!;
+  const fim = PARADAS_TEXTO[i + 1]!;
+  const t = (p - inicio) / (fim - inicio);
+  const pctFim = Math.round(t * 100);
+  return `color-mix(in srgb, rgb(var(--cmm-compat-${fim})) ${pctFim}%, rgb(var(--cmm-compat-${inicio})))`;
+}
+
 function intersecao(a: Set<string>, b: Set<string>): number {
   let n = 0;
   for (const item of a) if (b.has(item)) n += 1;

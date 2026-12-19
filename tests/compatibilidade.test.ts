@@ -6,6 +6,7 @@ import {
   COMPATIBILIDADE_VERSAO,
   confiancaGlobal,
   corCompatibilidade,
+  corTextoCompatibilidade,
   elegivelParaExtremos,
   EPS_CONFIANCA,
   estadoExibicaoCompatibilidade,
@@ -57,6 +58,21 @@ describe("compatibilidade entre padrinhos", () => {
     expect(corCompatibilidade(100)).toBe("rgb(200, 16, 46)");
     expect(corCompatibilidade(-4)).toBe("rgb(163, 163, 163)");
     expect(corCompatibilidade(140)).toBe("rgb(200, 16, 46)");
+  });
+
+  it("pinta o percentual em texto com a mesma escala do anel", () => {
+    expect(corTextoCompatibilidade(0)).toBe(
+      "color-mix(in srgb, rgb(var(--cmm-compat-33)) 0%, rgb(var(--cmm-compat-0)))"
+    );
+    expect(corTextoCompatibilidade(33)).toBe(
+      "color-mix(in srgb, rgb(var(--cmm-compat-33)) 100%, rgb(var(--cmm-compat-0)))"
+    );
+    expect(corTextoCompatibilidade(66)).toBe(
+      "color-mix(in srgb, rgb(var(--cmm-compat-66)) 100%, rgb(var(--cmm-compat-33)))"
+    );
+    expect(corTextoCompatibilidade(100)).toBe(
+      "color-mix(in srgb, rgb(var(--cmm-compat-100)) 100%, rgb(var(--cmm-compat-66)))"
+    );
   });
 
   it("classifica o percentual nos níveis do anel", () => {

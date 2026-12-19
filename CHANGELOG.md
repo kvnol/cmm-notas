@@ -8,6 +8,12 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.87] — 2026-12-19
+
+### Corrigido
+
+- As porcentagens do Top 5 mais e menos compatíveis voltam a ir do cinza ao vermelho, passando por amarelo e laranja.
+
 ## [1.25.86] — 2026-12-19
 
 ### Alterado

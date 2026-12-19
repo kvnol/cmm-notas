@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PadrinhoAvatar } from "@/components/PadrinhoAvatar";
+import { corTextoCompatibilidade } from "@/lib/compatibilidade";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import type { PadrinhoCompatRank } from "@/lib/top-notas";
 
@@ -33,7 +34,10 @@ function Lista({
               <span className="min-w-0 flex-1 truncate text-sm">
                 {item.nome}
               </span>
-              <span className="shrink-0 font-display text-lg tracking-wide text-cmm-text">
+              <span
+                className="shrink-0 font-display text-lg tracking-wide"
+                style={{ color: corTextoCompatibilidade(item.percentual) }}
+              >
                 {item.percentual}%
               </span>
             </Link>

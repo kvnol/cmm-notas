@@ -12,6 +12,10 @@
   --cmm-red-hover: 224 27 58;
   --cmm-text: 245 245 245;
   --cmm-muted: 163 163 163;
+  --cmm-compat-0: 163 163 163;
+  --cmm-compat-33: 250 204 21;
+  --cmm-compat-66: 249 115 22;
+  --cmm-compat-100: 255 107 122;
   --cmm-a2hs-h: 0px;
   --cmm-player-h: 0px;
   --cmm-tabbar-h: 0px;
@@ -29,6 +33,10 @@ html[data-tema="dark"] {
   --cmm-red-hover: 224 27 58;
   --cmm-text: 245 245 245;
   --cmm-muted: 163 163 163;
+  --cmm-compat-0: 163 163 163;
+  --cmm-compat-33: 250 204 21;
+  --cmm-compat-66: 249 115 22;
+  --cmm-compat-100: 255 107 122;
 }
 
 @media (prefers-color-scheme: light) {
@@ -42,6 +50,10 @@ html[data-tema="dark"] {
     --cmm-red-hover: 176 14 40;
     --cmm-text: 23 23 23;
     --cmm-muted: 82 82 82;
+    --cmm-compat-0: 82 82 82;
+    --cmm-compat-33: 161 98 7;
+    --cmm-compat-66: 194 65 12;
+    --cmm-compat-100: 200 16 46;
   }
 }
 
@@ -55,6 +67,10 @@ html[data-tema="light"] {
   --cmm-red-hover: 176 14 40;
   --cmm-text: 23 23 23;
   --cmm-muted: 82 82 82;
+  --cmm-compat-0: 82 82 82;
+  --cmm-compat-33: 161 98 7;
+  --cmm-compat-66: 194 65 12;
+  --cmm-compat-100: 200 16 46;
 }
 
 @media (max-width: 767px) {
