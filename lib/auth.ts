@@ -75,7 +75,7 @@ export async function lerDesafioTotp(token: string): Promise<string | null> {
 }
 
 export async function getSession(): Promise<SessionPayload | null> {
-  const jar = cookies();
+  const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
   if (!token) return null;
   return verificarToken(token);

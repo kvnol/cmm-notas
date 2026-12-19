@@ -33,7 +33,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     <Ctx.Provider value={value}>
       {children}
       <div
-        className="pointer-events-none fixed bottom-[calc(6rem+var(--cmm-a2hs-h,0px)+var(--cmm-player-h,0px))] right-4 z-50 flex max-w-sm flex-col gap-2 sm:right-6"
+        className="pointer-events-none fixed bottom-[calc(6rem+var(--cmm-tabbar-h,0px)+var(--cmm-a2hs-h,0px)+var(--cmm-player-h,0px)+var(--cmm-safe-dock,0px))] right-[max(1rem,env(safe-area-inset-right,0px))] z-50 flex max-w-sm flex-col gap-2 sm:right-[max(1.5rem,env(safe-area-inset-right,0px))]"
         aria-live="polite"
       >
         {itens.map((t) => (

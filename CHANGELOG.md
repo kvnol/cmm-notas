@@ -8,6 +8,92 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.76] — 2026-12-19
+
+### Alterado
+
+- Capas: Deezer/iTunes em 250/500 (nunca 1000×1000 no client) + `next/image` WebP/AVIF `quality=70` — corta ~2 MB do payload inicial do PageSpeed.
+
+## [1.25.75] — 2026-12-19
+
+### Alterado
+
+- Menos JS inicial: gtag só após idle/interação/~4s; `notificacoes-shared` evita puxar Supabase no client (Header).
+
+## [1.25.74] — 2026-12-19
+
+### Alterado
+
+- `browserslist` moderno + stub do `polyfill-module` do Next (at/flat/hasOwn…) — some o aviso Legacy JavaScript no PageSpeed.
+
+## [1.25.73] — 2026-12-19
+
+### Alterado
+
+- `preconnect` / `dns-prefetch` para Deezer e gstatic (capas) — encurta a critical path do LCP.
+
+## [1.25.72] — 2026-12-19
+
+### Alterado
+
+- Catálogo: primeiras 4 capas com `priority` / `fetchPriority=high` (sem lazy) para LCP no PageSpeed.
+
+## [1.25.71] — 2026-12-19
+
+### Alterado
+
+- Next.js 15.5 + React 19; `experimental.inlineCss` — CSS Tailwind no HTML (fim do request render-blocking ~9 KB no PageSpeed).
+
+## [1.25.70] — 2026-12-19
+
+### Adicionado
+
+- Notificações importantes: virou Admin/Editor; entrou como caster com nota num programa (migration `migrate-notificacoes-papel-caster.sql`).
+
+## [1.25.69] — 2026-12-19
+
+### Alterado
+
+- Tags Admin/Editor saem de baixo dos avatares; aparecem no perfil público, ao lado do nome.
+
+## [1.25.68] — 2026-12-19
+
+### Alterado
+
+- Capas: URL Deezer/iTunes no tamanho certo (500 no card, 250 no thumb) + `next/image` WebP/AVIF — menos ~2–3 MB no PageSpeed.
+
+## [1.25.67] — 2026-12-19
+
+### Alterado
+
+- Catálogo: busca ao digitar (debounce ~320ms), sem precisar de Enter.
+
+## [1.25.66] — 2026-12-19
+
+### Alterado
+
+- Home: nada abaixo do scroll infinito — Últimos no topo (faixa); Bem avaliados entre filtros e a grade (só com catálogo sem filtro).
+
+## [1.25.65] — 2026-12-19
+
+### Adicionado
+
+- Player: Media Session (lock screen / control center) + restaura episódio/posição após reload.
+- Transição suave (fade/slide) entre rotas.
+- Tela offline com atalhos de cache, retry e aviso de fila de votos.
+- Links legais / app na Conta (Privacidade, Termos, Você vs podcast).
+
+### Alterado
+
+- Home: catálogo como ação principal; bem avaliados e últimos padrinhos abaixo.
+- Safe-area: player, FAB random e toasts respeitam home indicator quando não há tab bar.
+
+## [1.25.64] — 2026-12-19
+
+### Adicionado
+
+- Navegação mobile em **barra inferior** (Início, Ranking, Batalhas, Padrinhos, Conta) + `viewport-fit` / safe-area; rodapé legal só no desktop.
+
 ## [1.25.63] — 2026-12-18
 
 ### Alterado

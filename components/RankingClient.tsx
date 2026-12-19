@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { catalogHref } from "@/lib/catalog-url";
@@ -26,6 +25,7 @@ import {
   type RankingPadrinhos,
 } from "@/lib/ranking";
 import { PAGE_SHELL } from "@/lib/page-shell";
+import { CapaImage } from "./CapaImage";
 import { RankingSkeleton } from "./Skeleton";
 
 const PADRINHOS_VAZIO: RankingPadrinhos = {
@@ -370,13 +370,13 @@ function AlbumRow({
         </span>
         <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded bg-cmm-bg">
           {a.capa_url ? (
-            <Image
+            <CapaImage
               src={a.capa_url}
               alt=""
               fill
+              lado={250}
               className="object-cover"
               sizes="40px"
-              unoptimized
             />
           ) : (
             <div className="h-full w-full bg-gradient-to-br from-cmm-card to-cmm-red/30" />
@@ -701,13 +701,13 @@ function MediaGrupoBlock({
               {item.slug ? (
                 <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded bg-cmm-bg">
                   {item.capa_url ? (
-                    <Image
+                    <CapaImage
                       src={item.capa_url}
                       alt=""
                       fill
+                      lado={250}
                       className="object-cover"
                       sizes="40px"
-                      unoptimized
                     />
                   ) : (
                     <div className="h-full w-full bg-gradient-to-br from-cmm-card to-cmm-red/30" />

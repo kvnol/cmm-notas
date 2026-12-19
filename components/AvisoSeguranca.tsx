@@ -63,7 +63,7 @@ export function AvisoSeguranca() {
   return (
     <div
       role="status"
-      className="border-b border-cmm-red/40 bg-cmm-red/15 px-4 py-2.5 text-sm text-cmm-text"
+      className="border-b border-cmm-red/40 bg-cmm-red/15 px-4 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top,0px))] text-sm text-cmm-text"
     >
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
         <p>Falta configurar: {faltando.join(" e ")}.</p>

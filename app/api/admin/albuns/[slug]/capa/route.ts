@@ -5,10 +5,8 @@ import { colunaEdicaoAusente } from "@/lib/albuns-admin";
 import { getSupabase } from "@/lib/supabase";
 import { capaSchema } from "@/lib/validators";
 
-export async function PATCH(
-  req: Request,
-  { params }: { params: { slug: string } }
-) {
+export async function PATCH(req: Request, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   try {
     const body = await req.json();
 

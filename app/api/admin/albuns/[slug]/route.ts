@@ -23,10 +23,8 @@ function revalidarAlbum(slugAnterior: string, slugNovo: string) {
   if (slugNovo !== slugAnterior) revalidatePath(`/album/${slugNovo}`);
 }
 
-export async function GET(
-  req: Request,
-  { params }: { params: { slug: string } }
-) {
+export async function GET(req: Request, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   try {
     if (!supabaseConfigured()) {
       return NextResponse.json(
@@ -71,10 +69,8 @@ export async function GET(
   }
 }
 
-export async function PATCH(
-  req: Request,
-  { params }: { params: { slug: string } }
-) {
+export async function PATCH(req: Request, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   try {
     if (!supabaseConfigured()) {
       return NextResponse.json(

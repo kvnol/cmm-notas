@@ -10,7 +10,9 @@ import {
   textoNovoAlbum,
   textoNovoPadrinho,
   textoNovoSeguidor,
+  textoCasterPrograma,
   textoCurtidaBatalha,
+  textoPapelStaff,
   textoRecadoBatalha,
   textoRecadoPerfil,
   textoRespostaBatalha,
@@ -68,6 +70,15 @@ describe("textos de notificação", () => {
     expect(textoNovoAlbum("Slayer", "Reign in Blood")).toBe(
       "Novo álbum no catálogo: Slayer — Reign in Blood"
     );
+    expect(textoPapelStaff("editor")).toBe(
+      "Você agora é editor no Padrinhos CMM"
+    );
+    expect(textoPapelStaff("admin")).toBe(
+      "Você agora é administrador no Padrinhos CMM"
+    );
+    expect(textoCasterPrograma("Slayer", "Reign in Blood", 9.5)).toBe(
+      "Você entrou como caster em Slayer — Reign in Blood (nota 9.5)"
+    );
     expect(textoBatalhaNova("Thrash clássico")).toBe(
       "Nova batalha no ar: Thrash clássico"
     );
@@ -124,6 +135,8 @@ describe("abaNotificacao", () => {
     expect(abaNotificacao("novo_seguidor")).toBe("importante");
     expect(abaNotificacao("batalha_rodada")).toBe("importante");
     expect(abaNotificacao("comentario_resposta")).toBe("importante");
+    expect(abaNotificacao("papel_staff")).toBe("importante");
+    expect(abaNotificacao("caster_programa")).toBe("importante");
     expect(abaNotificacao("ranking_movimento")).toBe("geral");
     expect(abaNotificacao("novo_album")).toBe("geral");
     expect(abaNotificacao("novo_padrinho")).toBe("geral");

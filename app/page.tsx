@@ -87,17 +87,23 @@ export default async function HomePage() {
           session ? { id: session.sub, nome: session.nome } : null
         }
       />
-      <UltimosPadrinhos itens={ultimos} />
       {completude && !completude.completo ? (
         <PerfilCompletudeAviso completude={completude} />
       ) : null}
       <OnboardingAtivacao autenticado={Boolean(session)} />
-      <BemAvaliadosSection autenticado={Boolean(session)} />
+      {/* Stories: faixa curta acima do feed — nunca abaixo do infinite scroll */}
+      <UltimosPadrinhos itens={ultimos} />
       <main>
         <Suspense fallback={<CatalogPageSkeleton />}>
           <CatalogClient
             inicial={inicial}
             autenticado={Boolean(session)}
+            antesDaGrade={
+              <BemAvaliadosSection
+                autenticado={Boolean(session)}
+                embutido
+              />
+            }
           />
         </Suspense>
       </main>

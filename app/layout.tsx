@@ -5,7 +5,9 @@ import { AvisoSeguranca } from "@/components/AvisoSeguranca";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { InstalarAppProvider } from "@/components/InstalarApp";
 import { ModoRandom } from "@/components/ModoRandom";
+import { BottomNav } from "@/components/BottomNav";
 import { OfflineSync } from "@/components/OfflineSync";
+import { PageTransition } from "@/components/PageTransition";
 import { PresenceProvider } from "@/components/PresenceProvider";
 import { Rodape } from "@/components/Rodape";
 import { PodcastPlayerProvider } from "@/components/PodcastPlayerProvider";
@@ -47,6 +49,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: "#C8102E",
   colorScheme: "dark",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -56,6 +59,14 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR" className={`${display.variable} ${sans.variable}`}>
+      <head>
+        {/* Capas LCP — conexão cedo com os CDNs (máx. ~4 preconnects) */}
+        <link rel="preconnect" href="https://cdn-images.dzcdn.net" />
+        <link rel="preconnect" href="https://e-cdns-images.dzcdn.net" />
+        <link rel="preconnect" href="https://encrypted-tbn0.gstatic.com" />
+        <link rel="dns-prefetch" href="https://cdn-images.dzcdn.net" />
+        <link rel="dns-prefetch" href="https://encrypted-tbn0.gstatic.com" />
+      </head>
       <body>
         <GoogleAnalytics />
         <ToastProvider>
@@ -65,8 +76,9 @@ export default function RootLayout({
                 <PodcastPlayerProvider>
                   <OfflineSync />
                   <AvisoSeguranca />
-                  <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+                  <PageTransition>{children}</PageTransition>
                   <Rodape />
+                  <BottomNav />
                   <ModoRandom />
                 </PodcastPlayerProvider>
               </InstalarAppProvider>

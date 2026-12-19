@@ -28,10 +28,8 @@ async function getAlbum(slug: string) {
   return data;
 }
 
-export async function PUT(
-  req: Request,
-  { params }: { params: { slug: string } }
-) {
+export async function PUT(req: Request, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   try {
     const session = await getSession();
     if (!session) {
@@ -199,10 +197,8 @@ export async function PUT(
   }
 }
 
-export async function DELETE(
-  _req: Request,
-  { params }: { params: { slug: string } }
-) {
+export async function DELETE(_req: Request, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   try {
     const session = await getSession();
     if (!session) {

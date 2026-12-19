@@ -6,7 +6,7 @@ import { getSession } from "@/lib/auth";
 import { pageTitle } from "@/lib/page-title";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 
-type Props = { params: { slug: string } };
+type Props = { params: Promise<{ slug: string }> };
 
 async function tituloBatalha(slug: string): Promise<string> {
   if (!supabaseConfigured()) return pageTitle("Batalha");
@@ -22,7 +22,8 @@ async function tituloBatalha(slug: string): Promise<string> {
   }
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const titulo = await tituloBatalha(params.slug);
   return {
     title: { absolute: titulo },
@@ -30,7 +31,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function BatalhaDetalhePage({ params }: Props) {
+export default async function BatalhaDetalhePage(props: Props) {
+  const params = await props.params;
   const session = await getSession();
   const titulo = await tituloBatalha(params.slug);
 

@@ -64,7 +64,6 @@ export function UltimosPadrinhos({ itens }: Props) {
                 nome={p.nome}
                 src={p.foto_url}
                 size={56}
-                papel={p.papel}
                 ehCaster={Boolean(p.eh_caster)}
                 padrinhoId={p.id}
               />

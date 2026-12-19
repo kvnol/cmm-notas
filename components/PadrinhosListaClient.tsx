@@ -52,7 +52,6 @@ export function PadrinhosListaClient({ padrinhos }: Props) {
                   nome={p.nome}
                   src={p.foto_url}
                   size={72}
-                  papel={p.papel}
                   ehCaster={Boolean(p.eh_caster)}
                   padrinhoId={p.id}
                 />

@@ -1,6 +1,7 @@
+import { DIAS_GRACE_EXCLUSAO } from "@/lib/excluir-conta-shared";
 import { getSupabase } from "@/lib/supabase";
 
-export const DIAS_GRACE_EXCLUSAO = 7;
+export { DIAS_GRACE_EXCLUSAO };
 
 export function colunaExclusaoAusente(
   err: { message?: string; code?: string } | null

@@ -16,9 +16,10 @@ import { editarBatalhaSchema } from "@/lib/validators";
 
 export const dynamic = "force-dynamic";
 
-type Ctx = { params: { slug: string } };
+type Ctx = { params: Promise<{ slug: string }> };
 
-export async function GET(req: Request, { params }: Ctx) {
+export async function GET(req: Request, props: Ctx) {
+  const params = await props.params;
   try {
     if (!supabaseConfigured()) {
       return NextResponse.json(
@@ -54,7 +55,8 @@ export async function GET(req: Request, { params }: Ctx) {
   }
 }
 
-export async function PATCH(req: Request, { params }: Ctx) {
+export async function PATCH(req: Request, props: Ctx) {
+  const params = await props.params;
   try {
     if (!supabaseConfigured()) {
       return NextResponse.json(
@@ -129,7 +131,8 @@ export async function PATCH(req: Request, { params }: Ctx) {
   }
 }
 
-export async function DELETE(req: Request, { params }: Ctx) {
+export async function DELETE(req: Request, props: Ctx) {
+  const params = await props.params;
   try {
     if (!supabaseConfigured()) {
       return NextResponse.json(

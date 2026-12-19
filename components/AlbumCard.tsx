@@ -10,9 +10,11 @@ type Props = {
   album: AlbumStats;
   /** Query string do catálogo para voltar ao mesmo estado */
   catalogQs?: string;
+  /** Primeiras capas above-the-fold (LCP) — sem lazy, fetchpriority high */
+  priority?: boolean;
 };
 
-export function AlbumCard({ album, catalogQs }: Props) {
+export function AlbumCard({ album, catalogQs, priority = false }: Props) {
   const minhaNota = notaPessoalValida(album.meu_voto)
     ? album.meu_voto
     : null;
@@ -43,6 +45,7 @@ export function AlbumCard({ album, catalogQs }: Props) {
         <AlbumCover
           src={album.capa_url}
           alt={`Capa de ${album.album} — ${album.banda}`}
+          priority={priority}
         />
         {qtdComentarios > 0 && (
           <span

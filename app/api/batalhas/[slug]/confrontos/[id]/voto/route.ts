@@ -14,9 +14,10 @@ import { batalhaVotoSchema } from "@/lib/validators";
 
 export const dynamic = "force-dynamic";
 
-type Ctx = { params: { slug: string; id: string } };
+type Ctx = { params: Promise<{ slug: string; id: string }> };
 
-export async function PUT(req: Request, { params }: Ctx) {
+export async function PUT(req: Request, props: Ctx) {
+  const params = await props.params;
   try {
     if (!supabaseConfigured()) {
       return NextResponse.json(

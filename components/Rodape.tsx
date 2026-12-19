@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export function Rodape() {
   return (
-    <footer className="mt-auto shrink-0 border-t border-cmm-border/80 px-4 py-6 text-center text-xs text-cmm-muted">
+    <footer className="mt-auto hidden shrink-0 border-t border-cmm-border/80 px-4 py-6 text-center text-xs text-cmm-muted md:block">
       <nav
         aria-label="Informações legais"
         className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1"

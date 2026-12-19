@@ -146,7 +146,10 @@ export function trackModoRandom(slug?: string) {
   trackEvent("modo_random", { item_id: slug });
 }
 
-export function trackNavClick(destino: string, local: "header" | "drawer" | "menu") {
+export function trackNavClick(
+  destino: string,
+  local: "header" | "drawer" | "menu" | "tabs"
+) {
   trackEvent("nav_click", { link_url: destino, local });
 }
 

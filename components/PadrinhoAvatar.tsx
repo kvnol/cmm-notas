@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  iniciaisNome,
-  type PapelPadrinho,
-} from "@/lib/padrinhos-perfil-shared";
+import { iniciaisNome } from "@/lib/padrinhos-perfil-shared";
 import { useIsOnline } from "@/components/PresenceProvider";
 
 type Props = {
@@ -11,8 +8,6 @@ type Props = {
   src?: string | null;
   size?: number;
   className?: string;
-  /** Papel de staff — tag pequena abaixo do avatar. */
-  papel?: PapelPadrinho | null;
   /** Ícone de microfone (canto superior direito). */
   ehCaster?: boolean;
   /** Id do padrinho — borda verde se estiver online no site. */
@@ -49,7 +44,6 @@ export function PadrinhoAvatar({
   src,
   size = 48,
   className = "",
-  papel = null,
   ehCaster = false,
   padrinhoId = null,
   online: onlineProp,
@@ -80,7 +74,7 @@ export function PadrinhoAvatar({
     </span>
   );
 
-  const comBadge = (
+  return (
     <span
       className={`relative inline-flex shrink-0 rounded-full ${
         online ? "ring-2 ring-emerald-400 ring-offset-2 ring-offset-cmm-bg" : ""
@@ -103,20 +97,6 @@ export function PadrinhoAvatar({
           <MicIcon size={size} />
         </span>
       ) : null}
-    </span>
-  );
-
-  if (!papel) return comBadge;
-
-  return (
-    <span className="inline-flex flex-col items-center gap-0.5">
-      {comBadge}
-      <span
-        className="rounded px-1 py-px text-[9px] font-semibold uppercase tracking-wider text-cmm-red"
-        style={{ fontSize: Math.max(9, Math.round(size * 0.12)) }}
-      >
-        {papel}
-      </span>
     </span>
   );
 }

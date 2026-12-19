@@ -33,8 +33,8 @@ import {
 export const dynamic = "force-dynamic";
 
 type PageProps = {
-  params: { slug: string };
-  searchParams: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{
     de?: string;
     onboarding?: string;
     /** Deep-link notificação ranking: chave do recorte (geral | ano:… | genero:…). */
@@ -43,7 +43,7 @@ type PageProps = {
     rk_para?: string;
     /** Deep-link notificação nota menor: padrinho em Quem votou. */
     vp?: string;
-  };
+  }>;
 };
 
 async function tituloAlbum(
@@ -70,9 +70,8 @@ async function tituloAlbum(
   }
 }
 
-export async function generateMetadata({
-  params,
-}: PageProps): Promise<Metadata> {
+export async function generateMetadata(props: PageProps): Promise<Metadata> {
+  const params = await props.params;
   const meta = await tituloAlbum(params.slug);
   return {
     title: { absolute: meta.tab },
@@ -171,7 +170,9 @@ async function carregar(slug: string): Promise<AlbumPagina | null> {
   }
 }
 
-export default async function AlbumPage({ params, searchParams }: PageProps) {
+export default async function AlbumPage(props: PageProps) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const session = await getSession();
   const album = await carregar(params.slug);
   if (!album) notFound();
@@ -212,7 +213,7 @@ export default async function AlbumPage({ params, searchParams }: PageProps) {
             <AlbumCover
               src={album.capa_url}
               alt={`Capa de ${album.album} — ${album.banda}`}
-              sizes="(max-width: 768px) 100vw, 320px"
+              variant="hero"
               priority
               className="rounded-lg border border-cmm-border"
             />
@@ -275,6 +276,7 @@ export default async function AlbumPage({ params, searchParams }: PageProps) {
                 albumSlug={album.slug}
                 banda={album.banda}
                 albumNome={album.album}
+                capaUrl={album.capa_url}
               />
             )}
 

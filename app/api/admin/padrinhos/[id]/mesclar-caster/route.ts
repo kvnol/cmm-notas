@@ -10,10 +10,8 @@ import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 export const dynamic = "force-dynamic";
 
 /** Lista órfãs que batem com o nome do padrinho (preview). */
-export async function GET(
-  req: Request,
-  { params }: { params: { id: string } }
-) {
+export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!supabaseConfigured()) {
       return NextResponse.json(
@@ -53,10 +51,8 @@ export async function GET(
 }
 
 /** Mescla notas de texto puro com este padrinho. */
-export async function POST(
-  req: Request,
-  { params }: { params: { id: string } }
-) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!supabaseConfigured()) {
       return NextResponse.json(

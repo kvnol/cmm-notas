@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -18,9 +17,16 @@ import {
 } from "@/lib/reco-attribution";
 import type { ItemReco, ListaReco } from "@/lib/reco-camada1";
 import { PAGE_SHELL } from "@/lib/page-shell";
+import { CapaImage } from "./CapaImage";
 import { useToast } from "./Toast";
 
 type Motivo = "ja_ouvi" | "nao_curto_estilo" | "outro" | "nenhum";
+
+type SectionProps = {
+  autenticado: boolean;
+  /** Sem PAGE_SHELL — encaixe entre filtros e grade do catálogo. */
+  embutido?: boolean;
+};
 
 function formatGalera(n: number) {
   return Number(n).toFixed(1);
@@ -93,13 +99,13 @@ function RecoCard({
       >
         <div className="relative aspect-square bg-cmm-bg">
           {item.capa_url ? (
-            <Image
+            <CapaImage
               src={item.capa_url}
               alt=""
               fill
+              lado={250}
               className="object-cover transition group-hover:opacity-90"
               sizes="168px"
-              unoptimized
             />
           ) : (
             <div className="h-full w-full bg-gradient-to-br from-cmm-card to-cmm-red/25" />
@@ -142,7 +148,14 @@ function RecoCard({
   );
 }
 
-export function BemAvaliadosSection({ autenticado }: { autenticado: boolean }) {
+export function BemAvaliadosSection({
+  autenticado,
+  embutido = false,
+}: SectionProps) {
+  const shell = embutido
+    ? "space-y-3"
+    : `${PAGE_SHELL} space-y-3 pb-2 pt-6`;
+  const shellVazio = embutido ? "" : `${PAGE_SHELL} pb-2 pt-6`;
   const [lista, setLista] = useState<ListaReco | null>(null);
   const [itens, setItens] = useState<ItemReco[]>([]);
   const [carregando, setCarregando] = useState(false);
@@ -281,7 +294,7 @@ export function BemAvaliadosSection({ autenticado }: { autenticado: boolean }) {
   if (!itens.length && !jaOuviSlug && !ultimoDismiss) {
     if (lista?.elegivel) {
       return (
-        <section className={`${PAGE_SHELL} pb-2 pt-6`}>
+        <section className={shellVazio || undefined}>
           <h2 className="font-display text-2xl tracking-wide text-cmm-text">
             Bem avaliados pela galera
           </h2>
@@ -295,7 +308,7 @@ export function BemAvaliadosSection({ autenticado }: { autenticado: boolean }) {
   }
 
   return (
-    <section className={`${PAGE_SHELL} space-y-3 pb-2 pt-6`}>
+    <section className={shell}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h2 className="font-display text-2xl tracking-wide text-cmm-text sm:text-3xl">

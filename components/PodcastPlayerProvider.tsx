@@ -11,12 +11,14 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { capaUrlOtimizada } from "@/lib/capa-url";
 import type { PodcastEpisodio } from "@/lib/podcast-rss";
 
 export type NowPlaying = PodcastEpisodio & {
   albumSlug?: string;
   banda?: string;
   albumNome?: string;
+  capaUrl?: string | null;
 };
 
 type Ctx = {
@@ -30,7 +32,16 @@ type Ctx = {
   seek: (sec: number) => void;
 };
 
+type Persisted = {
+  ep: NowPlaying;
+  currentTime: number;
+  wasPlaying: boolean;
+  savedAt: number;
+};
+
 const PodcastCtx = createContext<Ctx | null>(null);
+const STORAGE_KEY = "cmm_now_playing_v1";
+const MAX_AGE_MS = 1000 * 60 * 60 * 24; // 24h
 
 export function usePodcastPlayer(): Ctx {
   const ctx = useContext(PodcastCtx);
@@ -55,32 +66,61 @@ function formatTime(sec: number): string {
   return `${m}:${String(r).padStart(2, "0")}`;
 }
 
+function lerPersistido(): Persisted | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw) as Persisted;
+    if (!data?.ep?.audioUrl || typeof data.currentTime !== "number") return null;
+    if (Date.now() - (data.savedAt || 0) > MAX_AGE_MS) {
+      localStorage.removeItem(STORAGE_KEY);
+      return null;
+    }
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function salvarPersistido(p: Persisted | null) {
+  try {
+    if (!p) {
+      localStorage.removeItem(STORAGE_KEY);
+      return;
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(p));
+  } catch {
+    /* ignore quota / private mode */
+  }
+}
+
 export function PodcastPlayerProvider({ children }: { children: ReactNode }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const atualRef = useRef<NowPlaying | null>(null);
   const [atual, setAtual] = useState<NowPlaying | null>(null);
   const [tocando, setTocando] = useState(false);
   const [progresso, setProgresso] = useState(0);
   const [duracaoSec, setDuracaoSec] = useState(0);
+  const restoredRef = useRef(false);
+
+  useEffect(() => {
+    atualRef.current = atual;
+  }, [atual]);
 
   useEffect(() => {
     document.documentElement.style.setProperty(
       "--cmm-player-h",
       atual ? "4.75rem" : "0px"
     );
-    document.body.style.paddingBottom = atual
-      ? "calc(4.75rem + var(--cmm-a2hs-h, 0px))"
-      : "";
-    return () => {
-      document.body.style.paddingBottom = "";
-    };
   }, [atual]);
 
   const tocar = useCallback((ep: NowPlaying) => {
     const audio = audioRef.current;
     if (!audio) return;
 
-    const mesmo = atual?.audioUrl === ep.audioUrl;
+    const mesmo = atualRef.current?.audioUrl === ep.audioUrl;
     setAtual(ep);
+    atualRef.current = ep;
 
     if (!mesmo) {
       audio.src = ep.audioUrl;
@@ -93,11 +133,11 @@ export function PodcastPlayerProvider({ children }: { children: ReactNode }) {
       () => setTocando(true),
       () => setTocando(false)
     );
-  }, [atual?.audioUrl]);
+  }, []);
 
   const toggle = useCallback(() => {
     const audio = audioRef.current;
-    if (!audio || !atual) return;
+    if (!audio || !atualRef.current) return;
     if (audio.paused) {
       void audio.play().then(
         () => setTocando(true),
@@ -107,7 +147,7 @@ export function PodcastPlayerProvider({ children }: { children: ReactNode }) {
       audio.pause();
       setTocando(false);
     }
-  }, [atual]);
+  }, []);
 
   const fechar = useCallback(() => {
     const audio = audioRef.current;
@@ -117,9 +157,19 @@ export function PodcastPlayerProvider({ children }: { children: ReactNode }) {
       audio.load();
     }
     setAtual(null);
+    atualRef.current = null;
     setTocando(false);
     setProgresso(0);
     setDuracaoSec(0);
+    salvarPersistido(null);
+    if ("mediaSession" in navigator) {
+      try {
+        navigator.mediaSession.metadata = null;
+        navigator.mediaSession.playbackState = "none";
+      } catch {
+        /* ignore */
+      }
+    }
   }, []);
 
   const seek = useCallback((sec: number) => {
@@ -128,6 +178,55 @@ export function PodcastPlayerProvider({ children }: { children: ReactNode }) {
     audio.currentTime = Math.max(0, sec);
     setProgresso(audio.currentTime);
   }, []);
+
+  // Restaurar sessão após reload
+  useEffect(() => {
+    if (restoredRef.current) return;
+    restoredRef.current = true;
+    const saved = lerPersistido();
+    if (!saved) return;
+
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    setAtual(saved.ep);
+    atualRef.current = saved.ep;
+    audio.src = saved.ep.audioUrl;
+    audio.load();
+
+    const aplicarTempo = () => {
+      if (Number.isFinite(saved.currentTime) && saved.currentTime > 0) {
+        try {
+          audio.currentTime = saved.currentTime;
+          setProgresso(saved.currentTime);
+        } catch {
+          /* ignore */
+        }
+      }
+    };
+
+    if (audio.readyState >= 1) aplicarTempo();
+    else audio.addEventListener("loadedmetadata", aplicarTempo, { once: true });
+
+    // Não autoplay sem gesto — mostra a barra pausada para retomar
+    setTocando(false);
+  }, []);
+
+  // Persistir progresso
+  useEffect(() => {
+    if (!atual) return;
+    const id = window.setInterval(() => {
+      const audio = audioRef.current;
+      if (!audio || !atualRef.current) return;
+      salvarPersistido({
+        ep: atualRef.current,
+        currentTime: audio.currentTime || 0,
+        wasPlaying: !audio.paused,
+        savedAt: Date.now(),
+      });
+    }, 4000);
+    return () => window.clearInterval(id);
+  }, [atual]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -148,6 +247,7 @@ export function PodcastPlayerProvider({ children }: { children: ReactNode }) {
     function onEnded() {
       setTocando(false);
       setProgresso(0);
+      salvarPersistido(null);
     }
 
     audio.addEventListener("timeupdate", onTime);
@@ -165,6 +265,93 @@ export function PodcastPlayerProvider({ children }: { children: ReactNode }) {
       audio.removeEventListener("ended", onEnded);
     };
   }, []);
+
+  // Media Session (lock screen / control center)
+  useEffect(() => {
+    if (!("mediaSession" in navigator) || !atual) return;
+
+    const titulo =
+      atual.banda && atual.albumNome
+        ? `${atual.banda} — ${atual.albumNome}`
+        : atual.titulo;
+    const capaArt = capaUrlOtimizada(atual.capaUrl, 500) ?? atual.capaUrl;
+    const artwork: MediaImage[] = capaArt
+      ? [{ src: capaArt, sizes: "512x512", type: "image/jpeg" }]
+      : [{ src: "/icon-512.png", sizes: "512x512", type: "image/png" }];
+
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: `Ep. ${atual.episodio}${titulo ? ` · ${titulo}` : ""}`,
+        artist: "Crazy Metal Mind",
+        album: atual.albumNome || "Padrinhos CMM",
+        artwork,
+      });
+    } catch {
+      /* ignore */
+    }
+
+    const handlers: [MediaSessionAction, MediaSessionActionHandler | null][] = [
+      ["play", () => {
+        const a = audioRef.current;
+        if (!a) return;
+        void a.play();
+      }],
+      ["pause", () => {
+        audioRef.current?.pause();
+      }],
+      ["stop", () => {
+        fechar();
+      }],
+      ["seekto", (details) => {
+        if (details.seekTime == null) return;
+        seek(details.seekTime);
+      }],
+      ["seekbackward", (details) => {
+        const a = audioRef.current;
+        if (!a) return;
+        seek(Math.max(0, a.currentTime - (details.seekOffset || 10)));
+      }],
+      ["seekforward", (details) => {
+        const a = audioRef.current;
+        if (!a) return;
+        seek(a.currentTime + (details.seekOffset || 10));
+      }],
+    ];
+
+    for (const [action, handler] of handlers) {
+      try {
+        navigator.mediaSession.setActionHandler(action, handler);
+      } catch {
+        /* action não suportada */
+      }
+    }
+
+    return () => {
+      for (const [action] of handlers) {
+        try {
+          navigator.mediaSession.setActionHandler(action, null);
+        } catch {
+          /* ignore */
+        }
+      }
+    };
+  }, [atual, fechar, seek]);
+
+  useEffect(() => {
+    if (!("mediaSession" in navigator) || !atual) return;
+    navigator.mediaSession.playbackState = tocando ? "playing" : "paused";
+    const audio = audioRef.current;
+    if (!audio || !Number.isFinite(duracaoSec) || duracaoSec <= 0) return;
+    try {
+      navigator.mediaSession.setPositionState({
+        duration: duracaoSec,
+        playbackRate: audio.playbackRate || 1,
+        position: Math.min(progresso, duracaoSec),
+      });
+    } catch {
+      /* ignore */
+    }
+  }, [atual, tocando, progresso, duracaoSec]);
 
   const value = useMemo(
     () => ({
@@ -198,13 +385,11 @@ export function PodcastPlayerProvider({ children }: { children: ReactNode }) {
           aria-label="Player do podcast"
           className="fixed inset-x-0 z-40 border-t border-cmm-border bg-cmm-card/95 backdrop-blur"
           style={{
-            bottom: "var(--cmm-a2hs-h, 0px)",
+            bottom:
+              "calc(var(--cmm-tabbar-h, 0px) + var(--cmm-a2hs-h, 0px) + var(--cmm-safe-dock, 0px))",
           }}
         >
-          <div
-            className="h-0.5 bg-cmm-border"
-            aria-hidden
-          >
+          <div className="h-0.5 bg-cmm-border" aria-hidden>
             <div
               className="h-full bg-cmm-red transition-[width] duration-200"
               style={{ width: `${pct}%` }}

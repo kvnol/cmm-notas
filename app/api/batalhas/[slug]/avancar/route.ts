@@ -11,9 +11,10 @@ import { supabaseConfigured } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 
-type Ctx = { params: { slug: string } };
+type Ctx = { params: Promise<{ slug: string }> };
 
-export async function POST(req: Request, { params }: Ctx) {
+export async function POST(req: Request, props: Ctx) {
+  const params = await props.params;
   try {
     if (!supabaseConfigured()) {
       return NextResponse.json(

@@ -2,8 +2,11 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import Script from "next/script";
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { avisarGtagPronto, gaMeasurementId, trackPageView } from "@/lib/analytics";
+
+/** Atrasa o gtag até idle / interação / ~4s — libera LCP do ~180 KB do GTM. */
+const ATRASO_MS = 4000;
 
 function PageViewTracker() {
   const pathname = usePathname();
@@ -22,27 +25,72 @@ function PageViewTracker() {
 
 export function GoogleAnalytics() {
   const id = gaMeasurementId();
+  const [carregar, setCarregar] = useState(false);
+
+  useEffect(() => {
+    if (!id) return;
+    let feito = false;
+    const dispara = () => {
+      if (feito) return;
+      feito = true;
+      setCarregar(true);
+      cleanup();
+    };
+    const onInteract = () => dispara();
+    const t = window.setTimeout(dispara, ATRASO_MS);
+    let idleId: number | undefined;
+    const ric = window.requestIdleCallback;
+    if (typeof ric === "function") {
+      idleId = ric(() => dispara(), { timeout: ATRASO_MS });
+    }
+    window.addEventListener("pointerdown", onInteract, {
+      once: true,
+      passive: true,
+    });
+    window.addEventListener("keydown", onInteract, { once: true });
+    window.addEventListener("scroll", onInteract, {
+      once: true,
+      passive: true,
+    });
+
+    function cleanup() {
+      window.clearTimeout(t);
+      if (idleId != null && typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(idleId);
+      }
+      window.removeEventListener("pointerdown", onInteract);
+      window.removeEventListener("keydown", onInteract);
+      window.removeEventListener("scroll", onInteract);
+    }
+
+    return cleanup;
+  }, [id]);
+
   if (!id) return null;
 
   return (
     <>
-      <Script
-        src={`https://www.googletagmanager.com/gtag/js?id=${id}`}
-        strategy="afterInteractive"
-        onReady={() => avisarGtagPronto()}
-      />
-      <Script id="ga4-init" strategy="afterInteractive">
-        {`
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
-          window.gtag = gtag;
-          gtag('js', new Date());
-          gtag('config', '${id}', {
-            send_page_view: false,
-            anonymize_ip: true
-          });
-        `}
-      </Script>
+      {carregar ? (
+        <>
+          <Script
+            src={`https://www.googletagmanager.com/gtag/js?id=${id}`}
+            strategy="lazyOnload"
+            onReady={() => avisarGtagPronto()}
+          />
+          <Script id="ga4-init" strategy="lazyOnload">
+            {`
+              window.dataLayer = window.dataLayer || [];
+              function gtag(){dataLayer.push(arguments);}
+              window.gtag = gtag;
+              gtag('js', new Date());
+              gtag('config', '${id}', {
+                send_page_view: false,
+                anonymize_ip: true
+              });
+            `}
+          </Script>
+        </>
+      ) : null}
       <Suspense fallback={null}>
         <PageViewTracker />
       </Suspense>

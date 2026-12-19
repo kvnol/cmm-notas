@@ -14,10 +14,8 @@ import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 import { comentarioReacaoSchema } from "@/lib/validators";
 
-export async function PUT(
-  req: Request,
-  { params }: { params: { id: string } }
-) {
+export async function PUT(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await getSession();
     if (!session) {

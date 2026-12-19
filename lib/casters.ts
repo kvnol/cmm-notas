@@ -1,3 +1,4 @@
+import { notificarCasterPrograma } from "@/lib/notificacoes";
 import { getSupabase } from "@/lib/supabase";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 
@@ -354,6 +355,7 @@ export async function mesclarNotasCastersComPadrinho(opts: {
 
   let qtd = 0;
   let ignoradas = 0;
+  const vinculados: string[] = [];
   const agora = new Date().toISOString();
 
   for (const c of candidatas) {
@@ -376,14 +378,47 @@ export async function mesclarNotasCastersComPadrinho(opts: {
       continue;
     }
     ocupados.add(c.album_id);
+    vinculados.push(c.album_id);
     qtd += 1;
   }
 
   if (qtd > 0) {
     await marcarPadrinhosComoCasters([opts.padrinhoId]);
+    await notificarCastersEmAlbuns(opts.padrinhoId, vinculados);
   }
 
   return { ok: true, qtd, ignoradas };
+}
+
+async function notificarCastersEmAlbuns(
+  padrinhoId: string,
+  albumIds: string[]
+): Promise<void> {
+  if (!albumIds.length) return;
+  const supabase = getSupabase();
+  const { data: notas } = await supabase
+    .from("album_notas_casters")
+    .select("album_id, nota")
+    .eq("padrinho_id", padrinhoId)
+    .in("album_id", albumIds);
+  const { data: albuns } = await supabase
+    .from("albuns")
+    .select("id, slug, banda, album")
+    .in("id", albumIds);
+  const porAlbum = new Map(
+    (albuns ?? []).map((a) => [a.id, a] as const)
+  );
+  for (const n of notas ?? []) {
+    const a = porAlbum.get(n.album_id);
+    if (!a?.slug) continue;
+    await notificarCasterPrograma({
+      padrinhoId,
+      albumSlug: a.slug,
+      banda: a.banda,
+      album: a.album,
+      nota: Number(n.nota),
+    });
+  }
 }
 
 /**
@@ -419,6 +454,18 @@ export async function salvarNotasCastersAlbum(opts: {
   }
 
   const supabase = getSupabase();
+
+  const { data: antesRows } = await supabase
+    .from("album_notas_casters")
+    .select("padrinho_id")
+    .eq("album_id", opts.albumId)
+    .not("padrinho_id", "is", null);
+  const padrinhosAntes = new Set(
+    (antesRows ?? [])
+      .map((r) => r.padrinho_id as string | null)
+      .filter((id): id is string => Boolean(id))
+  );
+
   const { error: delErr } = await supabase
     .from("album_notas_casters")
     .delete()
@@ -446,11 +493,31 @@ export async function salvarNotasCastersAlbum(opts: {
       return { ok: false, erro: mensagemErroCasters(insErr) };
     }
 
-    await marcarPadrinhosComoCasters(
-      normalizadas
-        .map((n) => n.padrinho_id)
-        .filter((id): id is string => Boolean(id))
-    );
+    const padrinhosNovos = normalizadas
+      .map((n) => n.padrinho_id)
+      .filter((id): id is string => Boolean(id));
+
+    await marcarPadrinhosComoCasters(padrinhosNovos);
+
+    const { data: album } = await supabase
+      .from("albuns")
+      .select("slug, banda, album")
+      .eq("id", opts.albumId)
+      .maybeSingle();
+
+    if (album?.slug) {
+      for (const n of normalizadas) {
+        if (!n.padrinho_id) continue;
+        if (padrinhosAntes.has(n.padrinho_id)) continue;
+        await notificarCasterPrograma({
+          padrinhoId: n.padrinho_id,
+          albumSlug: album.slug,
+          banda: album.banda,
+          album: album.album,
+          nota: n.nota,
+        });
+      }
+    }
   }
 
   const media = mediaNotasCasters(normalizadas.map((n) => n.nota));

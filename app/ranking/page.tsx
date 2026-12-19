@@ -15,16 +15,16 @@ export const metadata = {
 };
 
 type PageProps = {
-  searchParams: {
+  searchParams: Promise<{
     rk?: string;
     ano?: string;
     genero?: string;
     album?: string;
-  };
+  }>;
 };
 
 function parseDestaque(
-  searchParams: PageProps["searchParams"]
+  searchParams: Awaited<PageProps["searchParams"]>
 ): RankingDestaque | null {
   const rk = searchParams.rk;
   if (rk !== "geral" && rk !== "ano" && rk !== "genero") return null;
@@ -41,7 +41,8 @@ function parseDestaque(
   };
 }
 
-export default async function RankingPage({ searchParams }: PageProps) {
+export default async function RankingPage(props: PageProps) {
+  const searchParams = await props.searchParams;
   const session = await getSession();
   const destaque = parseDestaque(searchParams);
 

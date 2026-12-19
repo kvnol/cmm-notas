@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   useTransition,
+  type ReactNode,
 } from "react";
 import { trackFilter, trackSearch } from "@/lib/analytics";
 import { CATALOG_SCROLL_KEY } from "@/lib/catalog-url";
@@ -22,6 +23,8 @@ type Props = {
     tem_mais: boolean;
   };
   autenticado?: boolean;
+  /** Faixas de descoberta — só com filtros padrão (nunca abaixo do infinite scroll). */
+  antesDaGrade?: ReactNode;
 };
 
 type Filtros = {
@@ -137,7 +140,11 @@ function restaurarScroll() {
   }
 }
 
-export function CatalogClient({ inicial, autenticado = false }: Props) {
+export function CatalogClient({
+  inicial,
+  autenticado = false,
+  antesDaGrade,
+}: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const urlInicial = lerUrl(searchParams);
@@ -172,10 +179,15 @@ export function CatalogClient({ inicial, autenticado = false }: Props) {
   const lastWrittenQs = useRef<string | null>(searchParams.toString());
   const pularFetchApplied = useRef(false);
   const paginaAlvoUrl = useRef(urlInicial.pagina);
+  const fetchGen = useRef(0);
+  const appliedRef = useRef(applied);
+  const ordemRef = useRef(ordem);
   qtdAtual.current = albuns.length;
   carregandoRef.current = carregando;
   temMaisRef.current = temMais;
   paginaRef.current = pagina;
+  appliedRef.current = applied;
+  ordemRef.current = ordem;
 
   const escreverUrl = useCallback(
     (filtros: Filtros, ord: string, pag = 1) => {
@@ -225,6 +237,7 @@ export function CatalogClient({ inicial, autenticado = false }: Props) {
       opts?: { imediato?: boolean; ate?: number }
     ) => {
       if (append && carregandoRef.current) return;
+      const gen = append ? fetchGen.current : ++fetchGen.current;
       setCarregando(true);
       carregandoRef.current = true;
       setErro(null);
@@ -249,6 +262,9 @@ export function CatalogClient({ inicial, autenticado = false }: Props) {
             };
           })
         );
+
+        // Resposta antiga (busca digitando rápido) — ignora
+        if (!append && gen !== fetchGen.current) return;
 
         const lista = respostas.flatMap((r) => r.albuns ?? []);
         const ultima = respostas[respostas.length - 1];
@@ -294,11 +310,14 @@ export function CatalogClient({ inicial, autenticado = false }: Props) {
           requestAnimationFrame(() => restaurarScroll());
         }
       } catch (e) {
+        if (!append && gen !== fetchGen.current) return;
         setErro(e instanceof Error ? e.message : "Erro ao carregar álbuns.");
         throw e;
       } finally {
-        setCarregando(false);
-        carregandoRef.current = false;
+        if (append || gen === fetchGen.current) {
+          setCarregando(false);
+          carregandoRef.current = false;
+        }
       }
     },
     [escreverUrl]
@@ -359,30 +378,46 @@ export function CatalogClient({ inicial, autenticado = false }: Props) {
 
   const catalogQs = qsDe(applied, ordem, pagina);
 
-  const aplicarFiltros = async (prox: Filtros = draft) => {
-    if (filtrando) return;
-    setFiltrando(true);
-    try {
-      await carregar(1, false, prox, ordem, { imediato: true });
-      pularFetchApplied.current = true;
-      setDraft(prox);
-      setApplied(prox);
-      setModalFiltros(false);
-      if (prox.busca.trim()) {
-        trackSearch(prox.busca.trim());
+  const aplicarFiltros = useCallback(
+    async (prox: Filtros, opts?: { fecharModal?: boolean }) => {
+      setFiltrando(true);
+      try {
+        await carregar(1, false, prox, ordemRef.current, { imediato: true });
+        pularFetchApplied.current = true;
+        // Mantém o que o usuário ainda está digitando; synca o resto dos filtros
+        setDraft((d) => ({ ...prox, busca: d.busca }));
+        setApplied(prox);
+        if (opts?.fecharModal !== false) setModalFiltros(false);
+        if (prox.busca.trim()) {
+          trackSearch(prox.busca.trim());
+        }
+        trackFilter({
+          ordem: ordemRef.current,
+          tem_busca: Boolean(prox.busca.trim()),
+          qtd_filtros: contarFiltros(prox),
+          filtro_nota: prox.filtroNota,
+        });
+      } catch {
+        // erro já exibido por carregar; mantém o modal aberto
+      } finally {
+        setFiltrando(false);
       }
-      trackFilter({
-        ordem,
-        tem_busca: Boolean(prox.busca.trim()),
-        qtd_filtros: contarFiltros(prox),
-        filtro_nota: prox.filtroNota,
-      });
-    } catch {
-      // erro já exibido por carregar; mantém o modal aberto
-    } finally {
-      setFiltrando(false);
-    }
-  };
+    },
+    [carregar]
+  );
+
+  // Busca ao digitar (debounce) — Enter / Filtrar continuam imediatos
+  useEffect(() => {
+    const busca = draft.busca;
+    if (busca === appliedRef.current.busca) return;
+    const t = window.setTimeout(() => {
+      void aplicarFiltros(
+        { ...appliedRef.current, busca },
+        { fecharModal: false }
+      );
+    }, 320);
+    return () => window.clearTimeout(t);
+  }, [draft.busca, aplicarFiltros]);
 
   const limparFiltrosDraft = () => {
     setDraft((d) => ({
@@ -427,8 +462,9 @@ export function CatalogClient({ inicial, autenticado = false }: Props) {
                 setDraft((d) => ({ ...d, busca: e.target.value }))
               }
               placeholder="Banda ou álbum"
-              disabled={filtrando}
-              className="rounded border border-cmm-border bg-cmm-card px-3 py-2 text-sm text-cmm-text placeholder:text-cmm-muted/70 disabled:opacity-60"
+              autoComplete="off"
+              enterKeyHint="search"
+              className="rounded border border-cmm-border bg-cmm-card px-3 py-2 text-sm text-cmm-text placeholder:text-cmm-muted/70"
               aria-label="Buscar por banda ou álbum"
             />
           </label>
@@ -643,7 +679,7 @@ export function CatalogClient({ inicial, autenticado = false }: Props) {
               </button>
               <button
                 type="button"
-                onClick={() => void aplicarFiltros()}
+                onClick={() => void aplicarFiltros(draft)}
                 disabled={filtrando}
                 className="inline-flex min-w-[7.5rem] items-center justify-center rounded bg-cmm-red px-4 py-2 text-sm text-white hover:bg-cmm-red-hover disabled:cursor-wait disabled:opacity-80"
                 aria-busy={filtrando}
@@ -664,6 +700,10 @@ export function CatalogClient({ inicial, autenticado = false }: Props) {
         </div>
       )}
 
+      {antesDaGrade && filtrosPadrao(applied, ordem) ? (
+        <div className="mb-6">{antesDaGrade}</div>
+      ) : null}
+
       {!carregando && albuns.length === 0 && (
         <div className="rounded-lg border border-dashed border-cmm-border px-6 py-16 text-center text-cmm-muted">
           Nenhum álbum encontrado.
@@ -674,8 +714,13 @@ export function CatalogClient({ inicial, autenticado = false }: Props) {
         <CatalogGridSkeleton qtd={10} />
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-          {albuns.map((a) => (
-            <AlbumCard key={a.id} album={a} catalogQs={catalogQs} />
+          {albuns.map((a, i) => (
+            <AlbumCard
+              key={a.id}
+              album={a}
+              catalogQs={catalogQs}
+              priority={i < 4}
+            />
           ))}
           {carregando &&
             albuns.length > 0 &&

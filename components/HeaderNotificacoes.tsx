@@ -15,7 +15,7 @@ import {
   type AbaNotificacao,
   type Notificacao,
   type TipoNotificacao,
-} from "@/lib/notificacoes";
+} from "@/lib/notificacoes-shared";
 
 const MQ_COMPACTA = "(max-width: 559px)";
 

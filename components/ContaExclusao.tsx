@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { DIAS_GRACE_EXCLUSAO } from "@/lib/excluir-conta";
+import { DIAS_GRACE_EXCLUSAO } from "@/lib/excluir-conta-shared";
 import { useToast } from "./Toast";
 
 export function ContaExclusao() {

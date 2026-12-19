@@ -24,10 +24,8 @@ function distribuicao(notas: number[]): { faixa: string; qtd: number }[] {
   return buckets;
 }
 
-export async function GET(
-  _req: Request,
-  { params }: { params: { slug: string } }
-) {
+export async function GET(_req: Request, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   try {
     const supabase = getSupabase();
     const { data: album, error } = await supabase

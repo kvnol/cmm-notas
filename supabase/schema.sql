@@ -268,7 +268,9 @@ create table if not exists public.notificacoes (
       'ranking_movimento',
       'batalha_recado',
       'seguindo',
-      'novo_seguidor'
+      'novo_seguidor',
+      'papel_staff',
+      'caster_programa'
     )
   ),
   texto text not null check (char_length(texto) between 1 and 280),

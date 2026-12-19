@@ -7,14 +7,13 @@ import {
   podeAlterarAdminAlvo,
   podeDefinirPapel,
 } from "@/lib/admin-auth";
+import { notificarPapelStaff } from "@/lib/notificacoes";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 
-export async function PATCH(
-  req: Request,
-  { params }: { params: { id: string } }
-) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!supabaseConfigured()) {
       return NextResponse.json(
@@ -120,6 +119,18 @@ export async function PATCH(
       alvo: { tipo: "padrinho", id: data.id, rotulo: data.nome },
       meta: { papel_anterior: papelAtual, papel_novo: papel },
     });
+
+    if (
+      (papel === "admin" || papel === "editor") &&
+      papel !== papelAtual
+    ) {
+      void notificarPapelStaff({
+        padrinhoId: data.id,
+        papel,
+        atorId: ator.id ?? null,
+        atorNome: ator.nome ?? "Padrinhos CMM",
+      });
+    }
 
     return NextResponse.json({ ok: true, padrinho: data });
   } catch (e) {

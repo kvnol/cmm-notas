@@ -19,6 +19,7 @@ import type { TipoBuscaDeezer } from "@/lib/deezer-busca";
 import { PAGE_SHELL } from "@/lib/page-shell";
 import { avaliarCompletudePerfil } from "@/lib/perfil-completude";
 import { ContaExclusao } from "./ContaExclusao";
+import { ContaLinksLegais } from "./ContaLinksLegais";
 import { DeezerAutocomplete } from "./DeezerAutocomplete";
 import { PadrinhoAvatar } from "./PadrinhoAvatar";
 import { PerfilCompletudeBarra } from "./PerfilCompletudeBarra";
@@ -271,7 +272,6 @@ export function PerfilEditor({ inicial }: Props) {
           nome={nome || inicial.nome}
           src={foto}
           size={96}
-          papel={inicial.papel}
           padrinhoId={inicial.id}
         />
         <div className="space-y-2">
@@ -438,6 +438,7 @@ export function PerfilEditor({ inicial }: Props) {
       </button>
     </form>
 
+    <ContaLinksLegais />
     <ContaExclusao />
     </div>
   );

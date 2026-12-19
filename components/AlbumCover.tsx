@@ -2,6 +2,13 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import {
+  capaLadoParaVariant,
+  capaPodeOtimizar,
+  capaUrlOtimizada,
+} from "@/lib/capa-url";
+
+type Variant = "thumb" | "card" | "hero";
 
 type Props = {
   src: string | null;
@@ -9,17 +16,29 @@ type Props = {
   sizes?: string;
   priority?: boolean;
   className?: string;
+  /** thumb ~40–80px · card catálogo · hero página do álbum */
+  variant?: Variant;
+};
+
+const SIZES_PADRAO: Record<Variant, string> = {
+  thumb: "80px",
+  card: "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw",
+  hero: "(max-width: 768px) 100vw, 320px",
 };
 
 export function AlbumCover({
   src,
   alt,
-  sizes = "(max-width: 640px) 50vw, 20vw",
+  sizes,
   priority,
   className = "",
+  variant = "card",
 }: Props) {
   const [erro, setErro] = useState(false);
-  const show = src && !erro;
+  const lado = capaLadoParaVariant(variant);
+  const otimizada = capaUrlOtimizada(src, lado);
+  const show = otimizada && !erro;
+  const unoptimized = !otimizada || !capaPodeOtimizar(otimizada);
 
   return (
     <div
@@ -27,13 +46,16 @@ export function AlbumCover({
     >
       {show ? (
         <Image
-          src={src}
+          src={otimizada}
           alt={alt}
           fill
-          sizes={sizes}
+          sizes={sizes ?? SIZES_PADRAO[variant]}
           className="object-cover"
+          quality={70}
           priority={priority}
-          unoptimized
+          fetchPriority={priority ? "high" : undefined}
+          loading={priority ? "eager" : undefined}
+          unoptimized={unoptimized}
           onError={() => setErro(true)}
         />
       ) : (

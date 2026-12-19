@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -17,6 +16,7 @@ import {
   VS_PODCAST_MIN_NOTAS,
 } from "@/lib/voce-vs-podcast";
 import { useAuthModal } from "./AuthProvider";
+import { CapaImage } from "./CapaImage";
 
 type Props = {
   autenticado: boolean;
@@ -57,13 +57,13 @@ function AlbumLinha({
         </span>
         <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded bg-cmm-bg">
           {item.capa_url ? (
-            <Image
+            <CapaImage
               src={item.capa_url}
               alt=""
               fill
+              lado={250}
               className="object-cover"
               sizes="40px"
-              unoptimized
             />
           ) : (
             <div className="h-full w-full bg-gradient-to-br from-cmm-card to-cmm-red/30" />

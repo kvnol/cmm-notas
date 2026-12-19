@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -21,6 +20,7 @@ import {
   type SugestaoOnboarding,
 } from "@/lib/onboarding-pool";
 import { faixaNotasUser } from "@/lib/reco-attribution";
+import { CapaImage } from "./CapaImage";
 
 type Props = {
   slugAtual: string;
@@ -152,13 +152,13 @@ export function OnboardingProximoDisco({
               >
                 <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded bg-cmm-bg">
                   {s.capa_url ? (
-                    <Image
+                    <CapaImage
                       src={s.capa_url}
                       alt=""
                       fill
+                      lado={250}
                       className="object-cover"
                       sizes="48px"
-                      unoptimized
                     />
                   ) : null}
                 </div>

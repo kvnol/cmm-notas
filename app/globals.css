@@ -4,6 +4,40 @@
 
 :root {
   color-scheme: dark;
+  --cmm-a2hs-h: 0px;
+  --cmm-player-h: 0px;
+  --cmm-tabbar-h: 0px;
+  /* inset inferior extra quando não há tab bar (já embute safe-area) */
+  --cmm-safe-dock: env(safe-area-inset-bottom, 0px);
+}
+
+@media (max-width: 767px) {
+  :root {
+    /* h-14 + safe area; BottomNav zera em rotas sem tab bar */
+    --cmm-tabbar-h: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+    --cmm-safe-dock: 0px;
+  }
+}
+
+@keyframes cmm-page-enter {
+  from {
+    opacity: 0.55;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.cmm-page-enter {
+  animation: cmm-page-enter 0.22s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cmm-page-enter {
+    animation: none;
+  }
 }
 
 html {
@@ -12,6 +46,10 @@ html {
 
 body {
   @apply flex min-h-dvh flex-col bg-cmm-bg text-cmm-text font-sans antialiased;
+  padding-bottom: calc(
+    var(--cmm-tabbar-h, 0px) + var(--cmm-player-h, 0px) +
+      var(--cmm-a2hs-h, 0px) + var(--cmm-safe-dock, 0px)
+  );
 }
 
 /* iOS Safari dá zoom no foco se o font-size do campo for < 16px */

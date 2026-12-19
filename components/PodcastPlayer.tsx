@@ -8,6 +8,7 @@ type Props = {
   albumSlug: string;
   banda: string;
   albumNome: string;
+  capaUrl?: string | null;
 };
 
 function formatarDuracao(raw: string | null): string | null {
@@ -30,6 +31,7 @@ export function PodcastPlayer({
   albumSlug,
   banda,
   albumNome,
+  capaUrl,
 }: Props) {
   const { atual, tocando, tocar, toggle } = usePodcastPlayer();
   const duracao = formatarDuracao(episodio.duracao);
@@ -45,6 +47,7 @@ export function PodcastPlayer({
       albumSlug,
       banda,
       albumNome,
+      capaUrl,
     });
   }
 

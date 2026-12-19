@@ -35,11 +35,10 @@ import {
 
 export const dynamic = "force-dynamic";
 
-type PageProps = { params: { id: string } };
+type PageProps = { params: Promise<{ id: string }> };
 
-export async function generateMetadata({
-  params,
-}: PageProps): Promise<Metadata> {
+export async function generateMetadata(props: PageProps): Promise<Metadata> {
+  const params = await props.params;
   if (!supabaseConfigured()) {
     return { title: { absolute: pageTitle("Padrinho") } };
   }
@@ -156,7 +155,8 @@ function AlbunsDaNota({ albuns }: { albuns: AlbumNotaPadrinho[] }) {
   );
 }
 
-export default async function PadrinhoPerfilPage({ params }: PageProps) {
+export default async function PadrinhoPerfilPage(props: PageProps) {
+  const params = await props.params;
   const session = await getSession();
   if (!supabaseConfigured()) notFound();
   const perfil = await carregarPerfilPublico(params.id);
@@ -206,14 +206,20 @@ export default async function PadrinhoPerfilPage({ params }: PageProps) {
             nome={perfil.nome}
             src={perfil.foto_url}
             size={112}
-            papel={perfil.papel}
             ehCaster={perfil.eh_caster}
             padrinhoId={perfil.id}
           />
           <div className="min-w-0 flex-1">
-            <h1 className="font-display text-4xl tracking-wide sm:text-5xl">
-              {perfil.nome}
-            </h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="font-display text-4xl tracking-wide sm:text-5xl">
+                {perfil.nome}
+              </h1>
+              {perfil.papel === "admin" || perfil.papel === "editor" ? (
+                <span className="rounded border border-cmm-red/50 bg-cmm-red/10 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-cmm-red">
+                  {perfil.papel === "admin" ? "Admin" : "Editor"}
+                </span>
+              ) : null}
+            </div>
             {perfil.nickname && (
               <p className="mt-1 text-sm text-cmm-muted">@{perfil.nickname}</p>
             )}
