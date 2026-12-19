@@ -156,7 +156,7 @@ function AnoTagsFiltro({
             onClick={() => onChange(a)}
             className={`shrink-0 rounded px-3 py-1.5 text-sm transition ${
               ano === a
-                ? "bg-cmm-red text-white"
+                ? "bg-cmm-red-solid text-white"
                 : "border border-cmm-border text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
             }`}
             aria-pressed={ano === a}
@@ -195,7 +195,7 @@ function GeneroTagsFiltro({
             onClick={() => onChange(g)}
             className={`shrink-0 rounded px-3 py-1.5 text-sm transition ${
               genero === g
-                ? "bg-cmm-red text-white"
+                ? "bg-cmm-red-solid text-white"
                 : "border border-cmm-border text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
             }`}
             aria-pressed={genero === g}

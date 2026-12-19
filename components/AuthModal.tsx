@@ -326,7 +326,7 @@ export function AuthModal({
             <button
               type="submit"
               disabled={carregando}
-              className="w-full rounded bg-cmm-red py-2.5 text-sm font-medium text-white hover:bg-cmm-red-hover disabled:opacity-50"
+              className="w-full rounded bg-cmm-red-solid py-2.5 text-sm font-medium text-white hover:bg-cmm-red-hover disabled:opacity-50"
             >
               {carregando ? "Verificando…" : "Continuar"}
             </button>
@@ -384,7 +384,7 @@ export function AuthModal({
               <button
                 type="submit"
                 disabled={carregando}
-                className="flex-1 rounded bg-cmm-red py-2.5 text-sm font-medium text-white hover:bg-cmm-red-hover disabled:opacity-50"
+                className="flex-1 rounded bg-cmm-red-solid py-2.5 text-sm font-medium text-white hover:bg-cmm-red-hover disabled:opacity-50"
               >
                 {carregando ? "Cadastrando…" : "Criar conta e entrar"}
               </button>
@@ -435,7 +435,7 @@ export function AuthModal({
               <button
                 type="submit"
                 disabled={carregando}
-                className="flex-1 rounded bg-cmm-red py-2.5 text-sm font-medium text-white hover:bg-cmm-red-hover disabled:opacity-50"
+                className="flex-1 rounded bg-cmm-red-solid py-2.5 text-sm font-medium text-white hover:bg-cmm-red-hover disabled:opacity-50"
               >
                 {carregando ? "Entrando…" : "Entrar"}
               </button>
@@ -483,7 +483,7 @@ export function AuthModal({
               <button
                 type="submit"
                 disabled={carregando}
-                className="flex-1 rounded bg-cmm-red py-2.5 text-sm font-medium text-white hover:bg-cmm-red-hover disabled:opacity-50"
+                className="flex-1 rounded bg-cmm-red-solid py-2.5 text-sm font-medium text-white hover:bg-cmm-red-hover disabled:opacity-50"
               >
                 {carregando ? "Confirmando…" : "Confirmar"}
               </button>

@@ -8,6 +8,18 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.78] — 2026-12-19
+
+### Alterado
+
+- Contraste WCAG: `cmm-red` de texto sobe para `#FF6B7A` (≥4.5:1 no dark); botões/preenchimentos ficam em `cmm-red-solid` (`#C8102E`); iniciais do avatar em branco no vermelho sólido.
+
+## [1.25.77] — 2026-12-19
+
+### Alterado
+
+- Capas gstatic (ex.: Google thumb manual) passam pelo `next/image` (AVIF/WebP, `quality=60`, `sizes` mais apertado) — “Improve image delivery” do PageSpeed.
+
 ## [1.25.76] — 2026-12-19
 
 ### Alterado

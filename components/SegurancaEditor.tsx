@@ -251,7 +251,7 @@ export function SegurancaEditor() {
         <button
           type="submit"
           disabled={salvando}
-          className="rounded bg-cmm-red px-4 py-2 text-sm text-white hover:bg-cmm-red-hover disabled:opacity-50"
+          className="rounded bg-cmm-red-solid px-4 py-2 text-sm text-white hover:bg-cmm-red-hover disabled:opacity-50"
         >
           {status.tem_senha ? "Atualizar senha" : "Cadastrar senha"}
         </button>
@@ -315,7 +315,7 @@ export function SegurancaEditor() {
                 type="button"
                 disabled={salvando || !status.tem_senha}
                 onClick={() => void iniciarTotp()}
-                className="rounded bg-cmm-red px-4 py-2 text-sm text-white hover:bg-cmm-red-hover disabled:opacity-50"
+                className="rounded bg-cmm-red-solid px-4 py-2 text-sm text-white hover:bg-cmm-red-hover disabled:opacity-50"
               >
                 Ativar Google Authenticator
               </button>
@@ -361,7 +361,7 @@ export function SegurancaEditor() {
                 <button
                   type="submit"
                   disabled={salvando}
-                  className="rounded bg-cmm-red px-4 py-2 text-sm text-white hover:bg-cmm-red-hover disabled:opacity-50"
+                  className="rounded bg-cmm-red-solid px-4 py-2 text-sm text-white hover:bg-cmm-red-hover disabled:opacity-50"
                 >
                   Confirmar e ativar
                 </button>

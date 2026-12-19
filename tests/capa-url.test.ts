@@ -34,7 +34,7 @@ describe("capaUrlOtimizada", () => {
 });
 
 describe("capaPodeOtimizar", () => {
-  it("deezer sim, gstatic não", () => {
+  it("deezer, mzstatic e gstatic sim; genérico não", () => {
     expect(
       capaPodeOtimizar(
         "https://cdn-images.dzcdn.net/images/cover/a/500x500.jpg"
@@ -42,6 +42,7 @@ describe("capaPodeOtimizar", () => {
     ).toBe(true);
     expect(
       capaPodeOtimizar("https://encrypted-tbn0.gstatic.com/images?q=x")
-    ).toBe(false);
+    ).toBe(true);
+    expect(capaPodeOtimizar("https://example.com/a.jpg")).toBe(false);
   });
 });

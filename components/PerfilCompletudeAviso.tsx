@@ -84,7 +84,7 @@ export function PerfilCompletudeAviso({ completude }: Props) {
               aria-label={`Perfil ${completude.percentual}% preenchido`}
             >
               <div
-                className="h-full rounded-full bg-cmm-red transition-[width]"
+                className="h-full rounded-full bg-cmm-red-solid transition-[width]"
                 style={{ width: `${completude.percentual}%` }}
               />
             </div>
@@ -92,7 +92,7 @@ export function PerfilCompletudeAviso({ completude }: Props) {
           <div className="flex shrink-0 items-center gap-2">
             <Link
               href="/perfil"
-              className="rounded bg-cmm-red px-3 py-1.5 text-sm text-white hover:bg-cmm-red-hover"
+              className="rounded bg-cmm-red-solid px-3 py-1.5 text-sm text-white hover:bg-cmm-red-hover"
             >
               Completar perfil
             </Link>

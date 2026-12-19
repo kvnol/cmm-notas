@@ -1,10 +1,21 @@
 /** Lados comuns no CDN da Deezer / iTunes. */
 export type CapaLado = 56 | 120 | 250 | 500 | 1000;
 
+/** Compressão do next/image (PageSpeed “Improve image delivery”). */
+export const CAPA_QUALITY = 60;
+
 const DEEZER_HOSTS = new Set([
   "cdn-images.dzcdn.net",
   "e-cdns-images.dzcdn.net",
 ]);
+
+function hostCapaOtimizavel(host: string): boolean {
+  return (
+    DEEZER_HOSTS.has(host) ||
+    host.endsWith("mzstatic.com") ||
+    host.endsWith("gstatic.com")
+  );
+}
 
 /**
  * Reescreve URL de capa para um lado menor (cards ~319px → 500 basta com retina).
@@ -41,11 +52,7 @@ export function capaUrlOtimizada(
 /** Hosts que o `next/image` consegue otimizar (WebP/AVIF). */
 export function capaPodeOtimizar(url: string): boolean {
   try {
-    const host = new URL(url).hostname;
-    return (
-      DEEZER_HOSTS.has(host) ||
-      host.endsWith("mzstatic.com")
-    );
+    return hostCapaOtimizavel(new URL(url).hostname);
   } catch {
     return false;
   }
@@ -60,6 +67,7 @@ export function capaLadoParaVariant(
     case "hero":
       return 500;
     default:
+      // Cards ~319 CSS px → 2× ≈ 640; 500 no CDN + next/image basta.
       return 500;
   }
 }

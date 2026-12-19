@@ -217,7 +217,7 @@ function InstalarAppBanner() {
         <button
           type="button"
           onClick={instalar}
-          className="shrink-0 rounded bg-cmm-red px-3 py-2 text-sm font-medium text-white transition hover:bg-cmm-red-hover"
+          className="shrink-0 rounded bg-cmm-red-solid px-3 py-2 text-sm font-medium text-white transition hover:bg-cmm-red-hover"
         >
           Adicionar
         </button>
@@ -302,7 +302,7 @@ function InstrucoesInstalar({
         <button
           type="button"
           onClick={onClose}
-          className="mt-5 w-full rounded bg-cmm-red px-3 py-2.5 text-sm font-medium text-white hover:bg-cmm-red-hover"
+          className="mt-5 w-full rounded bg-cmm-red-solid px-3 py-2.5 text-sm font-medium text-white hover:bg-cmm-red-hover"
         >
           Entendi
         </button>

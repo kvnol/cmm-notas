@@ -13,7 +13,9 @@ const config: Config = {
           bg: "#0A0A0A",
           card: "#141414",
           border: "#2A2A2A",
-          red: "#C8102E",
+          // Texto/ícones no dark (≥4.5:1). Botões: red-solid + texto branco.
+          red: "#FF6B7A",
+          "red-solid": "#C8102E",
           "red-hover": "#E01B3A",
           text: "#F5F5F5",
           muted: "#A3A3A3",

@@ -16,7 +16,7 @@ export function CompatibilidadeLogin() {
       <button
         type="button"
         onClick={() => openAuth({ onSuccess: () => router.refresh() })}
-        className="mt-3 rounded bg-cmm-red px-3 py-1.5 text-xs font-medium text-white transition hover:bg-cmm-red-hover"
+        className="mt-3 rounded bg-cmm-red-solid px-3 py-1.5 text-xs font-medium text-white transition hover:bg-cmm-red-hover"
       >
         Entrar
       </button>

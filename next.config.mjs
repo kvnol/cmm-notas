@@ -9,11 +9,14 @@ const emptyPolyfill = path.join(__dirname, "lib/empty-polyfill.js");
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
+    // Capas manuais às vezes vêm de encrypted-tbn*.gstatic.com
     remotePatterns: [
       { protocol: "https", hostname: "cdn-images.dzcdn.net" },
       { protocol: "https", hostname: "e-cdns-images.dzcdn.net" },
       { protocol: "https", hostname: "**.mzstatic.com" },
+      { protocol: "https", hostname: "**.gstatic.com" },
     ],
+    formats: ["image/avif", "image/webp"],
   },
   // Tailwind cabe no HTML (~9 KB) — elimina request render-blocking do CSS (PageSpeed).
   experimental: {

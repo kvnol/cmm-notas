@@ -160,7 +160,7 @@ export function BatalhaNovaClient() {
           <button
             type="submit"
             disabled={salvando || preenchidos !== ITENS_POR_BATALHA}
-            className="rounded bg-cmm-red px-5 py-2.5 text-sm font-medium text-white hover:bg-cmm-red-hover disabled:opacity-50"
+            className="rounded bg-cmm-red-solid px-5 py-2.5 text-sm font-medium text-white hover:bg-cmm-red-hover disabled:opacity-50"
           >
             {salvando ? "Criando…" : "Criar batalha"}
           </button>

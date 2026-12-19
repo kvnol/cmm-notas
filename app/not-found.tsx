@@ -7,7 +7,7 @@ export default function NotFound() {
       <p className="mt-2 text-cmm-muted">Página ou álbum não encontrado.</p>
       <Link
         href="/"
-        className="mt-6 rounded bg-cmm-red px-4 py-2 text-sm text-white hover:bg-cmm-red-hover"
+        className="mt-6 rounded bg-cmm-red-solid px-4 py-2 text-sm text-white hover:bg-cmm-red-hover"
       >
         Ir ao catálogo
       </Link>

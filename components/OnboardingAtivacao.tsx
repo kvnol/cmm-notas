@@ -114,7 +114,7 @@ export function OnboardingAtivacao({ autenticado }: { autenticado: boolean }) {
           aria-label={`${data.n_notas} de ${ONBOARDING_META_NOTAS} notas`}
         >
           <div
-            className="h-full rounded-full bg-cmm-red transition-[width]"
+            className="h-full rounded-full bg-cmm-red-solid transition-[width]"
             style={{ width: `${progresso * 100}%` }}
           />
         </div>
@@ -170,7 +170,7 @@ export function OnboardingAtivacao({ autenticado }: { autenticado: boolean }) {
               <Link
                 href={`/album/${sugestao.slug}?onboarding=1`}
                 onClick={() => trackOnboardingAlbumClick(sugestao.slug)}
-                className="rounded bg-cmm-red px-3 py-2 text-center text-sm font-medium text-white hover:bg-cmm-red-hover"
+                className="rounded bg-cmm-red-solid px-3 py-2 text-center text-sm font-medium text-white hover:bg-cmm-red-hover"
               >
                 Dar minha nota
               </Link>

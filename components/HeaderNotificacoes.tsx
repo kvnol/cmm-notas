@@ -285,7 +285,7 @@ function PainelNotificacoes({
             >
               {t.label}
               {t.count > 0 ? (
-                <span className="ml-1.5 inline-flex min-w-[1.1rem] justify-center rounded-full bg-cmm-red px-1 text-[10px] font-medium leading-4 text-white">
+                <span className="ml-1.5 inline-flex min-w-[1.1rem] justify-center rounded-full bg-cmm-red-solid px-1 text-[10px] font-medium leading-4 text-white">
                   {t.count > 9 ? "9+" : t.count}
                 </span>
               ) : null}
@@ -627,7 +627,7 @@ export function HeaderNotificacoes() {
           />
         </svg>
         {badge && (
-          <span className="absolute -right-1 -top-1 min-w-[1.1rem] rounded-full bg-cmm-red px-1 text-center text-[10px] font-medium leading-4 text-white">
+          <span className="absolute -right-1 -top-1 min-w-[1.1rem] rounded-full bg-cmm-red-solid px-1 text-center text-[10px] font-medium leading-4 text-white">
             {badge}
           </span>
         )}

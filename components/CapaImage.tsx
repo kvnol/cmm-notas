@@ -1,5 +1,6 @@
 import Image, { type ImageProps } from "next/image";
 import {
+  CAPA_QUALITY,
   capaPodeOtimizar,
   capaUrlOtimizada,
   type CapaLado,
@@ -16,7 +17,7 @@ export function CapaImage({
   src,
   lado = 250,
   alt,
-  quality = 70,
+  quality = CAPA_QUALITY,
   ...rest
 }: Props) {
   const url = capaUrlOtimizada(src, lado) ?? src;

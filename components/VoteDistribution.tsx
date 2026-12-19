@@ -21,7 +21,7 @@ export function VoteDistribution({ distribuicao }: Props) {
           </span>
           <div className="h-3 flex-1 overflow-hidden rounded bg-cmm-border/60">
             <div
-              className="h-full rounded bg-cmm-red transition-all"
+              className="h-full rounded bg-cmm-red-solid transition-all"
               style={{ width: `${(d.qtd / max) * 100}%` }}
             />
           </div>

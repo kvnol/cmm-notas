@@ -44,7 +44,7 @@ export default function OfflinePage() {
         <button
           type="button"
           onClick={() => window.location.assign("/")}
-          className="mt-8 w-full max-w-xs rounded bg-cmm-red px-4 py-2.5 text-sm font-medium text-white hover:bg-cmm-red-hover"
+          className="mt-8 w-full max-w-xs rounded bg-cmm-red-solid px-4 py-2.5 text-sm font-medium text-white hover:bg-cmm-red-hover"
         >
           Conexão voltou — ir ao início
         </button>

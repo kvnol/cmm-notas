@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import {
+  CAPA_QUALITY,
   capaLadoParaVariant,
   capaPodeOtimizar,
   capaUrlOtimizada,
@@ -22,7 +23,8 @@ type Props = {
 
 const SIZES_PADRAO: Record<Variant, string> = {
   thumb: "80px",
-  card: "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw",
+  // Grade 2/3/5 cols — evita pedir 554px+ quando o card tem ~320 CSS px
+  card: "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 320px",
   hero: "(max-width: 768px) 100vw, 320px",
 };
 
@@ -51,7 +53,7 @@ export function AlbumCover({
           fill
           sizes={sizes ?? SIZES_PADRAO[variant]}
           className="object-cover"
-          quality={70}
+          quality={CAPA_QUALITY}
           priority={priority}
           fetchPriority={priority ? "high" : undefined}
           loading={priority ? "eager" : undefined}

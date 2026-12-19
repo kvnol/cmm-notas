@@ -65,7 +65,7 @@ export function PadrinhoAvatar({
   ) : (
     <span
       style={dim}
-      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-cmm-red/20 font-display text-cmm-red ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-cmm-red-solid font-display text-white ${className}`}
       aria-hidden
     >
       <span style={{ fontSize: Math.max(12, Math.round(size * 0.36)) }}>
@@ -86,7 +86,7 @@ export function PadrinhoAvatar({
       {foto}
       {ehCaster ? (
         <span
-          className="absolute -right-0.5 -top-0.5 inline-flex items-center justify-center rounded-full bg-cmm-red shadow-sm ring-2 ring-cmm-card"
+          className="absolute -right-0.5 -top-0.5 inline-flex items-center justify-center rounded-full bg-cmm-red-solid shadow-sm ring-2 ring-cmm-card"
           style={{
             width: Math.max(14, Math.round(size * 0.38)),
             height: Math.max(14, Math.round(size * 0.38)),

@@ -172,7 +172,7 @@ export function NotaTopControl({
           <span className="font-display text-xl text-cmm-red">{mediaTexto}</span>
         </span>
         {resumo.minha != null ? (
-          <span className="block bg-cmm-red p-3 text-xs text-white">
+          <span className="block bg-cmm-red-solid p-3 text-xs text-white">
             Sua nota: {resumo.minha.toFixed(1)}
           </span>
         ) : null}
@@ -276,7 +276,7 @@ export function NotaTopControl({
                     type="button"
                     disabled={salvando}
                     onClick={salvar}
-                    className="rounded bg-cmm-red px-3 py-1.5 text-xs font-medium text-white transition hover:bg-cmm-red-hover disabled:opacity-50"
+                    className="rounded bg-cmm-red-solid px-3 py-1.5 text-xs font-medium text-white transition hover:bg-cmm-red-hover disabled:opacity-50"
                   >
                     {!autenticado
                       ? "Dar minha nota"

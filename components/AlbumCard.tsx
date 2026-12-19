@@ -95,7 +95,7 @@ export function AlbumCard({ album, catalogQs, priority = false }: Props) {
           />
         </div>
         {minhaNota != null && (
-          <p className="text-xs bg-cmm-red p-3">
+          <p className="bg-cmm-red-solid p-3 text-xs text-white">
             Sua nota: {minhaNota.toFixed(1)}
           </p>
         )}

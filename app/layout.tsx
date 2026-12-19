@@ -60,12 +60,10 @@ export default function RootLayout({
   return (
     <html lang="pt-BR" className={`${display.variable} ${sans.variable}`}>
       <head>
-        {/* Capas LCP — conexão cedo com os CDNs (máx. ~4 preconnects) */}
+        {/* Capas LCP — browser pede /_next/image; optimizer busca Deezer */}
         <link rel="preconnect" href="https://cdn-images.dzcdn.net" />
         <link rel="preconnect" href="https://e-cdns-images.dzcdn.net" />
-        <link rel="preconnect" href="https://encrypted-tbn0.gstatic.com" />
         <link rel="dns-prefetch" href="https://cdn-images.dzcdn.net" />
-        <link rel="dns-prefetch" href="https://encrypted-tbn0.gstatic.com" />
       </head>
       <body>
         <GoogleAnalytics />

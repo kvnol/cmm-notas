@@ -79,7 +79,7 @@ export function RedefinirSenhaForm() {
           <button
             type="submit"
             disabled={enviando || !token}
-            className="rounded bg-cmm-red px-4 py-2 text-sm text-white hover:bg-cmm-red-hover disabled:opacity-50"
+            className="rounded bg-cmm-red-solid px-4 py-2 text-sm text-white hover:bg-cmm-red-hover disabled:opacity-50"
           >
             {enviando ? "Salvando…" : "Salvar nova senha"}
           </button>

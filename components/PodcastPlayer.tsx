@@ -64,7 +64,7 @@ export function PodcastPlayer({
         <button
           type="button"
           onClick={handlePlay}
-          className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-cmm-red text-white transition hover:bg-cmm-red-hover"
+          className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-cmm-red-solid text-white transition hover:bg-cmm-red-hover"
           aria-label={
             esteAtivo && tocando
               ? "Pausar"

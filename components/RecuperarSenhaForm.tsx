@@ -67,7 +67,7 @@ export function RecuperarSenhaForm() {
         <button
           type="submit"
           disabled={enviando}
-          className="rounded bg-cmm-red px-4 py-2 text-sm text-white hover:bg-cmm-red-hover disabled:opacity-50"
+          className="rounded bg-cmm-red-solid px-4 py-2 text-sm text-white hover:bg-cmm-red-hover disabled:opacity-50"
         >
           {enviando ? "Enviando…" : "Enviar link"}
         </button>

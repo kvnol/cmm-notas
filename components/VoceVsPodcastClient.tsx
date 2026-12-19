@@ -154,7 +154,7 @@ export function VoceVsPodcastClient({ autenticado, comparacao }: Props) {
               onSuccess: () => router.refresh(),
             })
           }
-          className="mt-6 rounded bg-cmm-red px-4 py-2 text-sm text-white hover:bg-cmm-red-hover"
+          className="mt-6 rounded bg-cmm-red-solid px-4 py-2 text-sm text-white hover:bg-cmm-red-hover"
         >
           Entrar
         </button>
@@ -196,7 +196,7 @@ export function VoceVsPodcastClient({ autenticado, comparacao }: Props) {
           aria-label={`Progresso: ${nNotas} de ${VS_PODCAST_MIN_NOTAS} notas`}
         >
           <div
-            className="h-full rounded-full bg-cmm-red transition-[width]"
+            className="h-full rounded-full bg-cmm-red-solid transition-[width]"
             style={{ width: `${progresso * 100}%` }}
           />
         </div>
@@ -205,7 +205,7 @@ export function VoceVsPodcastClient({ autenticado, comparacao }: Props) {
         </p>
         <Link
           href="/"
-          className="mt-8 inline-flex rounded bg-cmm-red px-4 py-2 text-sm text-white hover:bg-cmm-red-hover"
+          className="mt-8 inline-flex rounded bg-cmm-red-solid px-4 py-2 text-sm text-white hover:bg-cmm-red-hover"
         >
           Dar nota
         </Link>

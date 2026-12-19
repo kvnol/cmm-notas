@@ -39,7 +39,7 @@ export function PerfilCompletudeBarra({
         aria-label={`Perfil ${completude.percentual}% preenchido`}
       >
         <div
-          className="h-full rounded-full bg-cmm-red"
+          className="h-full rounded-full bg-cmm-red-solid"
           style={{ width: `${completude.percentual}%` }}
         />
       </div>

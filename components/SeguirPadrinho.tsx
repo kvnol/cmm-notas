@@ -128,7 +128,7 @@ export function SeguirPadrinho({ alvoId, nome, autenticado }: Props) {
         className={
           seguindo
             ? "mt-3 rounded border border-cmm-border px-3 py-1.5 text-xs font-medium text-cmm-muted transition hover:border-cmm-red hover:text-cmm-text"
-            : "mt-3 rounded bg-cmm-red px-3 py-1.5 text-xs font-medium text-white transition hover:bg-cmm-red-hover"
+            : "mt-3 rounded bg-cmm-red-solid px-3 py-1.5 text-xs font-medium text-white transition hover:bg-cmm-red-hover"
         }
       >
         {seguindo ? "Seguindo" : "Seguir"}
@@ -179,7 +179,7 @@ export function SeguirPadrinho({ alvoId, nome, autenticado }: Props) {
                 type="button"
                 onClick={() => void salvar()}
                 disabled={salvando}
-                className="rounded bg-cmm-red px-4 py-2 text-sm text-white hover:bg-cmm-red-hover disabled:opacity-60"
+                className="rounded bg-cmm-red-solid px-4 py-2 text-sm text-white hover:bg-cmm-red-hover disabled:opacity-60"
               >
                 {salvando ? "Salvando…" : seguindo ? "Salvar" : "Seguir"}
               </button>

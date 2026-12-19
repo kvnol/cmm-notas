@@ -166,7 +166,7 @@ export function VoteControl({
           type="button"
           disabled={salvando}
           onClick={() => void salvar()}
-          className="rounded bg-cmm-red px-4 py-2 text-sm font-medium text-white transition hover:bg-cmm-red-hover disabled:opacity-50"
+          className="rounded bg-cmm-red-solid px-4 py-2 text-sm font-medium text-white transition hover:bg-cmm-red-hover disabled:opacity-50"
         >
           {!autenticado
             ? "Dar minha nota"

@@ -599,7 +599,7 @@ export function BatalhaDetalheClient({ slug, autenticado }: Props) {
               />
               <button
                 type="submit"
-                className="rounded bg-cmm-red px-3 py-2 text-sm text-white"
+                className="rounded bg-cmm-red-solid px-3 py-2 text-sm text-white"
               >
                 Salvar
               </button>

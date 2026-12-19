@@ -22,7 +22,7 @@ export function PerfilLoginPrompt() {
               onSuccess: () => router.refresh(),
             })
           }
-          className="mt-6 rounded bg-cmm-red px-4 py-2 text-sm text-white hover:bg-cmm-red-hover"
+          className="mt-6 rounded bg-cmm-red-solid px-4 py-2 text-sm text-white hover:bg-cmm-red-hover"
         >
           Entrar
         </button>

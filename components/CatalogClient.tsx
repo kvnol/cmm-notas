@@ -681,7 +681,7 @@ export function CatalogClient({
                 type="button"
                 onClick={() => void aplicarFiltros(draft)}
                 disabled={filtrando}
-                className="inline-flex min-w-[7.5rem] items-center justify-center rounded bg-cmm-red px-4 py-2 text-sm text-white hover:bg-cmm-red-hover disabled:cursor-wait disabled:opacity-80"
+                className="inline-flex min-w-[7.5rem] items-center justify-center rounded bg-cmm-red-solid px-4 py-2 text-sm text-white hover:bg-cmm-red-hover disabled:cursor-wait disabled:opacity-80"
                 aria-busy={filtrando}
               >
                 {filtrando ? "Filtrando…" : "Filtrar"}

@@ -101,7 +101,7 @@ export function OnboardingProximoDisco({
         <div className="mt-3 flex flex-wrap gap-2">
           <Link
             href="/voce-vs-podcast"
-            className="rounded bg-cmm-red px-3 py-2 text-sm text-white hover:bg-cmm-red-hover"
+            className="rounded bg-cmm-red-solid px-3 py-2 text-sm text-white hover:bg-cmm-red-hover"
           >
             Você vs. Podcast
           </Link>

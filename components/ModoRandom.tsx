@@ -62,7 +62,7 @@ export function ModoRandom() {
       disabled={sorteando}
       aria-label="Modo random: sortear um álbum que você ainda não avaliou"
       title="Modo random"
-      className="fixed bottom-[calc(1rem+var(--cmm-tabbar-h,0px)+var(--cmm-a2hs-h,0px)+var(--cmm-player-h,0px)+var(--cmm-safe-dock,0px))] right-[max(1rem,env(safe-area-inset-right,0px))] z-30 flex h-14 items-center gap-2 rounded-full bg-cmm-red px-4 text-sm font-medium text-white shadow-red-glow transition hover:bg-cmm-red-hover disabled:opacity-60 sm:bottom-[calc(1.5rem+var(--cmm-a2hs-h,0px)+var(--cmm-player-h,0px)+var(--cmm-safe-dock,0px))] sm:right-[max(1.5rem,env(safe-area-inset-right,0px))]"
+      className="fixed bottom-[calc(1rem+var(--cmm-tabbar-h,0px)+var(--cmm-a2hs-h,0px)+var(--cmm-player-h,0px)+var(--cmm-safe-dock,0px))] right-[max(1rem,env(safe-area-inset-right,0px))] z-30 flex h-14 items-center gap-2 rounded-full bg-cmm-red-solid px-4 text-sm font-medium text-white shadow-red-glow transition hover:bg-cmm-red-hover disabled:opacity-60 sm:bottom-[calc(1.5rem+var(--cmm-a2hs-h,0px)+var(--cmm-player-h,0px)+var(--cmm-safe-dock,0px))] sm:right-[max(1.5rem,env(safe-area-inset-right,0px))]"
     >
       <svg
         aria-hidden

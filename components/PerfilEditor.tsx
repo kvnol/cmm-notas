@@ -281,7 +281,7 @@ export function PerfilEditor({ inicial }: Props) {
               type="file"
               accept="image/jpeg,image/png,image/webp"
               onChange={(e) => void onFoto(e.target.files?.[0])}
-              className="mt-1 block w-full text-sm text-cmm-muted file:mr-3 file:rounded file:border-0 file:bg-cmm-red file:px-3 file:py-1.5 file:text-sm file:text-white"
+              className="mt-1 block w-full text-sm text-cmm-muted file:mr-3 file:rounded file:border-0 file:bg-cmm-red-solid file:px-3 file:py-1.5 file:text-sm file:text-white"
             />
           </label>
           {foto && (
@@ -432,7 +432,7 @@ export function PerfilEditor({ inicial }: Props) {
       <button
         type="submit"
         disabled={salvando}
-        className="rounded bg-cmm-red px-4 py-2 text-sm text-white hover:bg-cmm-red-hover disabled:opacity-50"
+        className="rounded bg-cmm-red-solid px-4 py-2 text-sm text-white hover:bg-cmm-red-hover disabled:opacity-50"
       >
         {salvando ? "Salvando…" : "Salvar perfil"}
       </button>

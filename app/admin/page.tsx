@@ -712,7 +712,7 @@ export default function AdminPage() {
           <button
             type="submit"
             disabled={carregando}
-            className="rounded bg-cmm-red px-4 py-2 text-sm text-white hover:bg-cmm-red-hover disabled:opacity-50"
+            className="rounded bg-cmm-red-solid px-4 py-2 text-sm text-white hover:bg-cmm-red-hover disabled:opacity-50"
           >
             {carregando ? "…" : "Entrar"}
           </button>
@@ -755,7 +755,7 @@ export default function AdminPage() {
                   <button
                     type="submit"
                     disabled={carregando}
-                    className="rounded bg-cmm-red px-4 py-2 text-sm text-white hover:bg-cmm-red-hover disabled:opacity-50"
+                    className="rounded bg-cmm-red-solid px-4 py-2 text-sm text-white hover:bg-cmm-red-hover disabled:opacity-50"
                   >
                     {carregando ? "…" : "Desbloquear"}
                   </button>
@@ -777,7 +777,7 @@ export default function AdminPage() {
                 onClick={() => setAba(a.id)}
                 className={`rounded px-3 py-1.5 text-sm transition ${
                   aba === a.id
-                    ? "bg-cmm-red text-white"
+                    ? "bg-cmm-red-solid text-white"
                     : "border border-cmm-border text-cmm-muted hover:border-cmm-red hover:text-cmm-text"
                 }`}
               >
@@ -830,7 +830,7 @@ export default function AdminPage() {
                   type="button"
                   disabled={syncing}
                   onClick={() => void sincronizar(false)}
-                  className="rounded bg-cmm-red px-4 py-2 text-sm text-white hover:bg-cmm-red-hover disabled:opacity-50"
+                  className="rounded bg-cmm-red-solid px-4 py-2 text-sm text-white hover:bg-cmm-red-hover disabled:opacity-50"
                 >
                   {syncing ? "Sincronizando…" : "Sincronizar planilha agora"}
                 </button>
@@ -877,7 +877,7 @@ export default function AdminPage() {
                     <button
                       type="button"
                       onClick={() => setModalCadastrar(true)}
-                      className="shrink-0 rounded bg-cmm-red px-4 py-2 text-sm text-white hover:bg-cmm-red-hover"
+                      className="shrink-0 rounded bg-cmm-red-solid px-4 py-2 text-sm text-white hover:bg-cmm-red-hover"
                     >
                       Cadastrar álbum
                     </button>
@@ -989,7 +989,7 @@ export default function AdminPage() {
                             <button
                               type="button"
                               onClick={() => void salvarCapa(a.slug)}
-                              className="rounded bg-cmm-red px-3 py-2 text-sm text-white hover:bg-cmm-red-hover"
+                              className="rounded bg-cmm-red-solid px-3 py-2 text-sm text-white hover:bg-cmm-red-hover"
                             >
                               Salvar capa
                             </button>
@@ -1185,7 +1185,7 @@ export default function AdminPage() {
                               nome: editNome[p.id] ?? p.nome,
                             })
                           }
-                          className="rounded bg-cmm-red px-3 py-1.5 text-sm text-white hover:bg-cmm-red-hover"
+                          className="rounded bg-cmm-red-solid px-3 py-1.5 text-sm text-white hover:bg-cmm-red-hover"
                         >
                           Salvar nome
                         </button>
@@ -1293,7 +1293,7 @@ export default function AdminPage() {
                         <button
                           type="button"
                           onClick={() => void salvarBatalhaTitulo(b.slug)}
-                          className="rounded bg-cmm-red px-3 py-1.5 text-sm text-white hover:bg-cmm-red-hover"
+                          className="rounded bg-cmm-red-solid px-3 py-1.5 text-sm text-white hover:bg-cmm-red-hover"
                         >
                           Salvar título
                         </button>

@@ -391,7 +391,7 @@ export function PodcastPlayerProvider({ children }: { children: ReactNode }) {
         >
           <div className="h-0.5 bg-cmm-border" aria-hidden>
             <div
-              className="h-full bg-cmm-red transition-[width] duration-200"
+              className="h-full bg-cmm-red-solid transition-[width] duration-200"
               style={{ width: `${pct}%` }}
             />
           </div>
@@ -399,7 +399,7 @@ export function PodcastPlayerProvider({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={toggle}
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cmm-red text-white transition hover:bg-cmm-red-hover"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cmm-red-solid text-white transition hover:bg-cmm-red-hover"
               aria-label={tocando ? "Pausar" : "Reproduzir"}
             >
               {tocando ? (
