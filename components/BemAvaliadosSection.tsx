@@ -18,6 +18,7 @@ import {
 import type { ItemReco, ListaReco } from "@/lib/reco-camada1";
 import { PAGE_SHELL } from "@/lib/page-shell";
 import { CapaImage } from "./CapaImage";
+import { Modal } from "./Modal";
 import { useToast } from "./Toast";
 
 type Motivo = "ja_ouvi" | "nao_curto_estilo" | "outro" | "nenhum";
@@ -160,6 +161,9 @@ export function BemAvaliadosSection({
   const [itens, setItens] = useState<ItemReco[]>([]);
   const [carregando, setCarregando] = useState(false);
   const [dismissItem, setDismissItem] = useState<ItemReco | null>(null);
+  const dismissVisivel = useRef<ItemReco | null>(null);
+  if (dismissItem) dismissVisivel.current = dismissItem;
+  const dismissModal = dismissItem ?? dismissVisivel.current;
   const [jaOuviSlug, setJaOuviSlug] = useState<string | null>(null);
   const [ultimoDismiss, setUltimoDismiss] = useState<ItemReco | null>(null);
   const { toast } = useToast();
@@ -371,20 +375,12 @@ export function BemAvaliadosSection({
         ))}
       </div>
 
-      {dismissItem ? (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center"
-          role="presentation"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setDismissItem(null);
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="dismiss-titulo"
-            className="w-full max-w-sm rounded-lg border border-cmm-border bg-cmm-card p-5 shadow-red-glow"
-          >
+      <Modal
+        aberto={dismissItem != null}
+        onClose={() => setDismissItem(null)}
+        labelledBy="dismiss-titulo"
+        className="w-full max-w-sm rounded-lg border border-cmm-border bg-cmm-card p-5"
+      >
             <h3
               id="dismiss-titulo"
               className="font-display text-xl tracking-wide text-cmm-text"
@@ -407,6 +403,7 @@ export function BemAvaliadosSection({
                   key={valor}
                   type="button"
                   onClick={() => void confirmarDismiss(valor)}
+                  disabled={!dismissModal}
                   className="rounded border border-cmm-border px-3 py-2 text-left text-sm text-cmm-text transition hover:border-cmm-red"
                 >
                   {label}
@@ -420,9 +417,7 @@ export function BemAvaliadosSection({
             >
               Cancelar
             </button>
-          </div>
-        </div>
-      ) : null}
+      </Modal>
     </section>
   );
 }

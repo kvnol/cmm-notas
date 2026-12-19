@@ -17,6 +17,7 @@ import {
 } from "@/lib/reco-attribution";
 import { mascararTelefone } from "@/lib/telefone";
 import type { PendingVote } from "./AuthProvider";
+import { Modal } from "./Modal";
 import { useToast } from "./Toast";
 
 type Props = {
@@ -72,8 +73,6 @@ export function AuthModal({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [aberto, onClose]);
-
-  if (!aberto) return null;
 
   async function aplicarVotoPendente() {
     if (!pendingVote) return;
@@ -270,19 +269,12 @@ export function AuthModal({
           : "Código do autenticador.";
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center"
-      role="presentation"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <Modal
+      aberto={aberto}
+      onClose={onClose}
+      labelledBy={tituloId}
+      className="w-full max-w-md rounded-lg border border-cmm-border bg-cmm-card p-5"
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={tituloId}
-        className="w-full max-w-md rounded-lg border border-cmm-border bg-cmm-card p-5 shadow-red-glow"
-      >
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2
@@ -492,7 +484,6 @@ export function AuthModal({
             </div>
           </form>
         )}
-      </div>
-    </div>
+    </Modal>
   );
 }

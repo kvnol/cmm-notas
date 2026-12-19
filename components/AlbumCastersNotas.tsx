@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
+import { Modal } from "@/components/Modal";
 import { PadrinhoAvatar } from "@/components/PadrinhoAvatar";
 import { ScoreBadge } from "@/components/ScoreBadge";
 import type { NotaCasterPublica } from "@/lib/types";
@@ -53,20 +54,12 @@ export function AlbumCastersNotas({ notaPodcast, notas }: Props) {
         {badge}
       </button>
 
-      {aberto ? (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center"
-          role="presentation"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setAberto(false);
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={tituloId}
-            className="w-full max-w-md rounded-lg border border-cmm-border bg-cmm-card p-5 shadow-red-glow"
-          >
+      <Modal
+        aberto={aberto}
+        onClose={() => setAberto(false)}
+        labelledBy={tituloId}
+        className="w-full max-w-md rounded-lg border border-cmm-border bg-cmm-card p-5"
+      >
             <div className="flex items-start justify-between gap-3">
               <h2
                 id={tituloId}
@@ -118,9 +111,7 @@ export function AlbumCastersNotas({ notaPodcast, notas }: Props) {
                 );
               })}
             </ul>
-          </div>
-        </div>
-      ) : null}
+      </Modal>
     </>
   );
 }

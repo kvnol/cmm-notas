@@ -9,6 +9,7 @@ import {
   type PrefsSeguir,
 } from "@/lib/seguir";
 import { useAuthModal } from "./AuthProvider";
+import { Modal } from "./Modal";
 import { useToast } from "./Toast";
 
 type Props = {
@@ -134,20 +135,12 @@ export function SeguirPadrinho({ alvoId, nome, autenticado }: Props) {
         {seguindo ? "Seguindo" : "Seguir"}
       </button>
 
-      {aberto && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center"
-          role="presentation"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setAberto(false);
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={tituloId}
-            className="w-full max-w-md rounded-lg border border-cmm-border bg-cmm-card p-5 shadow-red-glow"
-          >
+      <Modal
+        aberto={aberto}
+        onClose={() => setAberto(false)}
+        labelledBy={tituloId}
+        className="w-full max-w-md rounded-lg border border-cmm-border bg-cmm-card p-5"
+      >
             <h2
               id={tituloId}
               className="font-display text-2xl tracking-wide text-cmm-text"
@@ -201,9 +194,7 @@ export function SeguirPadrinho({ alvoId, nome, autenticado }: Props) {
                 </button>
               )}
             </div>
-          </div>
-        </div>
-      )}
+      </Modal>
     </>
   );
 }

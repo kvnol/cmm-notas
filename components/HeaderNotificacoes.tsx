@@ -217,7 +217,7 @@ function PainelNotificacoes({
       className={
         compacta
           ? "fixed inset-0 z-[70] flex flex-col overflow-hidden bg-cmm-card"
-          : "absolute right-0 z-50 mt-2 flex w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-lg border border-cmm-border bg-cmm-card shadow-red-glow"
+          : "absolute right-0 z-50 mt-2 flex w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-lg border border-cmm-border bg-cmm-card"
       }
       role="dialog"
       aria-label="Lista de notificações"

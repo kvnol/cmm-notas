@@ -8,6 +8,7 @@ import { mutacaoPadrinho, pedirBackgroundSync } from "@/lib/offline-fila";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import { CommentsSection } from "./CommentsSection";
 import { useAuthModal } from "./AuthProvider";
+import { Modal } from "./Modal";
 import { PAGE_SHELL } from "@/lib/page-shell";
 import { BatalhaDetalheSkeleton } from "./Skeleton";
 import { useToast } from "./Toast";
@@ -322,6 +323,9 @@ export function BatalhaDetalheClient({ slug, autenticado }: Props) {
     itemId: string;
   } | null>(null);
   const votantesAbort = useRef<AbortController | null>(null);
+  const votantesVisivel = useRef(votantes);
+  if (votantes) votantesVisivel.current = votantes;
+  const votantesModal = votantes ?? votantesVisivel.current;
   const [editTitulo, setEditTitulo] = useState("");
   const [editando, setEditando] = useState(false);
   /** Rodadas passadas abertas manualmente (a atual fica sempre aberta). */
@@ -819,30 +823,24 @@ export function BatalhaDetalheClient({ slug, autenticado }: Props) {
         analyticsSlug={`batalha-${slug}`}
       />
 
-      {votantes && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 sm:items-center"
-          role="dialog"
-          aria-modal
-          aria-label="Votantes"
-          onClick={() => setVotantes(null)}
-        >
-          <div
-            className="max-h-[70vh] w-full max-w-sm overflow-auto rounded-lg border border-cmm-border bg-cmm-card p-4"
-            onClick={(e) => e.stopPropagation()}
-          >
+      <Modal
+        aberto={votantes != null}
+        onClose={() => setVotantes(null)}
+        label="Votantes"
+        className="max-h-[70vh] w-full max-w-sm overflow-auto rounded-lg border border-cmm-border bg-cmm-card p-4"
+      >
             <h3 className="font-display text-xl tracking-wide">
-              Votos · {votantes.titulo}
+              Votos · {votantesModal?.titulo}
             </h3>
             <p className="mt-1 text-xs text-cmm-muted">
-              {votantes.pessoas.length}{" "}
-              {votantes.pessoas.length === 1 ? "voto" : "votos"}
+              {votantesModal?.pessoas.length ?? 0}{" "}
+              {(votantesModal?.pessoas.length ?? 0) === 1 ? "voto" : "votos"}
             </p>
-            {votantes.pessoas.length === 0 ? (
+            {!votantesModal || votantesModal.pessoas.length === 0 ? (
               <p className="mt-3 text-sm text-cmm-muted">Nenhum voto ainda.</p>
             ) : (
               <ul className="mt-3 space-y-1 text-sm">
-                {votantes.pessoas.map((p) => (
+                {votantesModal.pessoas.map((p) => (
                   <li key={p.id}>
                     <Link
                       href={perfilHref(p.id)}
@@ -862,9 +860,7 @@ export function BatalhaDetalheClient({ slug, autenticado }: Props) {
             >
               Fechar
             </button>
-          </div>
-        </div>
-      )}
+      </Modal>
     </div>
   );
 }

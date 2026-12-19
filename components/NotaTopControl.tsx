@@ -8,6 +8,7 @@ import { mutacaoPadrinho, pedirBackgroundSync } from "@/lib/offline-fila";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import type { NotaTopAutor, NotaTopResumo, TipoTop } from "@/lib/top-notas";
 import { useAuthModal } from "./AuthProvider";
+import { Modal } from "./Modal";
 import { PadrinhoAvatar } from "./PadrinhoAvatar";
 import { useToast } from "./Toast";
 
@@ -76,16 +77,6 @@ export function NotaTopControl({
   useEffect(() => {
     if (!aberto) return;
     fecharRef.current?.focus();
-    const anterior = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    function tecla(e: KeyboardEvent) {
-      if (e.key === "Escape") setAberto(false);
-    }
-    window.addEventListener("keydown", tecla);
-    return () => {
-      document.body.style.overflow = anterior;
-      window.removeEventListener("keydown", tecla);
-    };
   }, [aberto]);
 
   async function salvar() {
@@ -178,20 +169,12 @@ export function NotaTopControl({
         ) : null}
       </button>
 
-      {aberto && (
-        <div
-          className="fixed inset-0 z-40 flex items-end justify-center bg-black/70 p-4 sm:items-center"
-          role="presentation"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setAberto(false);
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={tituloId}
-            className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border border-cmm-border bg-cmm-card p-5 shadow-red-glow"
-          >
+      <Modal
+        aberto={aberto}
+        onClose={() => setAberto(false)}
+        labelledBy={tituloId}
+        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border border-cmm-border bg-cmm-card p-5"
+      >
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2
@@ -297,9 +280,7 @@ export function NotaTopControl({
                 </div>
               </div>
             )}
-          </div>
-        </div>
-      )}
+      </Modal>
       </div>
     </div>
   );

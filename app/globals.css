@@ -60,7 +60,7 @@ html[data-tema="light"] {
 @media (max-width: 767px) {
   :root {
     /* h-14 + safe area; BottomNav zera em rotas sem tab bar */
-    --cmm-tabbar-h: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+    --cmm-tabbar-h: calc(3.5rem + 1px + env(safe-area-inset-bottom, 0px));
     --cmm-safe-dock: 0px;
   }
 }
@@ -80,8 +80,94 @@ html[data-tema="light"] {
   animation: cmm-page-enter 0.22s ease-out;
 }
 
+.cmm-modal-root {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(0 0 0 / 0.7);
+  padding: 1rem;
+}
+
+.cmm-modal-panel {
+  width: 100%;
+  border: 1px solid rgb(var(--cmm-border));
+  background: rgb(var(--cmm-card));
+  box-shadow: none;
+}
+
+@media (min-width: 768px) {
+  .cmm-modal-root {
+    align-items: center;
+  }
+}
+
+@media (max-width: 767px) {
+  .cmm-modal-root {
+    top: 0;
+    right: 0;
+    bottom: var(--cmm-tabbar-h, 0px);
+    left: 0;
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .cmm-modal-panel {
+    width: 100%;
+    max-width: none !important;
+    max-height: 100% !important;
+    overflow-y: auto;
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
+    border-radius: 1rem 1rem 0 0;
+    box-shadow: none;
+    animation: cmm-modal-sobe 0.28s ease-out;
+  }
+
+  .cmm-modal-saindo {
+    animation: cmm-modal-overlay-sai 0.22s ease-in forwards;
+  }
+
+  .cmm-modal-saindo .cmm-modal-panel {
+    animation: cmm-modal-desce 0.22s ease-in forwards;
+  }
+}
+
+@keyframes cmm-modal-sobe {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes cmm-modal-desce {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes cmm-modal-overlay-sai {
+  from {
+    background: rgb(0 0 0 / 0.7);
+  }
+  to {
+    background: rgb(0 0 0 / 0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .cmm-page-enter {
+  .cmm-page-enter,
+  .cmm-modal-panel,
+  .cmm-modal-saindo,
+  .cmm-modal-saindo .cmm-modal-panel {
     animation: none;
   }
 }

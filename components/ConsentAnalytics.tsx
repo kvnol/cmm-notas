@@ -27,7 +27,7 @@ export function ConsentAnalytics() {
     <div
       role="dialog"
       aria-labelledby="consent-analytics-titulo"
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-cmm-border bg-cmm-card/95 p-4 shadow-lg backdrop-blur sm:bottom-4 sm:left-4 sm:right-auto sm:max-w-md sm:rounded-lg sm:border"
+      className="fixed inset-x-0 bottom-[var(--cmm-tabbar-h,0px)] z-[45] border-t border-cmm-border bg-cmm-card/95 p-4 backdrop-blur md:bottom-4 md:left-4 md:right-auto md:max-w-md md:rounded-lg md:border"
     >
       <p id="consent-analytics-titulo" className="text-sm text-cmm-text">
         Cookies de medição

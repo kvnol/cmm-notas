@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import { AdminAcoesLog } from "@/components/AdminAcoesLog";
 import {
   AlbumAdminEditor,
@@ -13,6 +12,7 @@ import {
   type DirecaoOrdem,
   type OrdemAlbumAdmin,
 } from "@/components/AlbumAdminLista";
+import { Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
 import { PAGE_SHELL } from "@/lib/page-shell";
 
@@ -119,12 +119,7 @@ export default function AdminPage() {
   const [buscandoCapa, setBuscandoCapa] = useState(false);
   const [slugEditando, setSlugEditando] = useState<string | null>(null);
   const [modalCadastrar, setModalCadastrar] = useState(false);
-  const [montado, setMontado] = useState(false);
   const { toast } = useToast();
-
-  useEffect(() => {
-    setMontado(true);
-  }, []);
 
   useEffect(() => {
     if (!modalCadastrar) return;
@@ -1394,22 +1389,12 @@ export default function AdminPage() {
         </div>
       )}
 
-      {montado &&
-        modalCadastrar &&
-        createPortal(
-          <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/70 p-4 sm:items-center">
-            <button
-              type="button"
-              className="absolute inset-0 cursor-default"
-              aria-label="Fechar cadastro de álbum"
-              onClick={() => setModalCadastrar(false)}
-            />
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label="Cadastrar álbum"
-              className="relative z-10 max-h-[90vh] w-full max-w-2xl overflow-x-hidden overflow-y-auto rounded-lg border border-cmm-border bg-cmm-card p-4 shadow-red-glow sm:p-5"
-            >
+      <Modal
+        aberto={modalCadastrar}
+        onClose={() => setModalCadastrar(false)}
+        label="Cadastrar álbum"
+        className="max-h-[90vh] w-full max-w-2xl overflow-x-hidden overflow-y-auto rounded-lg border border-cmm-border bg-cmm-card p-4 sm:p-5"
+      >
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h2 className="font-display text-xl tracking-wide">
@@ -1448,10 +1433,7 @@ export default function AdminPage() {
                 onCancel={() => setModalCadastrar(false)}
                 onErro={(mensagem) => toast(mensagem, "erro")}
               />
-            </div>
-          </div>,
-          document.body
-        )}
+      </Modal>
     </main>
   );
 }

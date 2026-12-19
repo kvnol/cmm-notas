@@ -10,8 +10,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { createPortal } from "react-dom";
 import { trackA2hs } from "@/lib/analytics";
+import { Modal } from "./Modal";
 
 const STORAGE_DISMISS = "cmm_a2hs_dismissed";
 const EVENT_BANNER = "cmm-a2hs-banner";
@@ -189,8 +189,9 @@ export function InstalarAppProvider({ children }: { children: ReactNode }) {
     <Ctx.Provider value={value}>
       {children}
       <InstalarAppBanner />
-      {montado && iosModal && (
+      {montado && (
         <InstrucoesInstalar
+          aberto={iosModal}
           ios={isIos()}
           onClose={() => setIosModal(false)}
         />
@@ -237,26 +238,21 @@ function InstalarAppBanner() {
 }
 
 function InstrucoesInstalar({
+  aberto,
   ios,
   onClose,
 }: {
+  aberto: boolean;
   ios: boolean;
   onClose: () => void;
 }) {
-  return createPortal(
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 p-4 sm:items-center">
-      <button
-        type="button"
-        className="absolute inset-0 cursor-default"
-        aria-label="Fechar"
-        onClick={onClose}
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="instalar-titulo"
-        className="relative z-10 w-full max-w-sm rounded-xl border border-cmm-border bg-cmm-card p-5 shadow-red-glow"
-      >
+  return (
+    <Modal
+      aberto={aberto}
+      onClose={onClose}
+      labelledBy="instalar-titulo"
+      className="w-full max-w-sm rounded-xl border border-cmm-border bg-cmm-card p-5"
+    >
         <h2
           id="instalar-titulo"
           className="font-display text-2xl tracking-wide text-cmm-text"
@@ -306,8 +302,6 @@ function InstrucoesInstalar({
         >
           Entendi
         </button>
-      </div>
-    </div>,
-    document.body
+    </Modal>
   );
 }

@@ -8,6 +8,13 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.85] — 2026-12-19
+
+### Corrigido
+
+- Os modais voltam a aparecer acima da página e encostam na borda superior do tabbar no celular. No mobile eles ocupam a largura toda, sobem de baixo para cima, descem ao fechar e ficam só com os cantos de cima arredondados. No desktop o posicionamento continua o de hoje, sem a sombra. O painel de notificações no celular permanece em tela cheia, sem essa animação.
+- O login/voto e o “Não quero este” de Bem avaliados usam a mesma casca de modal (ajuste de layout em 2026-12-19; o fluxo de voto, dismiss e atribuição permanece o mesmo).
+
 ## [1.25.84] — 2026-12-19
 
 ### Corrigido

@@ -20,6 +20,7 @@ import {
 import { PAGE_SHELL } from "@/lib/page-shell";
 import type { AlbumStats } from "@/lib/types";
 import { AlbumCard } from "./AlbumCard";
+import { Modal } from "./Modal";
 import { AlbumCardSkeleton, CatalogGridSkeleton } from "./Skeleton";
 
 type Props = {
@@ -566,20 +567,12 @@ export function CatalogClient({
         </p>
       </div>
 
-      {modalFiltros && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center"
-          role="presentation"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) fecharModalSemAplicar();
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="filtros-titulo"
-            className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border border-cmm-border bg-cmm-card p-5 shadow-red-glow"
-          >
+      <Modal
+        aberto={modalFiltros}
+        onClose={fecharModalSemAplicar}
+        labelledBy="filtros-titulo"
+        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border border-cmm-border bg-cmm-card p-5"
+      >
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2
@@ -755,9 +748,7 @@ export function CatalogClient({
                 {filtrando ? "Filtrando…" : "Filtrar"}
               </button>
             </div>
-          </div>
-        </div>
-      )}
+      </Modal>
 
       {erro && (
         <div

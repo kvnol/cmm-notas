@@ -166,7 +166,7 @@ const TABS: Tab[] = [
   },
 ];
 
-const TABBAR_H = "calc(3.5rem + env(safe-area-inset-bottom, 0px))";
+const TABBAR_H = "calc(3.5rem + 1px + env(safe-area-inset-bottom, 0px))";
 
 function ocultarTabBar(pathname: string): boolean {
   return (
@@ -214,7 +214,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Principal"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-cmm-border bg-cmm-card/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-0 z-[60] border-t border-cmm-border bg-cmm-card/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur md:hidden"
     >
       <ul className="mx-auto flex h-14 max-w-lg items-stretch justify-between px-1">
         {TABS.map((tab) => {

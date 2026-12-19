@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { AlbumVotosLista } from "@/components/AlbumVotosLista";
+import { Modal } from "@/components/Modal";
 import { ScoreBadge } from "@/components/ScoreBadge";
 import { VoteDistribution } from "@/components/VoteDistribution";
 import type { VotoPublico } from "@/lib/types";
@@ -73,20 +74,12 @@ export function AlbumPadrinhosVotosModal({
         />
       </button>
 
-      {aberto ? (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center"
-          role="presentation"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setAberto(false);
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={tituloId}
-            className="flex max-h-[min(90vh,640px)] w-full max-w-md flex-col rounded-lg border border-cmm-border bg-cmm-card p-5 shadow-red-glow"
-          >
+      <Modal
+        aberto={aberto}
+        onClose={() => setAberto(false)}
+        labelledBy={tituloId}
+        className="flex max-h-[min(90vh,640px)] w-full max-w-md flex-col rounded-lg border border-cmm-border bg-cmm-card p-5"
+      >
             <div className="flex shrink-0 items-start justify-between gap-3">
               <h2
                 id={tituloId}
@@ -152,9 +145,7 @@ export function AlbumPadrinhosVotosModal({
                 <VoteDistribution distribuicao={distribuicao} />
               )}
             </div>
-          </div>
-        </div>
-      ) : null}
+      </Modal>
     </>
   );
 }
