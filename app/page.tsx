@@ -7,6 +7,8 @@ import { PerfilCompletudeAviso } from "@/components/PerfilCompletudeAviso";
 import { CatalogPageSkeleton } from "@/components/Skeleton";
 import { UltimosPadrinhos } from "@/components/UltimosPadrinhos";
 import { getSession } from "@/lib/auth";
+import { FACETAS_VAZIAS } from "@/lib/catalogo-facetas";
+import { listarFacetasCatalogo } from "@/lib/catalogo-facetas-db";
 import {
   carregarPerfilEditavel,
   listarUltimosPadrinhosNota,
@@ -71,12 +73,15 @@ async function carregarUltimos(): Promise<PadrinhoResumo[]> {
 
 export default async function HomePage() {
   const session = await getSession();
-  const [inicial, ultimos, perfil] = await Promise.all([
+  const [inicial, ultimos, perfil, facetas] = await Promise.all([
     carregarInicial(),
     carregarUltimos(),
     session && supabaseConfigured()
       ? carregarPerfilEditavel(session.sub)
       : Promise.resolve(null),
+    supabaseConfigured()
+      ? listarFacetasCatalogo()
+      : Promise.resolve(FACETAS_VAZIAS),
   ]);
   const completude = perfil ? avaliarCompletudePerfil(perfil) : null;
 
@@ -97,6 +102,7 @@ export default async function HomePage() {
         <Suspense fallback={<CatalogPageSkeleton />}>
           <CatalogClient
             inicial={inicial}
+            facetas={facetas}
             autenticado={Boolean(session)}
             antesDaGrade={
               <BemAvaliadosSection

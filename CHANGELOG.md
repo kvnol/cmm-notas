@@ -8,6 +8,20 @@ e o projeto adota [Semantic Versioning](https://semver.org/lang/pt-BR/).
 > Versionamento retrospectivo: o app nasceu em `0.1.0` (scaffold) e só passou a ser
 > versionado de fato em 2026-12-13. As seções abaixo refletem os marcos reais dos commits.
 
+## [1.25.84] — 2026-12-19
+
+### Corrigido
+
+- No desktop, os links do menu “let's rock, [nome]” voltam a abrir perfil, Você vs. Podcast, segurança e o perfil público. O bloco da conta era montado duas vezes (desktop e mobile) e o clique era tratado como fora do menu.
+- A home deixa de reescrever a URL do catálogo depois que a pessoa já saiu da página.
+
+## [1.25.83] — 2026-12-19
+
+### Alterado
+
+- O título da home acompanha o filtro: “Catálogo de Iron Maiden”, “Catálogo de Classic Rock”.
+- Banda, gênero e ano no filtro do catálogo passaram a ser listas com os valores já cadastrados.
+
 ## [1.25.82] — 2026-12-19
 
 ### Adicionado

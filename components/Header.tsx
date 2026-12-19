@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { trackNavClick } from "@/lib/analytics";
 import { PAGE_SHELL } from "@/lib/page-shell";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
@@ -30,6 +30,10 @@ function saudacao(nome: string) {
   return `let's rock, ${nome}`;
 }
 
+function cliqueDentroDaConta(alvo: EventTarget | null) {
+  return alvo instanceof Element && Boolean(alvo.closest("[data-header-conta]"));
+}
+
 export function Header({ padrinho }: Props) {
   const router = useRouter();
   const pathname = usePathname();
@@ -43,7 +47,6 @@ export function Header({ padrinho }: Props) {
   const [papelStaff, setPapelStaff] = useState<"admin" | "editor" | null>(
     null
   );
-  const contaRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let ativo = true;
@@ -95,13 +98,13 @@ export function Header({ padrinho }: Props) {
   }, [pathname]);
 
   useEffect(() => {
-    function onClick(e: MouseEvent) {
-      if (!contaRef.current?.contains(e.target as Node)) {
+    function onPointerDown(e: PointerEvent) {
+      if (!cliqueDentroDaConta(e.target)) {
         setMenuConta(false);
       }
     }
-    window.addEventListener("mousedown", onClick);
-    return () => window.removeEventListener("mousedown", onClick);
+    window.addEventListener("pointerdown", onPointerDown);
+    return () => window.removeEventListener("pointerdown", onPointerDown);
   }, []);
 
   async function sair() {
@@ -120,7 +123,7 @@ export function Header({ padrinho }: Props) {
   }
 
   const blocoConta = conta ? (
-    <div className="relative" ref={contaRef}>
+    <div className="relative" data-header-conta="">
       <button
         type="button"
         onClick={() => setMenuConta((v) => !v)}

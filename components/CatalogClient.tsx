@@ -11,6 +11,12 @@ import {
 } from "react";
 import { trackFilter, trackSearch } from "@/lib/analytics";
 import { CATALOG_SCROLL_KEY } from "@/lib/catalog-url";
+import {
+  FACETAS_VAZIAS,
+  opcoesComAtual,
+  tituloCatalogo,
+  type FacetasCatalogo,
+} from "@/lib/catalogo-facetas";
 import { PAGE_SHELL } from "@/lib/page-shell";
 import type { AlbumStats } from "@/lib/types";
 import { AlbumCard } from "./AlbumCard";
@@ -22,6 +28,7 @@ type Props = {
     total: number;
     tem_mais: boolean;
   };
+  facetas?: FacetasCatalogo;
   autenticado?: boolean;
   /** Faixas de descoberta — só com filtros padrão (nunca abaixo do infinite scroll). */
   antesDaGrade?: ReactNode;
@@ -142,6 +149,7 @@ function restaurarScroll() {
 
 export function CatalogClient({
   inicial,
+  facetas: facetasIniciais = FACETAS_VAZIAS,
   autenticado = false,
   antesDaGrade,
 }: Props) {
@@ -167,6 +175,7 @@ export function CatalogClient({
   const [erro, setErro] = useState<string | null>(null);
   const [modalFiltros, setModalFiltros] = useState(false);
   const [filtrando, setFiltrando] = useState(false);
+  const [facetas, setFacetas] = useState<FacetasCatalogo>(facetasIniciais);
   const [, startTransition] = useTransition();
   const pulouInicial = useRef(
     !precisaRestaurar && inicial.albuns.length > 0
@@ -189,8 +198,21 @@ export function CatalogClient({
   appliedRef.current = applied;
   ordemRef.current = ordem;
 
+  const vivo = useRef(true);
+  useEffect(() => {
+    vivo.current = true;
+    return () => {
+      vivo.current = false;
+      fetchGen.current += 1;
+    };
+  }, []);
+
   const escreverUrl = useCallback(
     (filtros: Filtros, ord: string, pag = 1) => {
+      if (!vivo.current) return;
+      if (typeof window !== "undefined" && window.location.pathname !== "/") {
+        return;
+      }
       const qs = qsDe(filtros, ord, pag);
       if (qs === lastWrittenQs.current) return;
       lastWrittenQs.current = qs;
@@ -264,6 +286,7 @@ export function CatalogClient({
         );
 
         // Resposta antiga (busca digitando rápido) — ignora
+        if (!vivo.current) return;
         if (!append && gen !== fetchGen.current) return;
 
         const lista = respostas.flatMap((r) => r.albuns ?? []);
@@ -310,6 +333,7 @@ export function CatalogClient({
           requestAnimationFrame(() => restaurarScroll());
         }
       } catch (e) {
+        if (!vivo.current) return;
         if (!append && gen !== fetchGen.current) return;
         setErro(e instanceof Error ? e.message : "Erro ao carregar álbuns.");
         throw e;
@@ -419,6 +443,33 @@ export function CatalogClient({
     return () => window.clearTimeout(t);
   }, [draft.busca, aplicarFiltros]);
 
+  useEffect(() => {
+    if (
+      facetas.bandas.length > 0 ||
+      facetas.generos.length > 0 ||
+      facetas.anos.length > 0
+    ) {
+      return;
+    }
+    let cancelado = false;
+    void fetch("/api/albuns/facetas")
+      .then(async (res) => {
+        const json = (await res.json()) as FacetasCatalogo;
+        if (cancelado || !res.ok) return;
+        setFacetas({
+          bandas: Array.isArray(json.bandas) ? json.bandas : [],
+          generos: Array.isArray(json.generos) ? json.generos : [],
+          anos: Array.isArray(json.anos) ? json.anos : [],
+        });
+      })
+      .catch(() => {
+        /* selects ficam só com o valor atual */
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [facetas.anos.length, facetas.bandas.length, facetas.generos.length]);
+
   const limparFiltrosDraft = () => {
     setDraft((d) => ({
       ...FILTROS_VAZIOS,
@@ -442,7 +493,7 @@ export function CatalogClient({
     <div className={`${PAGE_SHELL} py-6`}>
       <div className="mb-6 space-y-3">
         <h1 className="font-display text-3xl tracking-wide sm:text-4xl">
-          Catálogo
+          {tituloCatalogo(applied)}
         </h1>
 
         <form
@@ -552,50 +603,67 @@ export function CatalogClient({
             <div className="mt-5 space-y-4">
               <label className="block text-xs text-cmm-muted">
                 Banda
-                <input
-                  type="search"
+                <select
                   value={draft.banda}
                   onChange={(e) =>
                     setDraft((d) => ({ ...d, banda: e.target.value }))
                   }
-                  placeholder="Ex.: iron"
                   disabled={filtrando}
-                  className="mt-1 w-full rounded border border-cmm-border bg-cmm-bg px-3 py-2 text-sm text-cmm-text placeholder:text-cmm-muted/70 disabled:opacity-60"
+                  className="mt-1 w-full rounded border border-cmm-border bg-cmm-bg px-3 py-2 text-sm text-cmm-text disabled:opacity-60"
                   aria-label="Filtrar por banda"
-                />
+                >
+                  <option value="">Todas as bandas</option>
+                  {opcoesComAtual(facetas.bandas, draft.banda).map((banda) => (
+                    <option key={banda} value={banda}>
+                      {banda}
+                    </option>
+                  ))}
+                </select>
               </label>
 
               <label className="block text-xs text-cmm-muted">
                 Gênero
-                <input
-                  type="search"
+                <select
                   value={draft.genero}
                   onChange={(e) =>
                     setDraft((d) => ({ ...d, genero: e.target.value }))
                   }
-                  placeholder="Ex.: Metal"
                   disabled={filtrando}
-                  className="mt-1 w-full rounded border border-cmm-border bg-cmm-bg px-3 py-2 text-sm text-cmm-text placeholder:text-cmm-muted/70 disabled:opacity-60"
+                  className="mt-1 w-full rounded border border-cmm-border bg-cmm-bg px-3 py-2 text-sm text-cmm-text disabled:opacity-60"
                   aria-label="Filtrar por gênero"
-                />
+                >
+                  <option value="">Todos os gêneros</option>
+                  {opcoesComAtual(facetas.generos, draft.genero).map(
+                    (genero) => (
+                      <option key={genero} value={genero}>
+                        {genero}
+                      </option>
+                    )
+                  )}
+                </select>
               </label>
 
               <label className="block text-xs text-cmm-muted">
                 Ano
-                <input
-                  type="number"
-                  min={1900}
-                  max={2100}
-                  step={1}
+                <select
                   value={draft.ano}
                   onChange={(e) =>
                     setDraft((d) => ({ ...d, ano: e.target.value }))
                   }
-                  placeholder="1990"
                   disabled={filtrando}
                   className="mt-1 w-full rounded border border-cmm-border bg-cmm-bg px-3 py-2 text-sm text-cmm-text disabled:opacity-60"
                   aria-label="Filtrar por ano"
-                />
+                >
+                  <option value="">Todos os anos</option>
+                  {opcoesComAtual(
+                    facetas.anos.map(String),
+                    draft.ano
+                  ).map((ano) => (
+                    <option key={ano} value={ano}>
+                      {ano}
+                    </option>
+                  ))}
+                </select>
               </label>
 
               <label className="block text-xs text-cmm-muted">
