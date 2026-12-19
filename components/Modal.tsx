@@ -4,12 +4,24 @@ import {
   useEffect,
   useRef,
   useState,
+  type AnimationEvent,
   type MouseEvent,
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
 
 const SAIDA_MS = 220;
+const ENTRADA_MS = 320;
+
+let overlaysAbertos = 0;
+
+function marcarOverlay(delta: number) {
+  overlaysAbertos = Math.max(0, overlaysAbertos + delta);
+  document.documentElement.classList.toggle(
+    "cmm-overlay-aberto",
+    overlaysAbertos > 0
+  );
+}
 
 type Props = {
   aberto: boolean;
@@ -28,6 +40,13 @@ function prefereMenosMovimento() {
   );
 }
 
+function sheetMobile() {
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia("(max-width: 767px)").matches
+  );
+}
+
 export function Modal({
   aberto,
   onClose,
@@ -39,6 +58,9 @@ export function Modal({
 }: Props) {
   const [montado, setMontado] = useState(aberto);
   const [saindo, setSaindo] = useState(false);
+  const [animando, setAnimando] = useState(
+    () => aberto && !prefereMenosMovimento() && sheetMobile()
+  );
   const [portalPronto, setPortalPronto] = useState(false);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -51,21 +73,31 @@ export function Modal({
     if (aberto) {
       setMontado(true);
       setSaindo(false);
+      setAnimando(!prefereMenosMovimento() && sheetMobile());
       return;
     }
     if (!montado) return;
     if (prefereMenosMovimento()) {
       setMontado(false);
       setSaindo(false);
+      setAnimando(false);
       return;
     }
     setSaindo(true);
+    setAnimando(sheetMobile());
     const t = window.setTimeout(() => {
       setMontado(false);
       setSaindo(false);
+      setAnimando(false);
     }, SAIDA_MS);
     return () => window.clearTimeout(t);
   }, [aberto, montado]);
+
+  useEffect(() => {
+    if (!animando || saindo) return;
+    const t = window.setTimeout(() => setAnimando(false), ENTRADA_MS);
+    return () => window.clearTimeout(t);
+  }, [animando, saindo]);
 
   useEffect(() => {
     if (!montado) return;
@@ -75,9 +107,11 @@ export function Modal({
     window.addEventListener("keydown", onKey);
     const anterior = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    marcarOverlay(1);
     return () => {
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = anterior;
+      marcarOverlay(-1);
     };
   }, [montado]);
 
@@ -88,9 +122,17 @@ export function Modal({
     if (e.target === e.currentTarget) onCloseRef.current();
   }
 
+  function fimAnimacao(e: AnimationEvent<HTMLDivElement>) {
+    if (e.target !== e.currentTarget) return;
+    if (saindo) return;
+    setAnimando(false);
+  }
+
   return createPortal(
     <div
-      className={`cmm-modal-root${saindo ? " cmm-modal-saindo" : ""}`}
+      className={`cmm-modal-root${saindo ? " cmm-modal-saindo" : ""}${
+        animando ? " cmm-modal-animando" : ""
+      }`}
       role="presentation"
       onClick={cliqueOverlay}
     >
@@ -100,6 +142,7 @@ export function Modal({
         aria-labelledby={labelledBy}
         aria-label={label}
         className={`cmm-modal-panel ${className}`.trim()}
+        onAnimationEnd={fimAnimacao}
       >
         {children}
       </div>

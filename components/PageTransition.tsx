@@ -24,6 +24,9 @@ export function PageTransition({ children }: { children: ReactNode }) {
     // force reflow
     void el.offsetWidth;
     el.classList.add("cmm-page-enter");
+    const limpar = () => el.classList.remove("cmm-page-enter");
+    el.addEventListener("animationend", limpar, { once: true });
+    return () => el.removeEventListener("animationend", limpar);
   }, [pathname]);
 
   return (
