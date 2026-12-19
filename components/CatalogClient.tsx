@@ -21,6 +21,7 @@ import { PAGE_SHELL } from "@/lib/page-shell";
 import type { AlbumStats } from "@/lib/types";
 import { AlbumCard } from "./AlbumCard";
 import { Modal } from "./Modal";
+import { Select } from "./Select";
 import { AlbumCardSkeleton, CatalogGridSkeleton } from "./Skeleton";
 
 type Props = {
@@ -523,7 +524,7 @@ export function CatalogClient({
 
           <label className="flex flex-col gap-1 text-xs text-cmm-muted">
             Ordenar
-            <select
+            <Select
               value={ordem}
               onChange={(e) => {
                 const v = e.target.value;
@@ -543,7 +544,7 @@ export function CatalogClient({
                   {o.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
 
           <button
@@ -596,7 +597,7 @@ export function CatalogClient({
             <div className="mt-5 space-y-4">
               <label className="block text-xs text-cmm-muted">
                 Banda
-                <select
+                <Select
                   value={draft.banda}
                   onChange={(e) =>
                     setDraft((d) => ({ ...d, banda: e.target.value }))
@@ -611,12 +612,12 @@ export function CatalogClient({
                       {banda}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
 
               <label className="block text-xs text-cmm-muted">
                 Gênero
-                <select
+                <Select
                   value={draft.genero}
                   onChange={(e) =>
                     setDraft((d) => ({ ...d, genero: e.target.value }))
@@ -633,12 +634,12 @@ export function CatalogClient({
                       </option>
                     )
                   )}
-                </select>
+                </Select>
               </label>
 
               <label className="block text-xs text-cmm-muted">
                 Ano
-                <select
+                <Select
                   value={draft.ano}
                   onChange={(e) =>
                     setDraft((d) => ({ ...d, ano: e.target.value }))
@@ -656,12 +657,12 @@ export function CatalogClient({
                       {ano}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
 
               <label className="block text-xs text-cmm-muted">
                 Filtrar nota por
-                <select
+                <Select
                   value={draft.filtroNota}
                   onChange={(e) =>
                     setDraft((d) => ({
@@ -675,7 +676,7 @@ export function CatalogClient({
                 >
                   <option value="podcast">Nota do podcast</option>
                   <option value="padrinhos">Nota dos padrinhos</option>
-                </select>
+                </Select>
               </label>
 
               <div className="flex gap-3">

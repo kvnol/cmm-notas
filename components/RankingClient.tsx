@@ -41,6 +41,7 @@ import {
   lerRankingCache,
 } from "@/lib/ranking-cliente";
 import { CapaImage } from "./CapaImage";
+import { Select } from "./Select";
 import { RankingSkeleton } from "./Skeleton";
 
 const useIsomorphicLayoutEffect =
@@ -124,7 +125,7 @@ function AnoFiltro({
   return (
     <label className="mt-2 flex items-center gap-2 px-4 text-xs text-cmm-muted">
       Ano
-      <select
+      <Select
         value={ano == null ? "" : String(ano)}
         onChange={(e) => {
           const v = e.target.value;
@@ -139,7 +140,7 @@ function AnoFiltro({
             {a}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   );
 }

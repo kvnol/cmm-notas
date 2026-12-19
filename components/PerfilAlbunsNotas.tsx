@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { AlbumCover } from "@/components/AlbumCover";
+import { Select } from "@/components/Select";
 import { catalogHref } from "@/lib/catalog-url";
 import {
   ordenarAlbunsNota,
@@ -29,7 +30,7 @@ export function PerfilAlbunsNotas({ albuns }: { albuns: AlbumNotaPadrinho[] }) {
         <h2 className="font-display text-2xl tracking-wide">Álbuns com nota</h2>
         <label className="flex flex-col gap-1 text-xs text-cmm-muted">
           Ordenar
-          <select
+          <Select
             value={ordem}
             onChange={(e) => setOrdem(e.target.value as OrdemAlbunsNota)}
             className="rounded border border-cmm-border bg-cmm-card px-3 py-2 text-sm text-cmm-text"
@@ -40,7 +41,7 @@ export function PerfilAlbunsNotas({ albuns }: { albuns: AlbumNotaPadrinho[] }) {
                 {o.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
       <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">

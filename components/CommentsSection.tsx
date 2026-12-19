@@ -8,6 +8,7 @@ import type { ComentarioDTO } from "@/lib/comentarios";
 import { mutacaoPadrinho, pedirBackgroundSync } from "@/lib/offline-fila";
 import { perfilHref } from "@/lib/padrinhos-perfil-shared";
 import { useAuthModal } from "./AuthProvider";
+import { Select } from "./Select";
 import { ComentariosSkeleton } from "./Skeleton";
 import { useToast } from "./Toast";
 
@@ -688,7 +689,7 @@ export function CommentsSection({
         </h2>
         <label className="flex flex-col gap-1 text-xs text-cmm-muted">
           Ordenar
-          <select
+          <Select
             value={ordem}
             onChange={(e) => setOrdem(e.target.value as Ordem)}
             className="rounded border border-cmm-border bg-cmm-card px-3 py-1.5 text-sm text-cmm-text"
@@ -697,7 +698,7 @@ export function CommentsSection({
             <option value="recentes">Mais recentes</option>
             <option value="antigos">Mais antigos</option>
             <option value="relevantes">Mais relevantes</option>
-          </select>
+          </Select>
         </label>
       </div>
 

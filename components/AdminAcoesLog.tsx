@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Select } from "@/components/Select";
 
 type Acao = {
   id: string;
@@ -101,7 +102,7 @@ export function AdminAcoesLog({ senha, comSenha }: Props) {
       <div className="mt-4 flex flex-wrap gap-2">
         <label className="flex flex-col text-xs text-cmm-muted">
           Categoria
-          <select
+          <Select
             value={categoria}
             onChange={(e) => {
               setOffset(0);
@@ -115,11 +116,11 @@ export function AdminAcoesLog({ senha, comSenha }: Props) {
                 {c}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className="flex flex-col text-xs text-cmm-muted">
           Resultado
-          <select
+          <Select
             value={resultado}
             onChange={(e) => {
               setOffset(0);
@@ -130,7 +131,7 @@ export function AdminAcoesLog({ senha, comSenha }: Props) {
             <option value="">Todos</option>
             <option value="sucesso">Sucesso</option>
             <option value="erro">Erro</option>
-          </select>
+          </Select>
         </label>
         <label className="flex min-w-[12rem] flex-1 flex-col text-xs text-cmm-muted">
           Busca

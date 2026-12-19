@@ -249,6 +249,83 @@ textarea {
   line-height: 1.5;
 }
 
+.cmm-select {
+  position: relative;
+  display: inline-grid;
+  max-width: 100%;
+  vertical-align: middle;
+  --cmm-select-pad-x: 0.75rem;
+  --cmm-select-chevron-w: 0.7rem;
+  --cmm-select-chevron-h: 0.4rem;
+}
+
+.cmm-select:has(> select[class~="w-full"]) {
+  display: grid;
+  width: 100%;
+}
+
+.cmm-select:has(> select[class~="px-2"]) {
+  --cmm-select-pad-x: 0.5rem;
+}
+
+.cmm-select:has(> select[class~="mt-1"]) {
+  margin-top: 0.25rem;
+}
+
+.cmm-select:has(> select[class~="mt-0.5"]) {
+  margin-top: 0.125rem;
+}
+
+.cmm-select > select[class~="mt-1"],
+.cmm-select > select[class~="mt-0.5"] {
+  margin-top: 0 !important;
+}
+
+.cmm-select > select {
+  grid-area: 1 / 1;
+  width: 100%;
+  min-width: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: none;
+  padding-right: calc(
+    var(--cmm-select-pad-x) + var(--cmm-select-chevron-w) + 0.4rem
+  ) !important;
+}
+
+.cmm-select::after {
+  content: "";
+  grid-area: 1 / 1;
+  z-index: 1;
+  justify-self: end;
+  align-self: center;
+  width: var(--cmm-select-chevron-w);
+  height: var(--cmm-select-chevron-h);
+  margin-inline-end: var(--cmm-select-pad-x);
+  background: rgb(var(--cmm-muted));
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1.5 1.75L6 6.25L10.5 1.75' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1.5 1.75L6 6.25L10.5 1.75' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  pointer-events: none;
+  transform-origin: center;
+  transition: transform 0.18s ease;
+}
+
+.cmm-select:has(> select:open)::after {
+  transform: rotate(180deg);
+}
+
+.cmm-select:has(> select:disabled)::after {
+  opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cmm-select::after {
+    transition: none;
+  }
+}
+
 *:focus-visible {
   @apply outline-none ring-2 ring-cmm-red ring-offset-2 ring-offset-cmm-bg;
 }

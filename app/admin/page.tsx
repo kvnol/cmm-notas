@@ -13,6 +13,7 @@ import {
   type OrdemAlbumAdmin,
 } from "@/components/AlbumAdminLista";
 import { Modal } from "@/components/Modal";
+import { Select } from "@/components/Select";
 import { useToast } from "@/components/Toast";
 import { PAGE_SHELL } from "@/lib/page-shell";
 
@@ -1176,7 +1177,7 @@ export default function AdminPage() {
                           <label className="sr-only" htmlFor={`papel-${p.id}`}>
                             Papel de {p.nome}
                           </label>
-                          <select
+                          <Select
                             id={`papel-${p.id}`}
                             value={p.papel ?? ""}
                             disabled={!ehMaster && p.papel === "admin"}
@@ -1197,7 +1198,7 @@ export default function AdminPage() {
                             <option value="">Sem papel</option>
                             <option value="editor">Editor</option>
                             <option value="admin">Admin</option>
-                          </select>
+                          </Select>
                           <button
                             type="button"
                             onClick={() =>

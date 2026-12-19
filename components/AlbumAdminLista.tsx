@@ -5,6 +5,7 @@ import {
   AlbumAdminEditor,
   type AlbumEditavel,
 } from "@/components/AlbumAdminEditor";
+import { Select } from "@/components/Select";
 
 type CampoCelula =
   | "episodio"
@@ -190,7 +191,7 @@ function CelulaEditavel({
 
   if (campo === "ativo") {
     return (
-      <select
+      <Select
         ref={(el) => {
           inputRef.current = el;
         }}
@@ -209,7 +210,7 @@ function CelulaEditavel({
       >
         <option value="ativo">Ativo</option>
         <option value="inativo">Inativo</option>
-      </select>
+      </Select>
     );
   }
 
